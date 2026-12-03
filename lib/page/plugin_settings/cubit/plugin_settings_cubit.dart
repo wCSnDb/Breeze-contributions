@@ -1,12 +1,17 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/network/http/plugin/unified_plugin_envelope.dart';
 import 'package:zephyr/network/http/plugin/unified_comic_plugin.dart';
+import 'package:zephyr/network/http/plugin/unauthorized_payload.dart';
 import 'package:zephyr/util/error/error_filter.dart';
 import 'package:zephyr/util/json/json_value.dart';
 import 'package:zephyr/main.dart';
+
+enum PluginAccountStatus { unspecified, checking, loggedIn, loggedOut }
+
+// 两个内置插件都只返回已登录用户的资料。哔咔还会用 unauthorized 明确区分游客。
+const _bikaPluginId = '0a0e5858-a467-4702-994a-79e608a4589d';
+const _jmPluginId = 'bf99008d-010b-4f17-ac7c-61a9b57dc3d9';
 
 class PluginSettingsState {
   const PluginSettingsState({
@@ -18,6 +23,8 @@ class PluginSettingsState {
     this.userInfo = const <String, dynamic>{},
     this.canShowUserInfo = false,
     this.loginSupported = false,
+    this.accountStatus = PluginAccountStatus.unspecified,
+    this.loggingOut = false,
     this.loginTitle = '',
     this.loginSubtitle = '',
     this.detailSupported = false,
@@ -33,6 +40,21 @@ class PluginSettingsState {
   final Map<String, dynamic> userInfo;
   final bool canShowUserInfo;
   final bool loginSupported;
+  final PluginAccountStatus accountStatus;
+  final bool loggingOut;
+
+  static bool isLogoutAction(Map<String, dynamic> action) =>
+      action['key'] == 'logout' || action['fnPath'] == 'clearPluginSession';
+
+  Map<String, dynamic>? get logoutAction {
+    final callable = actions.where(
+      (action) => action['fnPath'] is String &&
+          (action['fnPath'] as String).trim().isNotEmpty,
+    );
+    return callable.where((action) => action['key'] == 'logout').firstOrNull ??
+        callable.where(isLogoutAction).firstOrNull;
+  }
+
   final String loginTitle;
   final String loginSubtitle;
   final bool detailSupported;
@@ -47,6 +69,8 @@ class PluginSettingsState {
     Map<String, dynamic>? userInfo,
     bool? canShowUserInfo,
     bool? loginSupported,
+    PluginAccountStatus? accountStatus,
+    bool? loggingOut,
     String? loginTitle,
     String? loginSubtitle,
     bool? detailSupported,
@@ -62,6 +86,8 @@ class PluginSettingsState {
       userInfo: userInfo ?? this.userInfo,
       canShowUserInfo: canShowUserInfo ?? this.canShowUserInfo,
       loginSupported: loginSupported ?? this.loginSupported,
+      accountStatus: accountStatus ?? this.accountStatus,
+      loggingOut: loggingOut ?? this.loggingOut,
       loginTitle: loginTitle ?? this.loginTitle,
       loginSubtitle: loginSubtitle ?? this.loginSubtitle,
       detailSupported: detailSupported ?? this.detailSupported,
@@ -71,19 +97,36 @@ class PluginSettingsState {
   }
 }
 
-class PluginSettingsCubit extends Cubit<PluginSettingsState> {
-  PluginSettingsCubit() : super(const PluginSettingsState());
+typedef SettingsPluginCall = Future<UnifiedPluginResult> Function(
+  String from,
+  String fnPath, {
+  bool suppressNeedLoginEvent,
+});
 
-  Future<void> load(String from) async {
+Future<UnifiedPluginResult> _callSettingsPlugin(
+  String from,
+  String fnPath, {
+  bool suppressNeedLoginEvent = false,
+}) => callUnifiedComicPlugin(
+  from: from,
+  fnPath: fnPath,
+  core: const {},
+  suppressNeedLoginEvent: suppressNeedLoginEvent,
+);
+
+class PluginSettingsCubit extends Cubit<PluginSettingsState> {
+  PluginSettingsCubit({SettingsPluginCall callPlugin = _callSettingsPlugin})
+    : _callPlugin = callPlugin, super(const PluginSettingsState());
+
+  final SettingsPluginCall _callPlugin;
+  int _revision = 0;
+
+  Future<void> load(String from, {bool afterLogout = false}) async {
+    final revision = ++_revision;
     emit(state.copyWith(loading: true, error: ''));
 
     try {
-      final settingsResponse = await callUnifiedComicPlugin(
-        from: from,
-        fnPath: 'getSettingsBundle',
-        core: const <String, dynamic>{},
-        extern: const <String, dynamic>{},
-      );
+      final settingsResponse = await _callPlugin(from, 'getSettingsBundle');
       final settingsEnvelope = UnifiedPluginEnvelope.fromMap(
         settingsResponse.data,
         source: settingsResponse.source,
@@ -100,12 +143,7 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
 
       List<Map<String, dynamic>> actions = const [];
       try {
-        final capabilityResponse = await callUnifiedComicPlugin(
-          from: from,
-          fnPath: 'getCapabilitiesBundle',
-          core: const <String, dynamic>{},
-          extern: const <String, dynamic>{},
-        );
+        final capabilityResponse = await _callPlugin(from, 'getCapabilitiesBundle');
         final capabilityEnvelope = UnifiedPluginEnvelope.fromMap(
           capabilityResponse.data,
           source: capabilityResponse.source,
@@ -116,6 +154,17 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
             .toList();
       } catch (_) {}
 
+      if (isClosed || revision != _revision) return;
+      final status = afterLogout
+          ? PluginAccountStatus.loggedOut
+          : switch (settingsEnvelope.data['loggedIn']) {
+              true => PluginAccountStatus.loggedIn,
+              false => PluginAccountStatus.loggedOut,
+              _ when from == _bikaPluginId && canShowUserInfo =>
+                PluginAccountStatus.checking,
+              _ => PluginAccountStatus.unspecified,
+            };
+      final showProfile = canShowUserInfo && status != PluginAccountStatus.loggedOut;
       emit(
         state.copyWith(
           loading: false,
@@ -123,7 +172,9 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
           sections: settingsSections,
           values: values,
           userInfo: const <String, dynamic>{},
-          canShowUserInfo: canShowUserInfo,
+          canShowUserInfo: showProfile,
+          loadingUserInfo: false,
+          accountStatus: status,
           loginSupported: loginSupported,
           loginTitle: _resolveLoginText(settingsEnvelope.data['loginTitle']),
           loginSubtitle: _resolveLoginText(
@@ -135,12 +186,12 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
         ),
       );
 
-      if (canShowUserInfo) {
-        unawaited(loadUserInfo(from));
+      if (showProfile) {
+        await loadUserInfo(from);
       }
     } catch (e) {
       logger.e(e);
-      if (isClosed) {
+      if (isClosed || revision != _revision) {
         return;
       }
       emit(
@@ -164,12 +215,7 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
       return false;
     }
     try {
-      await callUnifiedComicPlugin(
-        from: from,
-        fnPath: 'getLoginBundle',
-        core: const <String, dynamic>{},
-        extern: const <String, dynamic>{},
-      );
+      await _callPlugin(from, 'getLoginBundle');
       return true;
     } catch (_) {
       return false;
@@ -180,28 +226,49 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
     if (state.loadingUserInfo) {
       return;
     }
+    final revision = _revision;
     emit(state.copyWith(loadingUserInfo: true, userInfoError: ''));
     try {
-      final response = await callUnifiedComicPlugin(
-        from: from,
-        fnPath: 'getUserInfoBundle',
-        core: const <String, dynamic>{},
-        extern: const <String, dynamic>{},
+      final response = await _callPlugin(
+        from,
+        'getUserInfoBundle',
+        suppressNeedLoginEvent: state.loginSupported,
       );
+      if (isClosed || revision != _revision) return;
       final envelope = UnifiedPluginEnvelope.fromMap(
         response.data,
         source: response.source,
       );
+      final profileStatus = envelope.data['loggedIn'] ??
+          asJsonMap(envelope.data['extern'])['loggedIn'];
+      final status = switch (profileStatus) {
+        true => PluginAccountStatus.loggedIn,
+        false => PluginAccountStatus.loggedOut,
+        _ when state.accountStatus == PluginAccountStatus.checking ||
+            (from == _jmPluginId && state.accountStatus == PluginAccountStatus.unspecified) =>
+          PluginAccountStatus.loggedIn,
+        _ => state.accountStatus,
+      };
       emit(
         state.copyWith(
           userInfo: asJsonMap(envelope.data),
+          accountStatus: status,
           loadingUserInfo: false,
           userInfoError: '',
         ),
       );
+    } on PluginUnauthorizedException catch (e) {
+      if (isClosed || revision != _revision) return;
+      emit(state.copyWith(
+        loadingUserInfo: false,
+        canShowUserInfo: !state.loginSupported,
+        userInfo: const {},
+        userInfoError: state.loginSupported ? '' : e.message,
+        accountStatus: PluginAccountStatus.loggedOut,
+      ));
     } catch (e, st) {
       logger.e(e, stackTrace: st);
-      if (isClosed) {
+      if (isClosed || revision != _revision) {
         return;
       }
       emit(
@@ -210,6 +277,26 @@ class PluginSettingsCubit extends Cubit<PluginSettingsState> {
           userInfoError: t.plugin.userInfoLoadFailed,
         ),
       );
+    }
+  }
+
+  Future<void> logout(String from) async {
+    final action = state.logoutAction;
+    if (action == null || state.loggingOut ||
+        (state.loginSupported && state.accountStatus == PluginAccountStatus.loggedOut)) return;
+    emit(state.copyWith(loggingOut: true));
+    try {
+      final result = await _callPlugin(
+        from, action['fnPath'] as String, suppressNeedLoginEvent: true,
+      );
+      final data = asJsonMap(result.data['data']);
+      if (result.data['ok'] == false || data['ok'] == false) {
+        throw StateError((data['message'] ?? result.data['message'] ??
+            t.plugin.accountLogout).toString());
+      }
+      if (!isClosed) await load(from, afterLogout: true);
+    } finally {
+      if (!isClosed) emit(state.copyWith(loggingOut: false));
     }
   }
 

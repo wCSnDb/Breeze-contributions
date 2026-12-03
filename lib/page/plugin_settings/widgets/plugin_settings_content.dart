@@ -122,10 +122,14 @@ class PluginSettingsContent extends StatelessWidget {
       }
     }
 
-    if (state.loginSupported) {
+    if (state.loginSupported &&
+        state.accountStatus != PluginAccountStatus.checking &&
+        !(state.loadingUserInfo && state.accountStatus == PluginAccountStatus.unspecified) &&
+        (state.accountStatus != PluginAccountStatus.loggedIn || state.logoutAction != null)) {
       if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
       rows.add(_buildLoginButton(context));
     }
+    if (rows.isEmpty) return null;
 
     final userTitle = canShowUserInfo
         ? state.userInfo['title']?.toString().trim() ?? ''
@@ -162,6 +166,18 @@ class PluginSettingsContent extends StatelessWidget {
   }
 
   Widget _buildLoginButton(BuildContext context) {
+    final logout = state.logoutAction;
+    if (state.accountStatus == PluginAccountStatus.loggedIn && logout != null) {
+      return CalmButton(
+        label: t.plugin.accountLogout,
+        icon: Icons.logout_rounded,
+        variant: CalmButtonVariant.danger,
+        size: CalmButtonSize.md,
+        expand: true,
+        loading: state.loggingOut,
+        onPressed: deleted ? null : () => _confirmLogout(context, logout),
+      );
+    }
     final title = state.loginTitle.trim().isEmpty
         ? t.plugin.accountLogin
         : state.loginTitle.trim();
@@ -194,6 +210,16 @@ class PluginSettingsContent extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context, Map<String, dynamic> action) async {
+    final confirmed = await confirmPluginSettingsAction(
+      context,
+      title: t.plugin.accountLogout,
+      subtitle: t.plugin.confirmAccountLogout,
+      icon: Icons.logout_rounded,
+    );
+    if (confirmed == true && context.mounted) await onRunAction(action);
   }
 
   // ------------------------------------------------------------ 插件配置项
@@ -245,12 +271,17 @@ class PluginSettingsContent extends StatelessWidget {
   }
 
   Widget? _buildActionsSection(BuildContext context) {
-    if (state.actions.isEmpty) {
+    final logout = state.logoutAction;
+    final actions = state.actions.where((action) =>
+        !PluginSettingsState.isLogoutAction(action) ||
+        (action == logout && (!state.loginSupported ||
+            state.accountStatus == PluginAccountStatus.unspecified)));
+    if (actions.isEmpty) {
       return null;
     }
     return PluginSettingsSectionCard(
       title: t.plugin.operations,
-      children: state.actions
+      children: actions
           .map((action) => _buildAction(context, action))
           .toList(),
     );
@@ -404,7 +435,13 @@ class PluginSettingsContent extends StatelessWidget {
       title: title,
       subtitle: fnPath,
       icon: Icons.play_arrow_rounded,
-      onTap: fnPath.isEmpty ? null : () => onRunAction(action),
+      onTap: fnPath.isEmpty || state.loggingOut ? null : () {
+        if (action == state.logoutAction) {
+          _confirmLogout(context, action);
+        } else {
+          onRunAction(action);
+        }
+      },
     );
   }
 
