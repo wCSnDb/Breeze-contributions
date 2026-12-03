@@ -167,4 +167,14 @@ jobs:
           cache: true
       - run: sudo apt-get update && sudo apt-get install -y libclang-dev libgtk-3-dev
       - run: flutter pub get
-      - run: flutter test test/search/search_query_field_test.dart test/bookshelf/bookshelf_search_test.dart
+      - run: flutter test test/search/search_query_field_test.dart test/widgets/fluent_dropdown_test.dart test/settings/plugin_management_card_test.dart test/widgets/calm_underline_tab_bar_test.dart
+      - name: 使用真实书架数据库验证搜索
+        run: |
+          lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
+          if [ -z "$lib" ]; then
+            (cd rust && cargo build --lib)
+            lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
+          fi
+          test -f "$lib"
+          export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
+          flutter test test/bookshelf/bookshelf_search_test.dart
