@@ -167,7 +167,7 @@ jobs:
           cache: true
       - run: sudo apt-get update && sudo apt-get install -y libclang-dev libgtk-3-dev
       - run: flutter pub get
-      - run: flutter test test/search/search_query_field_test.dart test/widgets/fluent_dropdown_test.dart test/settings/plugin_management_card_test.dart test/widgets/calm_underline_tab_bar_test.dart
+      - run: flutter test test/search/search_query_field_test.dart test/widgets/fluent_dropdown_test.dart test/settings/plugin_management_card_test.dart test/widgets/calm_underline_tab_bar_test.dart test/widgets/mobile_avatar_status_test.dart test/comments/comment_composer_safe_area_test.dart
       - name: 使用真实书架数据库验证搜索
         run: |
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
