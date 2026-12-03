@@ -1,36 +1,40 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 
 void main() {
-  testWidgets('selected value stays centered with the arrow on the trailing edge', (
-    tester,
-  ) async {
-    for (final direction in TextDirection.values) {
-      await tester.pumpWidget(MaterialApp(
-        home: Directionality(
-          textDirection: direction,
-          child: Center(
-            child: FluentDropdown<String>(
-              value: 'system',
-              displayValue: '跟随系统',
-              items: const {'system': '跟随系统'},
-              onChanged: (_) {},
+  testWidgets('手机下拉框微调文字基线，保留原有文字和箭头间距', (tester) async {
+    for (final scale in [1.0, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CalmTheme.build(
+            brightness: Brightness.light,
+            layoutMode: CalmLayoutMode.phone,
+          ),
+          home: Scaffold(
+            body: Center(
+              child: FluentDropdown<String>(
+                value: 'system',
+                displayValue: '跟随系统',
+                items: const {'system': '跟随系统'},
+                onChanged: (_) {},
+              ),
             ),
           ),
         ),
-      ));
+      );
       final button = tester.getRect(find.byType(FluentDropdown<String>));
       final label = tester.getRect(find.text('跟随系统'));
       final arrow = tester.getRect(find.byIcon(Icons.keyboard_arrow_down_rounded));
-      expect(label.center, button.center);
-      expect(arrow.center.dy, button.center.dy);
-      if (direction == TextDirection.ltr) {
-        expect(arrow.left, greaterThan(label.right));
-      } else {
-        expect(arrow.right, lessThan(label.left));
-      }
+      expect(arrow.center.dy, closeTo(button.center.dy, 0.01));
+      expect(label.center.dy, closeTo(arrow.center.dy + 1, 0.01));
+      expect(arrow.left - label.right, closeTo(8, 0.01));
+      expect(label.top, greaterThan(button.top));
+      expect(label.bottom, lessThan(button.bottom));
     }
   });
 

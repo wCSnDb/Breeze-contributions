@@ -1122,7 +1122,6 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
     final m = context.calmMetrics;
     final textStyle = Theme.of(context).textTheme.bodyMedium;
 
-    final arrowSize = m.isMobile ? 20.0 : 16.0;
     return PopScope(
       canPop: !_isOpen,
       onPopInvokedWithResult: (didPop, result) {
@@ -1169,45 +1168,45 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
                 maxWidth: 180,
                 minHeight: m.isMobile ? m.inputHeight : 36,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 12, 8),
               decoration: BoxDecoration(
                 color: _triggerFill(c),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: _triggerBorder(c)),
               ),
-              child: Stack(
-                alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: arrowSize + 4),
-                    child: Text(
-                      widget.displayValue,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textHeightBehavior: kCalmTextHeightBehavior,
-                      strutStyle: calmStrut(m.body),
-                      style: textStyle?.copyWith(
-                        fontSize: m.body,
-                        fontWeight: FontWeight.w500,
-                        color: _enabled ? c.text : c.text3,
-                        height: 1.2,
-                        leadingDistribution: TextLeadingDistribution.even,
+                  Flexible(
+                    // 移动端中文字面略高于行框中心，单独微调标签基线。
+                    child: Transform.translate(
+                      offset: Offset(0, m.isMobile ? 1 : 0),
+                      child: Text(
+                        widget.displayValue,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textHeightBehavior: kCalmTextHeightBehavior,
+                        strutStyle: calmStrut(m.body),
+                        style: textStyle?.copyWith(
+                          fontSize: m.body,
+                          fontWeight: FontWeight.w500,
+                          color: _enabled ? c.text : c.text3,
+                          height: 1.2,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
                       ),
                     ),
                   ),
-                  PositionedDirectional(
-                    end: 0,
-                    child: AnimatedRotation(
-                      turns: _isOpen ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: arrowSize,
-                        color: _enabled
-                            ? c.text3
-                            : c.text3.withValues(alpha: 0.5),
-                      ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: _isOpen ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: m.isMobile ? 20 : 16,
+                      color: _enabled
+                          ? c.text3
+                          : c.text3.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
