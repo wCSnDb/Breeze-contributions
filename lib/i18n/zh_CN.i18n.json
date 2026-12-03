@@ -803,8 +803,6 @@
     "debugMode": "调试模式",
     "debugAddress": "调试地址",
     "accountLogin": "账号登录",
-    "accountLogout": "退出登录",
-    "confirmAccountLogout": "确认退出当前插件的账号？",
     "accountLoginSubtitle": "前往登录",
     "pluginDetail": "插件详情",
     "pluginDetailSubtitle": "查看插件介绍与主页",

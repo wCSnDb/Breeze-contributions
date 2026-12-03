@@ -2522,12 +2522,6 @@ class Translations$plugin$zh_CN {
 	/// zh-CN: '账号登录'
 	String get accountLogin => '账号登录';
 
-	/// zh-CN: '退出登录'
-	String get accountLogout => '退出登录';
-
-	/// zh-CN: '确认退出当前插件的账号？'
-	String get confirmAccountLogout => '确认退出当前插件的账号？';
-
 	/// zh-CN: '前往登录'
 	String get accountLoginSubtitle => '前往登录';
 
@@ -5333,8 +5327,6 @@ extension on Translations {
 			'plugin.debugMode' => '调试模式',
 			'plugin.debugAddress' => '调试地址',
 			'plugin.accountLogin' => '账号登录',
-			'plugin.accountLogout' => '退出登录',
-			'plugin.confirmAccountLogout' => '确认退出当前插件的账号？',
 			'plugin.accountLoginSubtitle' => '前往登录',
 			'plugin.pluginDetail' => '插件详情',
 			'plugin.pluginDetailSubtitle' => '查看插件介绍与主页',
@@ -5573,10 +5565,10 @@ extension on Translations {
 			'realSr.openDownloadUrl' => '打开链接',
 			'realSr.openDownloadUrlFailed' => '打开链接失败',
 			'realSr.importModel' => '导入模型压缩包',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.importModelSubtitle' => '选择手动下载的 7z 压缩包，导入时会校验格式与模型内容',
 			'realSr.importModelAction' => '选择文件',
+			_ => null,
+		} ?? switch (path) {
 			'realSr.modelImportSuccess' => '模型导入成功',
 			'realSr.modelImportFailed' => '模型导入失败',
 			'realSr.modeEfficiency' => '效率优先',

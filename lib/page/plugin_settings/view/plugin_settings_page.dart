@@ -12,7 +12,6 @@ import 'package:zephyr/network/http/plugin/unified_comic_plugin.dart';
 import 'package:zephyr/page/plugin_settings/cubit/plugin_settings_cubit.dart';
 import 'package:zephyr/page/plugin_settings/method/plugin_settings_web_login.dart';
 import 'package:zephyr/page/plugin_settings/widgets/plugin_settings_content.dart';
-import 'package:zephyr/page/plugin_settings/widgets/plugin_settings_sections.dart';
 import 'package:zephyr/page/setting/common/setting_ui.dart';
 import 'package:zephyr/plugin/plugin_cloud_update_service.dart';
 import 'package:zephyr/plugin/plugin_install_service.dart';
@@ -677,11 +676,25 @@ class _PluginSettingsPageViewState extends State<_PluginSettingsPageView> {
   }
 
   Future<void> _confirmDeletePlugin() async {
-    final ok = await confirmPluginSettingsAction(
+    final ok = await showCalmDialog<bool>(
       context,
       title: t.plugin.deletePlugin,
       subtitle: t.plugin.confirmDeletePlugin,
       icon: Icons.delete_outline_rounded,
+      tone: CalmTone.danger,
+      bodyBuilder: (_) => const SizedBox.shrink(),
+      actionsBuilder: (dialogContext) => [
+        CalmButton(
+          label: t.common.cancel,
+          variant: CalmButtonVariant.ghost,
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+        ),
+        CalmButton(
+          label: t.common.confirm,
+          variant: CalmButtonVariant.danger,
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+        ),
+      ],
     );
     if (ok != true) {
       return;
@@ -712,13 +725,6 @@ class _PluginSettingsPageViewState extends State<_PluginSettingsPageView> {
       return;
     }
     try {
-      final settings = context.read<PluginSettingsCubit>();
-      if (PluginSettingsState.isLogoutAction(action)) {
-        if (fnPath == settings.state.logoutAction?['fnPath']) {
-          await settings.logout(widget.from);
-        }
-        return;
-      }
       final result = await callUnifiedComicPlugin(
         from: widget.from,
         fnPath: fnPath,
@@ -730,6 +736,10 @@ class _PluginSettingsPageViewState extends State<_PluginSettingsPageView> {
         final message =
             result.data['message']?.toString() ?? t.plugin.executeSuccess;
         showSuccessToast(message);
+      }
+      if (!mounted) return;
+      if (fnPath == 'clearPluginSession') {
+        this.context.router.push(LoginRoute(from: widget.from));
       }
     } catch (e) {
       logger.e(e);

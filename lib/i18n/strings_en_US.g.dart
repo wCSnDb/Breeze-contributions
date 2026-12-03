@@ -950,8 +950,6 @@ class _Translations$plugin$en_US extends Translations$plugin$zh_CN {
 	@override String get debugMode => 'Debug mode';
 	@override String get accountLoginSubtitle => 'Go to login';
 	@override String get accountLogin => 'Account login';
-	@override String get accountLogout => 'Log out';
-	@override String get confirmAccountLogout => 'Log out of your account in this plugin?';
 	@override String get pluginDetail => 'Plugin detail';
 	@override String get pluginDetailSubtitle => 'View description and homepage';
 	@override String get pluginSettings => 'Plugin settings';
@@ -2579,8 +2577,6 @@ extension on TranslationsEnUs {
 			'plugin.debugMode' => 'Debug mode',
 			'plugin.accountLoginSubtitle' => 'Go to login',
 			'plugin.accountLogin' => 'Account login',
-			'plugin.accountLogout' => 'Log out',
-			'plugin.confirmAccountLogout' => 'Log out of your account in this plugin?',
 			'plugin.pluginDetail' => 'Plugin detail',
 			'plugin.pluginDetailSubtitle' => 'View description and homepage',
 			'plugin.pluginSettings' => 'Plugin settings',
@@ -2819,10 +2815,10 @@ extension on TranslationsEnUs {
 			'realSr.openDownloadUrlFailed' => 'Failed to open URL',
 			'realSr.importModel' => 'Import model archive',
 			'realSr.importModelSubtitle' => 'Pick a manually downloaded 7z archive; the format and model content are validated before import',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.importModelAction' => 'Pick file',
 			'realSr.modelImportSuccess' => 'Model imported',
+			_ => null,
+		} ?? switch (path) {
 			'realSr.modelImportFailed' => 'Model import failed',
 			'realSr.modeEfficiency' => 'Efficiency priority',
 			'realSr.modeQuality' => 'Quality priority',

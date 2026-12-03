@@ -1,32 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/setting/common/setting_ui.dart';
-
-Future<bool?> confirmPluginSettingsAction(
-  BuildContext context, {
-  required String title,
-  required String subtitle,
-  required IconData icon,
-}) => showCalmDialog<bool>(
-  context,
-  title: title,
-  subtitle: subtitle,
-  icon: icon,
-  tone: CalmTone.danger,
-  bodyBuilder: (_) => const SizedBox.shrink(),
-  actionsBuilder: (dialogContext) => [
-    CalmButton(
-      label: t.common.cancel,
-      variant: CalmButtonVariant.ghost,
-      onPressed: () => Navigator.of(dialogContext).pop(false),
-    ),
-    CalmButton(
-      label: t.common.confirm,
-      variant: CalmButtonVariant.danger,
-      onPressed: () => Navigator.of(dialogContext).pop(true),
-    ),
-  ],
-);
 
 /// 插件设置分组卡（CalmUI 版）：轻盈分组头 + 零内边距浮空卡片 + 柔和分割线。
 ///

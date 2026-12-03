@@ -803,8 +803,6 @@
     "debugMode": "Debug mode",
     "accountLoginSubtitle": "Go to login",
     "accountLogin": "Account login",
-    "accountLogout": "Log out",
-    "confirmAccountLogout": "Log out of your account in this plugin?",
     "pluginDetail": "Plugin detail",
     "pluginDetailSubtitle": "View description and homepage",
     "pluginSettings": "Plugin settings",
