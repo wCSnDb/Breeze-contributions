@@ -40,8 +40,9 @@ class SearchResultBar extends StatelessWidget implements PreferredSizeWidget {
               tooltip: t.common.back,
               onPressed: () => context.maybePop(),
             ),
+            if (context.calmMetrics.isPhone) const SizedBox(width: 6),
 
-            // 中间的紧凑搜索入口，点击后在原位置展开完整输入框
+            // 点击关键词回到搜索页。
             Expanded(
               child: BlocBuilder<SearchCubit, SearchStates>(
                 builder: (context, state) => SearchQueryField(
@@ -53,6 +54,7 @@ class SearchResultBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
 
+            if (context.calmMetrics.isPhone) const SizedBox(width: 6),
             // 右侧高级搜索按钮
             CalmIconButton(
               icon: Icons.tune_rounded,

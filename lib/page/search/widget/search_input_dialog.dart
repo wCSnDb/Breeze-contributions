@@ -448,6 +448,48 @@ class _SearchQueryFieldState extends State<SearchQueryField>
     final m = context.calmMetrics;
     final isEmpty = widget.query.isEmpty;
 
+    // 结果页的入口与两侧按钮等高，透明区域也可点按。
+    final compact = widget.onTap != null && m.isPhone;
+    final visualHeight = compact ? m.iconButtonSize : (m.isMobile ? 48.0 : 44.0);
+    final pill = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      constraints: BoxConstraints(minHeight: visualHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: _hovered ? c.surfaceHover : c.surface2,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: _hovered ? c.accentBorder : Colors.transparent,
+          width: 1.4,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.search_rounded,
+            size: m.isMobile ? 20 : 17,
+            color: isEmpty ? c.text3 : c.text2,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isEmpty
+                  ? (widget.hintText ?? t.search.searchHint)
+                  : widget.query,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              strutStyle: calmStrut(m.sectionTitle),
+              style: _queryStyle(context)
+                  .copyWith(color: isEmpty ? c.text3 : c.text),
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Semantics(
       button: true,
       label: widget.semanticLabel ?? widget.hintText ?? t.search.title,
@@ -458,44 +500,14 @@ class _SearchQueryFieldState extends State<SearchQueryField>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap ?? _openEditor,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            constraints: BoxConstraints(minHeight: m.isMobile ? 48 : 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: _hovered ? c.surfaceHover : c.surface2,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: _hovered ? c.accentBorder : Colors.transparent,
-                width: 1.4,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search_rounded,
-                  size: m.isMobile ? 20 : 17,
-                  color: isEmpty ? c.text3 : c.text2,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    isEmpty
-                        ? (widget.hintText ?? t.search.searchHint)
-                        : widget.query,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    strutStyle: calmStrut(m.sectionTitle),
-                    style: _queryStyle(context)
-                        .copyWith(color: isEmpty ? c.text3 : c.text),
+          child: compact
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: kMinInteractiveDimension,
                   ),
-                ),
-              ],
-            ),
-          ),
+                  child: Center(heightFactor: 1, child: pill),
+                )
+              : pill,
         ),
       ),
     );

@@ -17,6 +17,49 @@ import 'package:zephyr/ui/ui.dart';
 /// didChangeDependencies 对无 RouterScope 的裸 pump 做了容错，
 /// 所以这里不需要搭整页路由，直接 pump 输入框即可。
 void main() {
+  for (final scale in [1.0, 2.5]) {
+    testWidgets('手机结果栏在字号倍率 $scale 下保留完整的搜索点击区域', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CalmTheme.build(
+            brightness: Brightness.light,
+            layoutMode: CalmLayoutMode.phone,
+          ),
+          home: Scaffold(
+            appBar: AppBar(
+              title: SearchQueryField(query: '搜索词', onTap: () => taps++),
+            ),
+          ),
+        ),
+      );
+
+      final field = find.byType(SearchQueryField);
+      final target = tester.getRect(field);
+      final pill = tester.getRect(
+        find.descendant(of: field, matching: find.byType(AnimatedContainer)),
+      );
+      final text = tester.getRect(find.text('搜索词'));
+      expect(pill.center.dy, target.center.dy);
+      expect(target.height, greaterThanOrEqualTo(48));
+      if (scale == 1.0) {
+        expect(pill.height, 40);
+        expect(target.height, 48);
+      }
+      expect(text.top, greaterThanOrEqualTo(pill.top));
+      expect(text.bottom, lessThanOrEqualTo(pill.bottom));
+      await tester.tapAt(target.topCenter + const Offset(0, 1));
+      await tester.tapAt(target.bottomCenter - const Offset(0, 1));
+      expect(taps, 2);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final query in ['', '中文 abc', '一段会在窄屏搜索框里自动换行的中文搜索词']) {
     testWidgets(
       'tapping the search page keeps the first character in place ("$query")',
