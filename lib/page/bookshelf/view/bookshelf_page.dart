@@ -123,6 +123,7 @@ class _BookshelfPageContentState extends State<_BookshelfPageContent>
       },
       child: Scaffold(
         backgroundColor: c.bg,
+        appBar: CalmStatusBar(color: c.surface),
         body: SafeArea(
           child: Column(
             children: [

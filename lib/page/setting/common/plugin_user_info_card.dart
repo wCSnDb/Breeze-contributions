@@ -85,21 +85,14 @@ class PluginUserInfoCard extends StatelessWidget {
             foregroundColor: c.text3,
           );
         }
-        return Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: c.surface2,
-            border: Border.all(color: c.accentBorder, width: 1.5),
-          ),
-          clipBehavior: Clip.antiAlias,
+        return ClipOval(
           child: CoverWidget(
             fileServer: avatarUrl,
             path: avatarPath,
             id: 'plugin_user_avatar',
             pictureType: PictureType.user,
             from: from,
+            roundedCorner: false,
             width: 56,
             height: 56,
           ),

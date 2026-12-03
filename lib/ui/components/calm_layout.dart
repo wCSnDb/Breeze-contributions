@@ -3,6 +3,16 @@ import 'package:zephyr/ui/components/calm_button.dart';
 import 'package:zephyr/ui/components/calm_chips.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
+/// 自绘顶栏的页面由 Scaffold 将同色背景延伸到状态栏，图标明暗由 AppBar 自动选择。
+class CalmStatusBar extends AppBar {
+  CalmStatusBar({super.key, required Color color})
+    : super(
+        toolbarHeight: 0,
+        backgroundColor: color,
+        automaticallyImplyLeading: false,
+      );
+}
+
 /// 统一轻盈页面顶栏（替代厚重 AppBar，支持返回键、标题/副标题、徽章与右侧操作）。
 class CalmAppBar extends StatelessWidget {
   const CalmAppBar({
@@ -170,6 +180,7 @@ class CalmPageScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: c.bg,
+      appBar: CalmStatusBar(color: c.surface),
       floatingActionButton: floatingActionButton,
       body: SafeArea(
         bottom: bottomSafeArea,

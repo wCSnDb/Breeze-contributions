@@ -228,6 +228,7 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
 
           return Scaffold(
             backgroundColor: c.bg,
+            appBar: CalmStatusBar(color: c.surface),
             body: SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
