@@ -18,7 +18,6 @@ class CoverWidget extends StatefulWidget {
   final PictureType pictureType;
   final String from;
   final bool roundedCorner;
-  final Widget? notFoundPlaceholder;
   final double? width;
   final double? height;
 
@@ -30,7 +29,6 @@ class CoverWidget extends StatefulWidget {
     required this.pictureType,
     required this.from,
     this.roundedCorner = true,
-    this.notFoundPlaceholder,
     this.width,
     this.height,
   });
@@ -172,9 +170,6 @@ class _CoverWidgetState extends State<CoverWidget> {
                 );
               case PictureLoadStatus.failure:
                 if (state.result.toString().contains('404')) {
-                  if (widget.notFoundPlaceholder case final placeholder?) {
-                    return placeholder;
-                  }
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(radius),
                     child: Image.asset(

@@ -185,7 +185,6 @@ class DiscoverSchemeRenderer {
         final cover = asJsonMap(item['cover']);
         final coverUrl = cover['url']?.toString().trim() ?? '';
         final coverPath = cover['path']?.toString().trim() ?? '';
-        final fallback = _categoryCoverFallback(context, from, title);
 
         return GestureDetector(
           onTap: () => onAction(asJsonMap(item['action'])),
@@ -195,20 +194,17 @@ class DiscoverSchemeRenderer {
                 aspectRatio: 1,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: coverPath.isEmpty
-                      ? fallback
-                      : LayoutBuilder(
-                          builder: (context, constraints) => CoverWidget(
-                            fileServer: coverUrl,
-                            path: coverPath,
-                            id: title,
-                            pictureType: PictureType.category,
-                            from: from,
-                            notFoundPlaceholder: fallback,
-                            width: constraints.maxWidth,
-                            height: constraints.maxHeight,
-                          ),
-                        ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => CoverWidget(
+                      fileServer: coverUrl,
+                      path: coverPath,
+                      id: title,
+                      pictureType: PictureType.category,
+                      from: from,
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 5),
@@ -230,27 +226,6 @@ class DiscoverSchemeRenderer {
           ),
         );
       },
-    );
-  }
-
-  Widget _categoryCoverFallback(
-    BuildContext context,
-    String from,
-    String title,
-  ) {
-    // 哔咔的两个内置入口没有远程封面，复用随应用打包的原图。
-    if (from == '0a0e5858-a467-4702-994a-79e608a4589d') {
-      const covers = {
-        '最近更新': 'asset/image/bika_image/cat_latest.jpg',
-        '随机本子': 'asset/image/bika_image/cat_random.jpg',
-      };
-      if (covers[title] case final asset?) {
-        return Image.asset(asset, fit: BoxFit.cover);
-      }
-    }
-    return ColoredBox(
-      color: context.calm.surface2,
-      child: Icon(Icons.category_outlined, color: context.calm.text3),
     );
   }
 
