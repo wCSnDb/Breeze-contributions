@@ -57,7 +57,6 @@ class PluginSettingsContent extends StatelessWidget {
         ..._buildBodySections(context),
         if (state.detailSupported) _buildDetailSection(context),
         _buildManagementSection(context),
-        _buildDangerSection(context),
       ]),
     );
   }
@@ -450,14 +449,14 @@ class PluginSettingsContent extends StatelessWidget {
               : (next) => onUpdateDebugConfig(enabled: next, url: debugUrl),
         ),
         if (debugEnabled) _buildDebugUrlRow(context),
+        _buildDeleteAction(context),
       ],
     );
   }
 
-  /// 危险操作区：不可逆删除单独成卡，用 danger 语义按钮与其它动作清晰分层。
-  Widget _buildDangerSection(BuildContext context) {
+  Widget _buildDeleteAction(BuildContext context) {
     final c = context.calm;
-    return CalmCard(
+    return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         mainAxisSize: MainAxisSize.min,

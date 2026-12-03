@@ -417,8 +417,11 @@ class CalmUnderlineTabBar extends StatelessWidget {
         tabAlignment: TabAlignment.start,
         dividerHeight: 0,
         indicatorSize: TabBarIndicatorSize.label,
-        indicatorColor: c.accent,
-        indicatorWeight: 2,
+        indicator: UnderlineTabIndicator(
+          borderSide: BorderSide(width: 3, color: c.accent),
+          borderRadius: BorderRadius.circular(1.5),
+          insets: const EdgeInsets.only(bottom: 2),
+        ),
         splashFactory: NoSplash.splashFactory,
         overlayColor: WidgetStatePropertyAll(
           c.accentSoft.withValues(alpha: 0.35),
