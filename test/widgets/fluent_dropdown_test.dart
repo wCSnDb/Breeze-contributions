@@ -4,6 +4,36 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 
 void main() {
+  testWidgets('selected value stays centered with the arrow on the trailing edge', (
+    tester,
+  ) async {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: direction,
+          child: Center(
+            child: FluentDropdown<String>(
+              value: 'system',
+              displayValue: '跟随系统',
+              items: const {'system': '跟随系统'},
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ));
+      final button = tester.getRect(find.byType(FluentDropdown<String>));
+      final label = tester.getRect(find.text('跟随系统'));
+      final arrow = tester.getRect(find.byIcon(Icons.keyboard_arrow_down_rounded));
+      expect(label.center, button.center);
+      expect(arrow.center.dy, button.center.dy);
+      if (direction == TextDirection.ltr) {
+        expect(arrow.left, greaterThan(label.right));
+      } else {
+        expect(arrow.right, lessThan(label.left));
+      }
+    }
+  });
+
   testWidgets(
     'scrolls to selected item, blocks outside scroll, closes on back',
     (tester) async {
