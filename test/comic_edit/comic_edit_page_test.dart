@@ -99,7 +99,7 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
     await tester.pumpAndSettle();
@@ -224,7 +224,13 @@ void main() {
       of: page,
       matching: find.byIcon(Icons.drag_handle_rounded),
     );
-    await tester.dragFrom(tester.getCenter(handle), delta);
+    final start = tester.getCenter(handle);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await gesture.moveTo(start + delta);
+    await tester.pumpAndSettle();
+    await gesture.up();
     await settleImages(tester);
     expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
   });
