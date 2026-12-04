@@ -234,6 +234,18 @@ void main() {
     await gesture.moveTo(start + delta);
     await tester.pumpAndSettle();
     await gesture.up();
+    // 放手后，位移动画由模拟时钟推进，SQLite 的写入和回读走真实事件循环。
+    List<dynamic>? savedPaths;
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      savedPaths = await tester.runAsync(() async {
+        final record = (await database.downloads.getAll()).single;
+        final chapter = (jsonDecode(record.chapters) as List).first;
+        return [for (final image in chapter['images']) image['path']];
+      });
+      if (savedPaths?.first == 'another') break;
+    }
+    expect(savedPaths, ['another', 'p1']);
     await settleImages(tester);
     expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
     final savedPaths = await tester.runAsync(() async {
