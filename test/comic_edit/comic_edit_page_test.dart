@@ -248,12 +248,6 @@ void main() {
     expect(savedPaths, ['another', 'p1']);
     await settleImages(tester);
     expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
-    final savedPaths = await tester.runAsync(() async {
-      final record = (await database.downloads.getAll()).single;
-      final chapter = (jsonDecode(record.chapters) as List).first;
-      return [for (final image in chapter['images']) image['path']];
-    });
-    expect(savedPaths, ['another', 'p1']);
   });
 
   testWidgets('导入图片先选择章节并默认当前章节', (tester) async {
