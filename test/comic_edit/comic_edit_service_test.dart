@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/model/comic_info_meta.dart';
 import 'package:zephyr/object_box/model.dart';
@@ -133,7 +134,17 @@ Future<File> _writeZip(String path, Map<String, List<int>> entries) async {
   return file;
 }
 
+class _TestPathProvider extends PathProviderPlatform {
+  _TestPathProvider(this.cachePath);
+
+  final String cachePath;
+
+  @override
+  Future<String?> getApplicationCachePath() async => cachePath;
+}
+
 void main() {
+  final originalPaths = PathProviderPlatform.instance;
   late Directory downloadRoot;
 
   setUpAll(() async {
@@ -143,9 +154,13 @@ void main() {
       'breeze_edit_downloads_',
     );
     debugDownloadRootPath = downloadRoot.path;
+    PathProviderPlatform.instance = _TestPathProvider(
+      p.join(downloadRoot.path, 'cache'),
+    );
   });
 
   tearDownAll(() async {
+    PathProviderPlatform.instance = originalPaths;
     debugDownloadRootPath = null;
     if (await downloadRoot.exists()) {
       await downloadRoot.delete(recursive: true);

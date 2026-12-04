@@ -1319,8 +1319,8 @@ class _ImageTile extends StatelessWidget {
               left: 4,
               child: MouseRegion(
                 cursor: SystemMouseCursors.grab,
-                child: Tooltip(
-                  message: t.bookshelf.sort,
+                child: Semantics(
+                  label: t.bookshelf.sort,
                   child: Container(
                     width: 36,
                     height: 36,
