@@ -1,0 +1,31 @@
+name: Download comic editor tests
+on:
+  push:
+    branches: [test/download-comic-editor-checks]
+
+permissions:
+  contents: read
+
+env:
+  BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  widget-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev libgtk-3-dev
+      - run: flutter pub get
+      - name: 检查编辑器
+        run: flutter analyze --no-fatal-infos lib/page/comic_edit lib/ui/components/calm_overlay_actions.dart test/comic_edit
+      - name: 运行漫画编辑测试
+        run: |
+          (cd rust && cargo build --lib)
+          lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
+          test -f "$lib"
+          export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
+          flutter test test/comic_edit --reporter expanded
