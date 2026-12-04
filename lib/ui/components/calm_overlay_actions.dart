@@ -598,9 +598,13 @@ class CalmBatchActionBar extends StatelessWidget {
     required this.selectedCount,
     required this.actions,
     this.onClose,
+    this.selectedLabel,
+    this.closeTooltip,
   });
 
   final int selectedCount;
+  final String? selectedLabel;
+  final String? closeTooltip;
   final List<Widget> actions;
   final VoidCallback? onClose;
 
@@ -624,7 +628,7 @@ class CalmBatchActionBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              '已选 $selectedCount 项',
+              selectedLabel ?? '已选 $selectedCount 项',
               textHeightBehavior: kCalmTextHeightBehavior,
               strutStyle: calmStrut(m.bodyCompact),
               style: TextStyle(
@@ -642,6 +646,7 @@ class CalmBatchActionBar extends StatelessWidget {
           if (onClose != null)
             CalmIconButton(
               icon: Icons.close_rounded,
+              tooltip: closeTooltip,
               size: m.isPhone ? 30 : 26,
               iconSize: m.isPhone ? 16 : 14,
               onPressed: onClose,

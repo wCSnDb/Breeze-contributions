@@ -151,6 +151,11 @@ void main() {
     expect(find.text('章节'), findsOneWidget);
     expect(find.text('图片'), findsOneWidget);
     expect(find.text('Original'), findsOneWidget);
+    final save = find.widgetWithText(CalmButton, '保存');
+    expect(tester.widget<CalmButton>(save).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'Changed');
+    await tester.pump();
+    expect(tester.widget<CalmButton>(save).onPressed, isNotNull);
     // 标题必须是多行文本域：长漫画标题要换行完整展示，不能单行截断。
     expect(find.byType(CalmTextArea), findsOneWidget);
     final titleField = tester.widget<TextField>(
@@ -166,16 +171,62 @@ void main() {
     await tester.tap(find.text('章节'));
     await tester.pumpAndSettle();
     expect(find.text('第1话'), findsWidgets);
+    expect(save, findsNothing);
+    expect(find.byTooltip('删除'), findsNWidgets(2));
     expect(find.text('导入章节'), findsOneWidget);
     expect(find.text('导入图片'), findsOneWidget);
     expect(find.byIcon(Icons.book_outlined), findsWidgets);
 
     await tester.tap(find.text('图片'));
     await settleImages(tester);
-    await tester.tap(find.byKey(const ValueKey('p1')));
+    expect(find.text('章节 · 第1话'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p1'))));
     await tester.pumpAndSettle();
     expect(find.text('已选 1 张'), findsOneWidget);
     expect(find.byIcon(Icons.drive_file_move_outline), findsOneWidget);
+  });
+
+  testWidgets('手机图片只允许从手柄拖动，选中操作在同一行', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(() async {
+      final record = (await database.downloads.getAll()).single;
+      final chapters = _chapters();
+      (chapters.first['images'] as List).add({'path': 'another'});
+      record.chapters = jsonEncode(chapters);
+      await database.downloads.put(record);
+    });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ComicEditPage(from: 'test', comicId: 'c1'),
+      ),
+    );
+    await settleImages(tester);
+    await tester.tap(find.text('图片'));
+    await settleImages(tester);
+
+    final page = find.byKey(const ValueKey('p1'));
+    final other = find.byKey(const ValueKey('another'));
+    final center = tester.getCenter(page);
+    final delta = tester.getCenter(other) - center;
+    await tester.dragFrom(center, delta);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(page), center);
+    await tester.tapAt(center);
+    await tester.pumpAndSettle();
+    final select = tester.getCenter(find.byTooltip('全选'));
+    final close = tester.getCenter(find.byTooltip('取消选择'));
+    expect(select.dy, closeTo(close.dy, 1));
+
+    final handle = find.descendant(
+      of: page,
+      matching: find.byIcon(Icons.drag_handle_rounded),
+    );
+    await tester.dragFrom(tester.getCenter(handle), delta);
+    await settleImages(tester);
+    expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
   });
 
   testWidgets('导入图片先选择章节并默认当前章节', (tester) async {

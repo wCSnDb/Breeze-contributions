@@ -176,6 +176,14 @@ class ComicEditCubit extends Cubit<ComicEditState> {
     );
   }
 
+  Future<void> deleteChapter(String chapterId) => _run(
+    () => _service.deleteChapter(
+      from: from,
+      comicId: comicId,
+      chapterId: chapterId,
+    ),
+  );
+
   Future<void> setChapterVolume(String chapterId, String groupTitle) async {
     await _run(
       () => _service.setChapterVolume(

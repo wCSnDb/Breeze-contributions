@@ -9,6 +9,7 @@ import 'package:pool/pool.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/network/http/picture/picture.dart';
 import 'package:zephyr/page/bookshelf/method/local_comic_picker.dart';
+import 'package:zephyr/page/bookshelf/method/local_comic_scanner.dart';
 import 'package:zephyr/page/comic_edit/cubit/comic_edit_cubit.dart';
 import 'package:zephyr/page/comic_edit/method/comic_edit_debug.dart';
 import 'package:zephyr/page/comic_edit/method/comic_edit_document.dart';
@@ -74,28 +75,21 @@ class _ComicEditViewState extends State<_ComicEditView> {
         child: BlocBuilder<ComicEditCubit, ComicEditState>(
           builder: (context, state) {
             final cubit = context.read<ComicEditCubit>();
-            final canEdit = !state.busy && !state.loading && !state.locked;
             return CalmPageScaffold(
               title: t.comicEdit.title,
               maxContentWidth: null,
               actions: [
-                CalmIconButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: t.common.reload,
-                  onPressed: state.busy ? null : cubit.load,
-                ),
-                CalmButton(
-                  label: t.comicEdit.saveTitle,
-                  icon: Icons.check_rounded,
-                  variant: CalmButtonVariant.primary,
-                  size: CalmButtonSize.sm,
-                  loading: state.busy,
-                  onPressed: canEdit
-                      ? () => cubit.saveTitle(_titleController.text)
-                      : null,
-                ),
+                if (!state.loading && (state.locked || state.document == null))
+                  CalmIconButton(
+                    icon: Icons.refresh_rounded,
+                    tooltip: t.common.retry,
+                    onPressed: cubit.load,
+                  ),
               ],
-              body: _buildBody(state),
+              body: AbsorbPointer(
+                absorbing: state.busy,
+                child: _buildBody(state),
+              ),
             );
           },
         ),
@@ -325,7 +319,24 @@ class _BasicInfoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CalmSectionHeader(title: t.comicEdit.comicTitle),
+        CalmSectionHeader(
+          title: t.comicEdit.comicTitle,
+          trailing: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: titleController,
+            builder: (context, value, _) => CalmButton(
+              label: t.common.save,
+              icon: Icons.check_rounded,
+              size: CalmButtonSize.sm,
+              variant: CalmButtonVariant.primary,
+              onPressed:
+                  !state.busy &&
+                      value.text.trim().isNotEmpty &&
+                      value.text.trim() != state.title
+                  ? () => cubit.saveTitle(value.text)
+                  : null,
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         CalmCard(
           child: Row(
@@ -577,6 +588,8 @@ class _ChaptersList extends StatelessWidget {
       padding: padding,
       itemCount: chapters.length,
       buildDefaultDragHandles: false,
+      proxyDecorator: (child, _, _) =>
+          Material(type: MaterialType.transparency, child: child),
       onReorderItem: (oldIndex, newIndex) =>
           cubit.reorderChapters(oldIndex, newIndex),
       itemBuilder: (context, index) {
@@ -593,6 +606,17 @@ class _ChaptersList extends StatelessWidget {
           },
           onRename: () => _renameChapter(context, cubit, chapter),
           onEditVolume: () => _editChapterVolume(context, cubit, chapter),
+          onDelete: () async {
+            if (await _confirmDelete(
+              context,
+              title: _chapterDisplayName(chapter),
+              message: t.comicEntry.deleteDownloadConfirm(
+                title: _chapterDisplayName(chapter),
+              ),
+            )) {
+              await cubit.deleteChapter(id);
+            }
+          },
         );
       },
     );
@@ -608,6 +632,7 @@ class _ChapterTile extends StatelessWidget {
     required this.onTap,
     required this.onRename,
     required this.onEditVolume,
+    required this.onDelete,
   });
 
   final Map<String, dynamic> chapter;
@@ -616,6 +641,7 @@ class _ChapterTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRename;
   final VoidCallback onEditVolume;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -718,6 +744,13 @@ class _ChapterTile extends StatelessWidget {
                   onPressed: onEditVolume,
                 ),
                 const SizedBox(width: 4),
+                CalmIconButton(
+                  icon: Icons.delete_outline,
+                  tooltip: t.common.delete,
+                  size: m.isMobile ? 36 : 26,
+                  iconSize: m.isMobile ? 20 : 14,
+                  onPressed: onDelete,
+                ),
                 ReorderableDragStartListener(
                   index: index,
                   child: Padding(
@@ -774,7 +807,8 @@ class _ImagesTab extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: FluentDropdown<String>(
               value: currentId,
-              displayValue: _chapterDisplayName(chapter),
+              displayValue:
+                  '${t.comicEdit.chapters} · ${_chapterDisplayName(chapter)}',
               items: {
                 for (final item in state.chapters)
                   comicEditChapterId(item): _chapterDisplayName(item),
@@ -956,220 +990,142 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
         .toList();
 
     final hasSelection = state.selectedImagePaths.isNotEmpty;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Stack(
-      fit: StackFit.expand,
+    return Column(
       children: [
-        Column(
-          children: [
-            if (widget.showChapterTitle)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        chapterName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: m.bodyLarge,
-                          fontWeight: FontWeight.w600,
-                          color: c.text,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      t.comicEdit.reorderHint,
-                      style: TextStyle(fontSize: m.micro, color: c.text3),
-                    ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: images.isEmpty
-                  ? Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: CalmEmptyState(
-                            icon: Icons.photo_library_outlined,
-                            title: t.comicEdit.emptyChapter,
-                          ),
-                        ),
-                      ),
-                    )
-                  : FutureBuilder<List<_ResolvedImage>>(
-                      future: _imagesFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(child: CalmLoading(size: 22));
-                        }
-                        if (snapshot.hasError) {
-                          return Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 420),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: CalmEmptyState(
-                                  icon: Icons.broken_image_outlined,
-                                  title: t.comicEdit.loadFailed,
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                        final resolvedByPath = {
-                          for (final item
-                              in snapshot.data ?? const <_ResolvedImage>[])
-                            item.path: item,
-                        };
-                        return ReorderableBuilder<String>.builder(
-                          itemCount: images.length,
-                          scrollController: _scrollController,
-                          onReorder: (reorderedListFunction) {
-                            final ordered = reorderedListFunction(paths);
-                            cubit.reorderImages(ordered);
-                          },
-                          childBuilder: (itemBuilder) {
-                            return GridView.builder(
-                              controller: _scrollController,
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                              itemCount: images.length,
-                              gridDelegate:
-                                  const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 150,
-                                    mainAxisSpacing: 8,
-                                    crossAxisSpacing: 8,
-                                    childAspectRatio: 0.68,
-                                  ),
-                              itemBuilder: (context, index) {
-                                final path = paths[index];
-                                return itemBuilder(
-                                  _ImageTile(
-                                    key: ValueKey(path),
-                                    localPath:
-                                        resolvedByPath[path]?.localPath ?? '',
-                                    index: index,
-                                    selected: state.selectedImagePaths.contains(
-                                      path,
-                                    ),
-                                    onTap: () => cubit.toggleImage(path),
-                                  ),
-                                  index,
-                                );
-                              },
-                            );
-                          },
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-        Positioned(
-          bottom: 10 + bottomInset,
-          left: 12,
-          right: 12,
-          child: IgnorePointer(
-            ignoring: !hasSelection,
-            child: AnimatedSlide(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              offset: hasSelection ? Offset.zero : const Offset(0, 1),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 160),
-                opacity: hasSelection ? 1 : 0,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: c.borderStrong),
-                        boxShadow: c.shadowMd,
-                      ),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              t.comicEdit.selectedCount(
-                                count: state.selectedImagePaths.length,
-                              ),
-                              textHeightBehavior: kCalmTextHeightBehavior,
-                              strutStyle: calmStrut(m.bodyCompact),
-                              style: TextStyle(
-                                fontSize: m.bodyCompact,
-                                fontWeight: FontWeight.w600,
-                                color: c.accent,
-                                height: 1.2,
-                                leadingDistribution:
-                                    TextLeadingDistribution.even,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 16,
-                            color: c.borderStrong,
-                          ),
-                          CalmButton(
-                            label: t.comicEdit.selectAll,
-                            icon: Icons.select_all_rounded,
-                            variant: CalmButtonVariant.ghost,
-                            size: CalmButtonSize.xs,
-                            onPressed: state.busy
-                                ? null
-                                : cubit.selectAllImages,
-                          ),
-                          CalmButton(
-                            label: t.comicEdit.moveToChapter,
-                            icon: Icons.drive_file_move_outline,
-                            variant: CalmButtonVariant.secondary,
-                            size: CalmButtonSize.xs,
-                            onPressed: state.busy
-                                ? null
-                                : () => _moveSelected(context, cubit, state),
-                          ),
-                          CalmButton(
-                            label: t.common.delete,
-                            icon: Icons.delete_outline,
-                            variant: CalmButtonVariant.danger,
-                            size: CalmButtonSize.xs,
-                            onPressed: state.busy
-                                ? null
-                                : () => _deleteSelected(context, cubit, state),
-                          ),
-                          CalmIconButton(
-                            icon: Icons.close_rounded,
-                            tooltip: t.comicEdit.clearSelection,
-                            size: m.isMobile ? 36 : 26,
-                            iconSize: m.isMobile ? 20 : 14,
-                            onPressed: cubit.clearSelection,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+        if (widget.showChapterTitle)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${t.comicEdit.chapters} · $chapterName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: m.bodyLarge,
+                  fontWeight: FontWeight.w600,
+                  color: c.text,
                 ),
               ),
             ),
           ),
+        Expanded(
+          child: images.isEmpty
+              ? Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: CalmEmptyState(
+                        icon: Icons.photo_library_outlined,
+                        title: t.comicEdit.emptyChapter,
+                      ),
+                    ),
+                  ),
+                )
+              : FutureBuilder<List<_ResolvedImage>>(
+                  future: _imagesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CalmLoading(size: 22));
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: CalmEmptyState(
+                              icon: Icons.broken_image_outlined,
+                              title: t.comicEdit.loadFailed,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    final resolvedByPath = {
+                      for (final item
+                          in snapshot.data ?? const <_ResolvedImage>[])
+                        item.path: item,
+                    };
+                    return ReorderableBuilder<String>.builder(
+                      enableDraggable: !state.busy && paths.length > 1,
+                      longPressDelay: Duration.zero,
+                      itemCount: paths.length,
+                      scrollController: _scrollController,
+                      onReorder: (reorderedListFunction) {
+                        final ordered = reorderedListFunction(paths);
+                        cubit.reorderImages(ordered);
+                      },
+                      childBuilder: (itemBuilder) {
+                        return GridView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          itemCount: paths.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 150,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                childAspectRatio: 0.68,
+                              ),
+                          itemBuilder: (context, index) {
+                            final path = paths[index];
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => cubit.toggleImage(path),
+                              child: itemBuilder(
+                                _ImageTile(
+                                  key: ValueKey(path),
+                                  localPath:
+                                      resolvedByPath[path]?.localPath ?? '',
+                                  index: index,
+                                  selected: state.selectedImagePaths.contains(
+                                    path,
+                                  ),
+                                  showHandle: paths.length > 1,
+                                ),
+                                index,
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                ),
         ),
+        if (hasSelection)
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: CalmBatchActionBar(
+              selectedCount: state.selectedImagePaths.length,
+              selectedLabel: t.comicEdit.selectedCount(
+                count: state.selectedImagePaths.length,
+              ),
+              onClose: cubit.clearSelection,
+              closeTooltip: t.comicEdit.clearSelection,
+              actions: [
+                CalmIconButton(
+                  icon: Icons.select_all_rounded,
+                  tooltip: t.comicEdit.selectAll,
+                  onPressed: cubit.selectAllImages,
+                ),
+                if (state.chapters.length > 1)
+                  CalmIconButton(
+                    icon: Icons.drive_file_move_outline,
+                    tooltip: t.comicEdit.moveToChapter,
+                    onPressed: () => _moveSelected(context, cubit, state),
+                  ),
+                CalmIconButton(
+                  icon: Icons.delete_outline,
+                  tooltip: t.common.delete,
+                  onPressed: () => _deleteSelected(context, cubit, state),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1181,27 +1137,12 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
   ) async {
     final count = state.selectedImagePaths.length;
     if (count == 0) return;
-    final confirmed = await showCalmDialog<bool>(
+    final confirmed = await _confirmDelete(
       context,
       title: t.comicEdit.deleteImagesTitle,
-      subtitle: t.comicEdit.deleteImagesMessage(count: count),
-      icon: Icons.delete_outline_rounded,
-      tone: CalmTone.danger,
-      bodyBuilder: (ctx) => const SizedBox.shrink(),
-      actionsBuilder: (ctx) => [
-        CalmButton(
-          label: t.common.cancel,
-          variant: CalmButtonVariant.ghost,
-          onPressed: () => Navigator.of(ctx).pop(false),
-        ),
-        CalmButton(
-          label: t.common.delete,
-          variant: CalmButtonVariant.danger,
-          onPressed: () => Navigator.of(ctx).pop(true),
-        ),
-      ],
+      message: t.comicEdit.deleteImagesMessage(count: count),
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await cubit.deleteSelectedImages();
   }
 
@@ -1240,102 +1181,163 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
   }
 }
 
+Future<bool> _confirmDelete(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
+  return await showCalmDialog<bool>(
+        context,
+        title: title,
+        subtitle: message,
+        icon: Icons.delete_outline_rounded,
+        tone: CalmTone.danger,
+        bodyBuilder: (ctx) => const SizedBox.shrink(),
+        actionsBuilder: (ctx) => [
+          CalmButton(
+            label: t.common.cancel,
+            variant: CalmButtonVariant.ghost,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          CalmButton(
+            label: t.common.delete,
+            variant: CalmButtonVariant.danger,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ) ==
+      true;
+}
+
 class _ImageTile extends StatelessWidget {
   const _ImageTile({
     super.key,
     required this.localPath,
     required this.index,
     required this.selected,
-    required this.onTap,
+    required this.showHandle,
   });
 
   final String localPath;
   final int index;
   final bool selected;
-  final VoidCallback onTap;
+  final bool showHandle;
 
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
     return RepaintBoundary(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: c.surface2,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: localPath.isEmpty
-                  ? Icon(Icons.broken_image_outlined, color: c.text3)
-                  : Image.file(
-                      File(localPath),
-                      fit: BoxFit.cover,
-                      cacheWidth: 360,
-                    ),
-            ),
-            Positioned(
-              left: 5,
-              bottom: 5,
-              child: Container(
-                constraints: BoxConstraints(minHeight: m.isMobile ? 22 : 18),
-                padding: EdgeInsets.symmetric(horizontal: m.isMobile ? 7 : 6),
-                decoration: BoxDecoration(
-                  color: c.surface.withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '${index + 1}',
-                  textHeightBehavior: kCalmTextHeightBehavior,
-                  strutStyle: calmStrut(m.micro),
-                  style: TextStyle(
-                    fontSize: m.micro,
-                    fontWeight: FontWeight.w600,
-                    color: c.text2,
-                    height: 1.2,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ),
-            if (selected)
-              Positioned.fill(
-                child: Container(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 图片只负责显示，只有手柄参与内层 Draggable 的命中测试。
+          IgnorePointer(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: c.accent.withValues(alpha: 0.22),
+                    color: c.surface2,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.accent, width: 2),
                   ),
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.all(5),
-                      child: Container(
-                        width: m.isMobile ? 24 : 20,
-                        height: m.isMobile ? 24 : 20,
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          shape: BoxShape.circle,
+                  child: localPath.isEmpty
+                      ? Icon(Icons.broken_image_outlined, color: c.text3)
+                      : Image.file(
+                          File(localPath),
+                          fit: BoxFit.cover,
+                          cacheWidth: 360,
                         ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: m.isMobile ? 16 : 13,
-                          color: c.accentFg,
-                        ),
+                ),
+                Positioned(
+                  left: 5,
+                  bottom: 5,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: m.isMobile ? 22 : 18,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: m.isMobile ? 7 : 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surface.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${index + 1}',
+                      textHeightBehavior: kCalmTextHeightBehavior,
+                      strutStyle: calmStrut(m.micro),
+                      style: TextStyle(
+                        fontSize: m.micro,
+                        fontWeight: FontWeight.w600,
+                        color: c.text2,
+                        height: 1.2,
+                        leadingDistribution: TextLeadingDistribution.even,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
                 ),
+                if (selected)
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: c.accent.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: c.accent, width: 2),
+                      ),
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(5),
+                          child: Container(
+                            width: m.isMobile ? 24 : 20,
+                            height: m.isMobile ? 24 : 20,
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: m.isMobile ? 16 : 13,
+                              color: c.accentFg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (showHandle)
+            Positioned(
+              top: 4,
+              left: 4,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Tooltip(
+                  message: t.bookshelf.sort,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: c.surface.withValues(alpha: 0.9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.drag_handle_rounded,
+                      size: 20,
+                      color: c.text2,
+                    ),
+                  ),
+                ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -1579,7 +1581,9 @@ class _CoverImagePickerBodyState extends State<_CoverImagePickerBody> {
         if (widget.chapters.isNotEmpty) ...[
           FluentDropdown<String>(
             value: _chapterId,
-            displayValue: chapter == null ? '' : _chapterDisplayName(chapter),
+            displayValue: chapter == null
+                ? ''
+                : '${t.comicEdit.chapters} · ${_chapterDisplayName(chapter)}',
             items: {
               for (final chapter in widget.chapters)
                 comicEditChapterId(chapter): _chapterDisplayName(chapter),
@@ -1665,14 +1669,32 @@ class _CoverImagePickerBodyState extends State<_CoverImagePickerBody> {
 // 文件选择与章节弹窗
 // ---------------------------------------------------------------------------
 
+final _imageTypes = XTypeGroup(
+  label: 'images',
+  extensions: LocalComicScanner.imageExtensions.toList(),
+  mimeTypes: const [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'image/bmp',
+  ],
+  uniformTypeIdentifiers: const [
+    'public.jpeg',
+    'public.png',
+    'org.webmproject.webp',
+    'com.compuserve.gif',
+    'com.microsoft.bmp',
+  ],
+);
+
 Future<void> _pickCover(ComicEditCubit cubit) async {
-  const typeGroup = XTypeGroup(
-    label: 'images',
-    extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'],
-  );
-  final file = await openFile(acceptedTypeGroups: [typeGroup]);
-  if (file == null) return;
-  await cubit.saveCover(File(file.path));
+  try {
+    final file = await openFile(acceptedTypeGroups: [_imageTypes]);
+    if (file != null && !cubit.isClosed) await cubit.saveCover(File(file.path));
+  } catch (e) {
+    showErrorToast(t.error.importFailed(error: e.toString()));
+  }
 }
 
 Future<void> _importChapters(BuildContext context, ComicEditCubit cubit) async {
@@ -1737,19 +1759,21 @@ Future<void> _importImages(
     showErrorToast(t.comicEdit.noChapters);
     return;
   }
-  final chapterId = await _pickChapterForImport(context, state);
+  final chapterId = state.chapters.length == 1
+      ? comicEditChapterId(state.chapters.single)
+      : await _pickChapterForImport(context, state);
   if (chapterId == null) return;
 
-  const typeGroup = XTypeGroup(
-    label: 'images',
-    extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'],
-  );
-  final files = await openFiles(acceptedTypeGroups: const [typeGroup]);
-  if (files.isEmpty) return;
-  await cubit.importImagesToChapter(
-    chapterId,
-    files.map((file) => File(file.path)).toList(),
-  );
+  try {
+    final files = await openFiles(acceptedTypeGroups: [_imageTypes]);
+    if (files.isEmpty || cubit.isClosed) return;
+    await cubit.importImagesToChapter(
+      chapterId,
+      files.map((file) => File(file.path)).toList(),
+    );
+  } catch (e) {
+    showErrorToast(t.error.importFailed(error: e.toString()));
+  }
 }
 
 /// 导入图片前先选目标章节，默认当前章节。

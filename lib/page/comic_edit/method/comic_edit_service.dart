@@ -248,8 +248,9 @@ class ComicEditService {
     final images = <Map<String, dynamic>>[];
     try {
       for (final file in files) {
-        if (!await file.exists()) continue;
-        if (!LocalComicScanner.isImageFile(file.path)) continue;
+        if (!LocalComicScanner.isImageFile(file.path)) {
+          throw FormatException('Unsupported image: ${p.basename(file.path)}');
+        }
         final originalName = p.basename(file.path);
         final storedName = uniqueLocalImageName(originalName, usedPaths);
         final store = DownloadAssetStore(
@@ -383,6 +384,27 @@ class ComicEditService {
     return doc;
   }
 
+  Future<ComicEditDocument> deleteChapter({
+    required String from,
+    required String comicId,
+    required String chapterId,
+  }) async {
+    final record = await _requireEditable(from, comicId);
+    final doc = loadDocument(record);
+    final next = doc.removeChapter(chapterId);
+    final chapter = doc.chapters.firstWhere(
+      (chapter) => comicEditChapterId(chapter) == chapterId,
+    );
+    await _persist(record, next);
+    await _deleteUnusedPages(
+      record,
+      next,
+      comicEditChapterStorageId(chapter),
+      _imagePaths(chapter),
+    );
+    return next;
+  }
+
   Future<ComicEditDocument> deleteImages({
     required String from,
     required String comicId,
@@ -396,32 +418,48 @@ class ComicEditService {
       throw StateError('chapter not found: $chapterId');
     }
     final storageId = comicEditChapterStorageId(chapter);
-    final existingPaths = ((chapter['images'] as List?) ?? const <dynamic>[])
-        .whereType<Map>()
-        .map((image) => image['path']?.toString() ?? '')
-        .where((path) => path.isNotEmpty)
-        .toSet();
+    final existingPaths = _imagePaths(chapter).toSet();
     final removed = imagePaths.where(existingPaths.contains).toList();
     if (removed.isEmpty) return doc;
 
     final next = doc.removeImages(chapterId, removed);
     await _persist(record, next);
 
+    await _deleteUnusedPages(record, next, storageId, removed);
+    return next;
+  }
+
+  Iterable<String> _imagePaths(Map<String, dynamic> chapter) =>
+      ((chapter['images'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((image) => image['path']?.toString().trim() ?? '')
+          .where((path) => path.isNotEmpty);
+
+  Future<void> _deleteUnusedPages(
+    UnifiedComicDownload record,
+    ComicEditDocument remaining,
+    String storageId,
+    Iterable<String> removed,
+  ) async {
+    // 历史下载可能把多章写在同一存储目录，并引用同一个文件。
+    final retained = remaining.chapters
+        .where((chapter) => comicEditChapterStorageId(chapter) == storageId)
+        .expand(_imagePaths)
+        .map((path) => normalizeStoredAssetPath(path))
+        .toSet();
     for (final path in removed) {
+      if (retained.contains(normalizeStoredAssetPath(path))) continue;
       final store = DownloadAssetStore(
-        from: from,
+        from: record.source,
         path: path,
-        cartoonId: comicId,
+        cartoonId: record.comicId,
         chapterId: '',
         storageChapterId: storageId,
         pictureType: PictureType.page,
       );
       final existing = await store.findExistingDownload();
-      if (existing != null) {
-        await _deleteIfExists(File(existing.path));
-      }
+      if (existing != null) await _deleteIfExists(File(existing.path));
     }
-    return next;
   }
 
   Future<ComicEditDocument> reorderImages({

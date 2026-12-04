@@ -537,6 +537,46 @@ void main() {
     expect(await File(path).exists(), isFalse);
   });
 
+  test('删除章节同步详情与镜像，保留共享图片和最后一章所在的漫画', () async {
+    const service = ComicEditService();
+    final record = await _insertRecord();
+    final chapters = _chapters();
+    chapters.last
+      ..['storageChapterId'] = 's1'
+      ..['images'] = [(chapters.first['images'] as List).first];
+    record.chapters = jsonEncode(chapters);
+    await database.downloads.put(record);
+
+    Future<File> createPage(String path) async {
+      final store = DownloadAssetStore(
+        from: 'test',
+        path: path,
+        cartoonId: 'c1',
+        chapterId: '',
+        storageChapterId: 's1',
+        pictureType: PictureType.page,
+      );
+      return _writePng(await store.canonicalDownloadPath());
+    }
+
+    final shared = await createPage('p1');
+    final removed = await createPage('p2');
+    await service.deleteChapter(from: 'test', comicId: 'c1', chapterId: 'ch1');
+    var doc = service.loadDocument(await _readRecord());
+    expect(doc.chapterMaps.single['logicalKey'], 'ch2');
+    expect(doc.eps.single['logicalKey'], 'ch2');
+    expect(doc.detail['extern']['downloadChapters'], doc.chapterMaps);
+    expect(await shared.exists(), isTrue);
+    expect(await removed.exists(), isFalse);
+
+    await service.deleteChapter(from: 'test', comicId: 'c1', chapterId: 'ch2');
+    doc = service.loadDocument(await _readRecord());
+    expect(doc.chapterMaps, isEmpty);
+    expect(doc.eps, isEmpty);
+    expect(doc.title, 'Original');
+    expect(await shared.exists(), isFalse);
+  });
+
   test('标题/封面同步到历史与本地收藏', () async {
     await _insertRecord();
     final history = createTestHistory('test:c1')
