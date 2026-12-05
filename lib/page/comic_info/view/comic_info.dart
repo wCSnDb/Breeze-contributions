@@ -24,7 +24,7 @@ import 'package:zephyr/page/comic_info/comic_info.dart';
 import 'package:zephyr/page/comic_info/json/normal/normal_comic_all_info.dart';
 import 'package:zephyr/page/download/models/download_chapter.dart';
 import 'package:zephyr/type/enum.dart';
-import 'package:zephyr/service/reader/comic_read_chapter_repository.dart' show formatReadPercent;
+import 'package:zephyr/service/reader/comic_read_chapter_repository.dart' show BookReadProgress;
 import 'package:zephyr/type/pipe.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/error/error_filter.dart';
@@ -1048,9 +1048,17 @@ class _ComicInfoState extends State<_ComicInfo>
   String _chapterCountLabel(List<DownloadChapter> chapters, Map<String, int?> progress) {
     final total = t.comicInfo.episodeCount(count: chapters.length);
     if (chapters.isEmpty) return total;
-    final read = chapters.where((chapter) => progress.containsKey(chapter.id)).length;
-    final percent = formatReadPercent(read, chapters.length);
-    return '$total · ${t.comicInfo.readPercent(percent: percent)}';
+    final book = BookReadProgress(
+      chapters
+          .where((chapter) => progress.containsKey(chapter.id))
+          .map((chapter) => progress[chapter.id]),
+      chapters.length,
+    );
+    final percent = book.percentText;
+    final label = percent == null
+        ? t.comicInfo.readChapterCount(count: book.visited)
+        : t.comicInfo.readPercent(percent: percent);
+    return '$total · $label';
   }
 
   Future<void> _toggleFollow(bool isFollowing) async {

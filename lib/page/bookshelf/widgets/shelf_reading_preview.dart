@@ -8,7 +8,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 
 typedef _ReadingSummary = ({
-  int read, int? total, int? chapterPercent, DateTime? lastRead, String chapter,
+  BookReadProgress book, int? chapterPercent, DateTime? lastRead, String chapter,
 });
 
 /// 仅菜单打开时挂载；不在书架滚动或构建网格时查询历史。
@@ -40,12 +40,12 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
       database.readChapters.readProgress(source, id),
     ).wait;
     final history = record?.deleted == false ? record : null;
-    var read = progress.length;
+    Iterable<int?> visited = progress.values;
     var total = history?.chapterCount;
     if (downloaded) {
       final chapters = await const DownloadTaskRepository().downloadedChapterIds(from: source, comicId: id);
       total = chapters.length;
-      read = chapters.where(progress.containsKey).length;
+      visited = chapters.where(progress.containsKey).map((id) => progress[id]);
     } else if (total == null && history != null) {
       final follow = await database.follows.getByKey(key);
       if (follow != null && !follow.deleted) {
@@ -53,8 +53,7 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
       }
     }
     return (
-      read: read,
-      total: total != null && total > 0 && total >= read ? total : null,
+      book: BookReadProgress(visited, total),
       chapterPercent: progress[history?.chapterId],
       lastRead: history?.lastReadAt,
       chapter: history?.chapterTitle.trim() ?? '',
@@ -62,20 +61,18 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
   }
 
   double _readFraction(_ReadingSummary data) {
-    if (data.total case final total?) {
-      return data.read / total;
-    }
-    return (data.chapterPercent ?? 0) / 100;
+    return data.book.fraction ?? (data.chapterPercent ?? 0) / 100;
   }
 
   String _progressLabel(_ReadingSummary data) {
-    if (data.total case final total?) {
-      return t.comicInfo.readPercent(percent: formatReadPercent(data.read, total));
+    if (data.book.percentText case final percent?) {
+      return t.comicInfo.readPercent(percent: percent);
     }
-    if (data.chapterPercent case final percent?) {
-      return t.comicInfo.chapterReadPercent(percent: percent == 0 ? '<1' : percent);
+    final chapterPercent = data.chapterPercent;
+    if (data.book.fraction == null && chapterPercent != null) {
+      return t.comicInfo.chapterReadPercent(percent: chapterPercent == 0 ? '<1' : chapterPercent);
     }
-    return t.comicInfo.readChapterCount(count: data.read);
+    return t.comicInfo.readChapterCount(count: data.book.visited);
   }
 
   @override
@@ -111,7 +108,7 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
                       ),
                       child: ColoredBox(color: context.calm.accent.withValues(alpha: .46)),
                     ),
-                    if (data != null && (data.read > 0 || (data.total == null && data.lastRead != null)))
+                    if (data != null && (data.book.visited > 0 || (data.book.fraction == null && data.lastRead != null)))
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         child: Center(
