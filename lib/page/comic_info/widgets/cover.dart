@@ -131,10 +131,15 @@ class _CoverState extends State<Cover> {
                         File(state.imagePath!),
                         frameBuilder: widget.preview == null
                             ? null
-                            : (_, child, frame, synchronous) =>
-                                  synchronous || frame != null
-                                  ? child
-                                  : widget.preview!,
+                            : (_, child, frame, synchronous) => DetailCoverReveal(
+                                preview: widget.preview!,
+                                ready: synchronous || frame != null,
+                                animate: !staticPlaceholder && !eInkInstantRoutes,
+                                child: child,
+                              ),
+                        errorBuilder: widget.preview == null
+                            ? null
+                            : (_, _, _) => widget.preview!,
                         fit: BoxFit.cover,
                         width: width,
                         height: widget.height,
@@ -186,6 +191,48 @@ class _CoverState extends State<Cover> {
                 );
             }
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// 保持预览不透明，直到详情图首帧就绪且封面位移结束，避免缓存命中时硬切。
+class DetailCoverReveal extends StatelessWidget {
+  const DetailCoverReveal({
+    super.key,
+    required this.preview,
+    required this.ready,
+    required this.child,
+    this.animate = true,
+  });
+
+  final Widget preview;
+  final bool ready;
+  final Widget child;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate || MediaQuery.disableAnimationsOf(context)) {
+      return ready ? child : preview;
+    }
+
+    final route = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
+    return AnimatedBuilder(
+      animation: route,
+      child: child,
+      builder: (context, image) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: ready && route.isCompleted ? 1 : 0),
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: image,
+        builder: (context, opacity, image) => Stack(
+          fit: StackFit.expand,
+          children: [
+            if (opacity < 1) preview,
+            Opacity(opacity: opacity, child: image),
+          ],
         ),
       ),
     );

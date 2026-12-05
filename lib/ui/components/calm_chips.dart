@@ -367,12 +367,7 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
           fontWeight: FontWeight.w400,
           height: 1.2,
         ),
-        labelPadding: EdgeInsetsDirectional.fromSTEB(
-          horizontalPadding - 0.5,
-          1,
-          horizontalPadding + 0.5,
-          1,
-        ),
+        labelPadding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 1),
         splashBorderRadius: radius,
         onTap: onChanged == null ? null : (i) => onChanged!(options[i].value),
         tabs: [

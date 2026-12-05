@@ -1,9 +1,69 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/gestures.dart' show HitTestResult;
+import 'package:flutter/rendering.dart' show PipelineOwner, RenderAbstractViewport, RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/ui/ui.dart';
+
+typedef ComicCoverObstacleBounds = ({RRect start, RRect? Function() current});
+
+/// 标记浮在卡片列表上方的按钮。只在点开卡片时查询一次可见控件。
+class ComicCoverObstacle extends SingleChildRenderObjectWidget {
+  const ComicCoverObstacle({super.key, required super.child, this.radius = 999});
+
+  final double radius;
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) => _ObstacleBox(radius);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _ObstacleBox renderObject) {
+    renderObject.radius = radius;
+  }
+
+  static List<ComicCoverObstacleBounds> visibleBounds(BuildContext context) {
+    final result = <ComicCoverObstacleBounds>[];
+    final view = View.of(context);
+    for (final box in _ObstacleBox.attachedBoxes) {
+      final bounds = box.globalBounds;
+      if (bounds == null) continue;
+      final hit = HitTestResult();
+      WidgetsBinding.instance.hitTestInView(hit, bounds.outerRect.center, view.viewId);
+      if (hit.path.any((entry) => identical(entry.target, box))) {
+        final reference = WeakReference(box);
+        result.add((start: bounds, current: () => reference.target?.globalBounds));
+      }
+    }
+    return result;
+  }
+}
+
+class _ObstacleBox extends RenderProxyBox {
+  _ObstacleBox(this.radius);
+  double radius;
+  static final attachedBoxes = <_ObstacleBox>{};
+
+  RRect? get globalBounds {
+    if (!attached || !hasSize || size.isEmpty) return null;
+    final rect = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+    if (!rect.isFinite || rect.isEmpty) return null;
+    final scaledRadius = radius * rect.shortestSide / size.shortestSide;
+    return RRect.fromRectAndRadius(rect, Radius.circular(scaledRadius)).scaleRadii();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    attachedBoxes.add(this);
+  }
+
+  @override
+  void detach() {
+    attachedBoxes.remove(this);
+    super.detach();
+  }
+}
 
 /// 转场绑定点中的卡片。即使多处展示同一本漫画，返回也有独立的目标位置。
 class ComicCoverFlight {
@@ -15,6 +75,7 @@ class ComicCoverFlight {
     this.sourceBounds,
     this.radius = 0,
     this.sourceViewport,
+    this.sourceObstacles = const [],
     this.foreground,
     this.onDepart,
   });
@@ -25,6 +86,7 @@ class ComicCoverFlight {
   final Rect? start;
   final Rect? Function()? sourceBounds;
   final Rect? sourceViewport;
+  final List<ComicCoverObstacleBounds> sourceObstacles;
   final Widget? foreground;
   final ValueChanged<ModalRoute<dynamic>>? onDepart;
   ModalRoute<dynamic>? _route;
@@ -266,42 +328,54 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   ? null
                   : _FlightClip.at(sourceViewport, start, rect, viewport);
               final radius = flight.radius + (16 - flight.radius) * progress;
-              return ClipRect(
-                clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
-                clipper: clip,
-                child: Stack(
-                  children: [
-                    Positioned.fromRect(
-                      rect: rect,
-                      child: DecoratedBox(
-                        decoration: comicCoverFrame(
-                          context,
-                          radius: radius,
-                          shadowOpacity: progress,
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(radius),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              thumbnail!,
-                              if (flight.foreground case final foreground?)
-                                Opacity(
-                                  opacity: 1 - progress,
-                                  child: FittedBox(
-                                    fit: BoxFit.fill,
-                                    child: SizedBox.fromSize(
-                                      size: source.size,
-                                      child: foreground,
-                                    ),
+              final holes = [
+                for (final obstacle in flight.sourceObstacles)
+                  if (obstacle.current() case final bounds?)
+                    if ((returning ? bounds : obstacle.start).outerRect.overlaps(source) &&
+                        bounds.outerRect.shift(-origin).overlaps(rect))
+                      bounds.shift(-origin),
+              ];
+              final flyingCard = Stack(
+                children: [
+                  Positioned.fromRect(
+                    rect: rect,
+                    child: DecoratedBox(
+                      decoration: comicCoverFrame(
+                        context,
+                        radius: radius,
+                        shadowOpacity: progress,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(radius),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            thumbnail!,
+                            if (flight.foreground case final foreground?)
+                              Opacity(
+                                opacity: 1 - progress,
+                                child: FittedBox(
+                                  fit: BoxFit.fill,
+                                  child: SizedBox.fromSize(
+                                    size: source.size,
+                                    child: foreground,
                                   ),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              );
+              return ClipRect(
+                clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
+                clipper: clip,
+                child: ClipPath(
+                  clipBehavior: holes.isEmpty ? Clip.none : Clip.antiAlias,
+                  clipper: _ObstacleClip(holes),
+                  child: flyingCard,
                 ),
               );
             },
@@ -357,4 +431,21 @@ class _FlightClip extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_FlightClip oldClipper) => oldClipper.bounds != bounds;
+}
+
+class _ObstacleClip extends CustomClipper<Path> {
+  const _ObstacleClip(this.holes);
+  final List<RRect> holes;
+
+  @override
+  Path getClip(Size size) {
+    var path = Path()..addRect(Offset.zero & size);
+    for (final hole in holes) {
+      path = Path.combine(PathOperation.difference, path, Path()..addRRect(hole));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_ObstacleClip oldClipper) => true;
 }

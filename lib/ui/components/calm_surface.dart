@@ -59,16 +59,12 @@ class CalmSectionHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Transform.translate(
-          // 中文字面略低于行框中心，微调装饰条以对齐标题，同时保留计数的基线。
-          offset: const Offset(0, 1),
-          child: Container(
-            width: 4,
-            height: m.isPhone ? 17 : 15,
-            decoration: BoxDecoration(
-              color: accentColor ?? c.accent,
-              borderRadius: BorderRadius.circular(999),
-            ),
+        Container(
+          width: 4,
+          height: m.isPhone ? 17 : 15,
+          decoration: BoxDecoration(
+            color: accentColor ?? c.accent,
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
         const SizedBox(width: 8),
@@ -79,24 +75,27 @@ class CalmSectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
+                textHeightBehavior: kCalmTextHeightBehavior,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: m.sectionTitle,
+                  height: 1.2,
+                  leadingDistribution: TextLeadingDistribution.even,
                   fontWeight: FontWeight.w600,
                   color: c.text,
                 ),
               ),
               if (countText != null)
-                Transform.translate(
-                  offset: const Offset(0, 1),
-                  child: Text(
-                    countText!,
-                    style: TextStyle(
-                      fontSize: m.caption,
-                      color: c.text3,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                Text(
+                  countText!,
+                  textHeightBehavior: kCalmTextHeightBehavior,
+                  style: TextStyle(
+                    fontSize: m.caption,
+                    color: c.text3,
+                    height: 1.2,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
             ],

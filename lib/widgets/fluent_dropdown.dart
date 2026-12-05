@@ -1176,22 +1176,18 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    // 移动端中文字面略高于行框中心，单独微调标签基线。
-                    child: Transform.translate(
-                      offset: Offset(0, m.isMobile ? 1 : 0),
-                      child: Text(
-                        widget.displayValue,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textHeightBehavior: kCalmTextHeightBehavior,
-                        strutStyle: calmStrut(m.body),
-                        style: textStyle?.copyWith(
-                          fontSize: m.body,
-                          fontWeight: FontWeight.w500,
-                          color: _enabled ? c.text : c.text3,
-                          height: 1.2,
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
+                    child: Text(
+                      widget.displayValue,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textHeightBehavior: kCalmTextHeightBehavior,
+                      strutStyle: calmStrut(m.body),
+                      style: textStyle?.copyWith(
+                        fontSize: m.body,
+                        fontWeight: FontWeight.w500,
+                        color: _enabled ? c.text : c.text3,
+                        height: 1.2,
+                        leadingDistribution: TextLeadingDistribution.even,
                       ),
                     ),
                   ),
