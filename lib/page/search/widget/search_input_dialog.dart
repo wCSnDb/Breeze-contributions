@@ -17,7 +17,7 @@ class SearchQueryField extends StatefulWidget {
     this.onTap,
     this.autoExpand = false,
     this.editInPlace = false,
-    this.compact = false,
+    this.animateEntrance = false,
     this.hintText,
     this.semanticLabel,
     this.focusNode,
@@ -33,8 +33,8 @@ class SearchQueryField extends StatefulWidget {
   /// Keep the editor in the toolbar so focusing it preserves the text layout.
   final bool editInPlace;
 
-  /// Match a toolbar icon button in height when editing in place.
-  final bool compact;
+  /// Fade in the inline field when it replaces the mobile toolbar tabs.
+  final bool animateEntrance;
   final String? hintText;
   final String? semanticLabel;
 
@@ -442,7 +442,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
 
   TextStyle _queryStyle(BuildContext context) =>
       Theme.of(context).textTheme.bodyLarge!.copyWith(
-        fontSize: widget.compact ? context.calmMetrics.body : context.calmMetrics.sectionTitle,
+        fontSize: context.calmMetrics.sectionTitle,
         height: 1.2,
         leadingDistribution: TextLeadingDistribution.even,
       );
@@ -544,9 +544,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
         child: Padding(
           padding: const EdgeInsets.only(left: 14, right: 5),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: widget.compact ? m.iconButtonSize : (m.isMobile ? 48 : 44),
-            ),
+            constraints: BoxConstraints(minHeight: m.isMobile ? 48 : 44),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -585,7 +583,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
                       // 书架提交后还要继续编辑，避免 IME 的默认完成动作先移走焦点。
                       onEditingComplete: widget.closeOnSubmit ? null : () {},
                       onSubmitted: (_) => _submit(),
-                      strutStyle: calmStrut(widget.compact ? m.body : m.sectionTitle),
+                      strutStyle: calmStrut(m.sectionTitle),
                       style: _queryStyle(context).copyWith(color: c.text),
                       decoration: InputDecoration.collapsed(
                         hintText: widget.hintText ?? t.search.searchHint,
@@ -626,7 +624,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
         },
         child: GestureDetector(onTap: _focusNode.requestFocus, child: field),
       );
-      if (!widget.compact || !widget.autoExpand) return field;
+      if (!widget.animateEntrance) return field;
     }
     return TweenAnimationBuilder<double>(
       duration: MediaQuery.disableAnimationsOf(context)

@@ -69,6 +69,9 @@ void main() {
     expect(archive, findsNothing);
     await tester.tap(find.text('最早在前'));
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.sort_by_alpha_rounded), findsOneWidget);
     await tester.tap(find.text('漫画名称'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(alpha).dy, lessThan(tester.getTopLeft(zebra).dy));
