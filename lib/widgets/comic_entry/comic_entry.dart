@@ -39,7 +39,12 @@ class ComicEntryWidget extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         context.pushRoute(
-          ComicInfoRoute(comicId: comic.id, type: type, from: comic.from),
+          ComicInfoRoute(
+            coverFlight: CoverWidget.flightFrom(context),
+            comicId: comic.id,
+            type: type,
+            from: comic.from,
+          ),
         );
       },
       onLongPress: type == ComicEntryType.normal

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:zephyr/widgets/comic_cover_transition.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,6 +24,7 @@ import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 import 'package:zephyr/widgets/toast.dart';
 
 class ComicParticularsWidget extends StatelessWidget {
+  final ComicCoverFlight? coverFlight;
   final ComicInfo comicInfo;
   final String from;
   final ComicEntryType type;
@@ -35,6 +38,7 @@ class ComicParticularsWidget extends StatelessWidget {
 
   const ComicParticularsWidget({
     super.key,
+    this.coverFlight,
     required this.comicInfo,
     required this.from,
     required this.type,
@@ -46,6 +50,13 @@ class ComicParticularsWidget extends StatelessWidget {
     this.desktopInlineActions,
     this.desktopDetails,
   });
+
+  static double coverHeight(double width, {required bool wideDesktop}) =>
+      wideDesktop && width >= 820
+      ? 320
+      : width < 520
+      ? 220
+      : 230;
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +74,22 @@ class ComicParticularsWidget extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = wideDesktop && constraints.maxWidth >= 820;
+          final height = coverHeight(
+            constraints.maxWidth,
+            wideDesktop: wideDesktop,
+          );
+          final framedCover = _framedCover(
+            context,
+            Cover(
+              pictureInfo: pictureInfo,
+              preview: coverFlight?.image,
+              height: height,
+              onTap: onCoverTap,
+            ),
+          );
           if (isWide) {
             // 320 * 3 / 4 = 240，确保封面、主阅读按钮与左侧创作者卡片严格等宽。
-            const coverHeight = 320.0;
-            const coverWidth = coverHeight / 4 * 3;
+            final coverWidth = height / 4 * 3;
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -75,15 +98,7 @@ class ComicParticularsWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _framedCover(
-                        context,
-                        Cover(
-                          pictureInfo: pictureInfo,
-                          height: coverHeight,
-                          borderRadius: 16,
-                          onTap: onCoverTap,
-                        ),
-                      ),
+                      framedCover,
                       if (desktopPrimaryAction != null) ...[
                         const SizedBox(height: 12),
                         desktopPrimaryAction!,
@@ -131,17 +146,7 @@ class ComicParticularsWidget extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(
-                  child: _framedCover(
-                    context,
-                    Cover(
-                      pictureInfo: pictureInfo,
-                      height: 220,
-                      borderRadius: 16,
-                      onTap: onCoverTap,
-                    ),
-                  ),
-                ),
+                Align(child: framedCover),
                 const SizedBox(height: 16),
                 info,
               ],
@@ -151,15 +156,7 @@ class ComicParticularsWidget extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _framedCover(
-                context,
-                Cover(
-                  pictureInfo: pictureInfo,
-                  height: 230,
-                  borderRadius: 16,
-                  onTap: onCoverTap,
-                ),
-              ),
+              framedCover,
               const SizedBox(width: 16),
               Expanded(child: info),
             ],
@@ -176,7 +173,7 @@ class ComicParticularsWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: context.calm.shadowMd,
       ),
-      child: cover,
+      child: coverFlight?.destination(context, cover) ?? cover,
     );
   }
 }
