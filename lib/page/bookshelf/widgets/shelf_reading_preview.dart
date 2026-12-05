@@ -61,15 +61,19 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
     );
   }
 
+  double _readFraction(_ReadingSummary data) {
+    if (data.total case final total?) {
+      return data.read / total;
+    }
+    return (data.chapterPercent ?? 0) / 100;
+  }
+
   String _progressLabel(_ReadingSummary data) {
     if (data.total case final total?) {
       return t.comicInfo.readPercent(percent: formatReadPercent(data.read, total));
     }
     if (data.chapterPercent case final percent?) {
       return t.comicInfo.chapterReadPercent(percent: percent == 0 ? '<1' : percent);
-    }
-    if (data.read == 0 && data.lastRead == null) {
-      return t.comicInfo.readPercent(percent: 0);
     }
     return t.comicInfo.readChapterCount(count: data.read);
   }
@@ -97,7 +101,7 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
                   fit: StackFit.expand,
                   children: [
                     TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: .68),
+                      tween: Tween<double>(begin: 0, end: data == null ? 0 : _readFraction(data)),
                       duration: duration,
                       curve: Curves.easeOutCubic,
                       builder: (_, width, fill) => FractionallySizedBox(
@@ -107,7 +111,7 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
                       ),
                       child: ColoredBox(color: context.calm.accent.withValues(alpha: .46)),
                     ),
-                    if (data != null)
+                    if (data != null && (data.read > 0 || (data.total == null && data.lastRead != null)))
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         child: Center(
