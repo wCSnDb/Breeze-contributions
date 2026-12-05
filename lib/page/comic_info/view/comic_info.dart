@@ -1221,13 +1221,7 @@ class _ComicInfoState extends State<_ComicInfo>
       downloadDisabledReason: downloadDisabledReason,
       onAction: () => _onChapterAction(context, chapter, downloadAllowed),
       onToggleSelect: () => _dlController.toggleSelect(chapter.id),
-      onEnterSelect: () {
-        if (!downloadAllowed) {
-          _showDownloadDisabledToast(downloadDisabledReason);
-          return;
-        }
-        _dlController.enterSelection(chapter.id);
-      },
+      onEnterSelect: () => _dlController.enterSelection(chapter.id),
     );
   }
 
@@ -1780,6 +1774,7 @@ class _SelectionActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = context.calmMetrics;
     final chapters = controller.lastChapters;
     final selected = chapters
         .where((c) => controller.selectedIds.contains(c.id))
@@ -1792,44 +1787,38 @@ class _SelectionActionBar extends StatelessWidget {
     final inSelection = controller.selectionMode;
     return CalmBatchActionOverlay(
       visible: inSelection,
-      maxWidth: 560,
-      child: CalmBatchActionBar(
-        selectedCount: controller.selectedIds.length,
-        onClose: controller.exitSelection,
-        actions: [
-          CalmButton(
-            label: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
-            icon: allSelected
-                ? Icons.deselect_rounded
-                : Icons.select_all_rounded,
-            variant: CalmButtonVariant.ghost,
-            size: CalmButtonSize.xs,
-            onPressed: chapters.isEmpty
-                ? null
-                : () {
-                    if (allSelected) {
-                      controller.clearSelection();
-                    } else {
-                      controller.selectAll(chapters.map((c) => c.id));
-                    }
-                  },
-          ),
-          CalmButton(
-            label: t.comicInfo.download,
+      child: SafeArea(
+        top: false,
+        child: CalmBatchActionBar(
+          selectedCount: controller.selectedIds.length,
+          onClose: controller.exitSelection,
+          selectAllLabel: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
+          onSelectAll: chapters.isEmpty
+              ? null
+              : () {
+                  if (allSelected) {
+                    controller.clearSelection();
+                  } else {
+                    controller.selectAll(chapters.map((c) => c.id));
+                  }
+                },
+          actions: [
+          CalmIconButton(
+            tooltip: t.comicInfo.download,
             icon: Icons.download_outlined,
-            variant: CalmButtonVariant.primary,
-            size: CalmButtonSize.xs,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
             onPressed: downloadable.isEmpty
                 ? null
                 : () async {
                     await controller.downloadChapters(context, selected);
                   },
           ),
-          CalmButton(
-            label: t.common.delete,
+          CalmIconButton(
+            tooltip: t.common.delete,
             icon: Icons.delete_outline_rounded,
-            variant: CalmButtonVariant.danger,
-            size: CalmButtonSize.xs,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
             onPressed: deletable.isEmpty
                 ? null
                 : () async {
@@ -1846,6 +1835,7 @@ class _SelectionActionBar extends StatelessWidget {
                   },
           ),
         ],
+        ),
       ),
     );
   }

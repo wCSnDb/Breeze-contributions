@@ -1225,13 +1225,9 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
             ),
             onClose: cubit.clearSelection,
             closeTooltip: t.comicEdit.clearSelection,
+            selectAllLabel: t.common.selectAll,
+            onSelectAll: cubit.selectAllImages,
             actions: [
-              CalmButton(
-                label: t.common.selectAll,
-                variant: CalmButtonVariant.ghost,
-                size: CalmButtonSize.xs,
-                onPressed: cubit.selectAllImages,
-              ),
               if (state.chapters.length > 1)
                 CalmIconButton(
                   icon: Icons.drive_file_move_outline,

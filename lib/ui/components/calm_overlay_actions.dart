@@ -715,11 +715,15 @@ class CalmBatchActionBar extends StatelessWidget {
     this.onClose,
     this.selectedLabel,
     this.closeTooltip,
+    this.selectAllLabel,
+    this.onSelectAll,
   });
 
   final int selectedCount;
   final String? selectedLabel;
   final String? closeTooltip;
+  final String? selectAllLabel;
+  final VoidCallback? onSelectAll;
   final List<Widget> actions;
   final VoidCallback? onClose;
 
@@ -741,7 +745,7 @@ class CalmBatchActionBar extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(4, 1, 4, 0),
             child: Text(
               selectedLabel ?? '已选 $selectedCount 项',
               textHeightBehavior: kCalmTextHeightBehavior,
@@ -757,6 +761,16 @@ class CalmBatchActionBar extends StatelessWidget {
             ),
           ),
           Container(width: 1, height: 16, color: c.borderStrong),
+          if (selectAllLabel != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: CalmButton(
+                label: selectAllLabel!,
+                variant: CalmButtonVariant.ghost,
+                size: CalmButtonSize.xs,
+                onPressed: onSelectAll,
+              ),
+            ),
           ...actions,
           if (onClose != null)
             CalmIconButton(

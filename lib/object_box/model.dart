@@ -1502,6 +1502,9 @@ class ComicReadChapter {
   /// 章节顺序快照。
   int chapterOrder;
 
+  /// 未读标记随 updatedAt 同步，避免被其他设备的旧已读记录恢复。
+  bool isRead;
+
   DateTime readAt;
 
   DateTime updatedAt;
@@ -1514,6 +1517,7 @@ class ComicReadChapter {
     required this.chapterId,
     required this.chapterTitle,
     required this.chapterOrder,
+    this.isRead = true,
     required this.readAt,
     required this.updatedAt,
   });
