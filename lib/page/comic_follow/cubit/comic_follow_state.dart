@@ -27,10 +27,14 @@ abstract class ComicFollowState with _$ComicFollowState {
 
   int get updateCount => items.where(hasUnreadUpdate).length;
 
-  List<ComicFollow> get visibleItems {
+  List<ComicFollow> visibleItems(String query) {
     final result = items
         .where(
-          (item) => filter == ComicFollowFilter.all || hasUnreadUpdate(item),
+          (item) =>
+              (filter == ComicFollowFilter.all || hasUnreadUpdate(item)) &&
+              (query.isEmpty ||
+                  item.title.toLowerCase().contains(query) ||
+                  item.creator.name.toLowerCase().contains(query)),
         )
         .toList();
     result.sort(_compareItems);

@@ -286,27 +286,9 @@ class DownloadQueueManager {
 
     try {
       reporter.updateComicName(displayName);
-      await unifiedDownloadTask(reporter, task);
+      await unifiedDownloadTask(reporter, task, taskId: dbTask.id);
 
       logger.d("任务 $displayName 完成");
-
-      // unifiedDownloadTask 会持续更新 taskInfo。这里必须重新读取实体，
-      // 不能把进入队列时保存的旧 dbTask 再写回去，否则可能覆盖掉最新的
-      // 进度 / stateCode。先排空后台写，保证读到的是最新提交。
-      await _taskRepository.flushTaskWrites(taskKey);
-      final completedDbTask = await _taskRepository.findByTaskKey(taskKey);
-      if (completedDbTask != null) {
-        final completedPayload =
-            _taskRepository.readPayload(completedDbTask) ?? task;
-        completedDbTask
-          ..isCompleted = true
-          ..isDownloading = false
-          ..taskInfo = completedPayload.copyWith(
-            stateCode: 'completed',
-            phaseCode: 'completed',
-          );
-        await database.downloadTasks.put(completedDbTask);
-      }
 
       _progressController.add(
         DownloadProgress(
@@ -325,14 +307,10 @@ class DownloadQueueManager {
         t.download.notificationCompleteTitle,
         t.download.toastDownloadComplete(comicName: displayName),
       );
-
-      // 下载成功后清理所有已完成的任务记录
-      await _removeAllCompletedTasks();
-      logger.d('_processQueue: 任务完成并清理');
     } catch (e, s) {
-      if (await _isTaskCancelledOrMarked(taskKey, e)) {
+      if (await _isTaskCancelledOrMarked(dbTask.id, e)) {
         logger.i('任务已取消: $displayName');
-        await _removeCancelledTaskRecord(taskKey);
+        await _removeCancelledTaskRecord(dbTask.id, taskKey);
 
         _progressController.add(
           DownloadProgress(
@@ -341,9 +319,9 @@ class DownloadQueueManager {
           ),
         );
       } else {
-        if (await _isTaskGoneOrCompleted(taskKey)) {
+        if (await _isTaskGoneOrCompleted(dbTask.id)) {
           logger.i('任务状态已变更，跳过失败回写: $displayName');
-          await _removeCancelledTaskRecord(taskKey);
+          await _removeCancelledTaskRecord(dbTask.id, taskKey);
           _progressController.add(
             DownloadProgress(
               comicName: displayName,
@@ -356,8 +334,8 @@ class DownloadQueueManager {
         logger.e("任务 $displayName 失败", error: e, stackTrace: s);
 
         await _taskRepository.flushTaskWrites(taskKey);
-        final currentDbTask =
-            await _taskRepository.findByTaskKey(taskKey) ?? dbTask;
+        final currentDbTask = await database.downloadTasks.getById(dbTask.id);
+        if (currentDbTask == null || currentDbTask.isCompleted) return;
         final currentPayload =
             _taskRepository.readPayload(currentDbTask) ?? task;
         currentDbTask.isDownloading = false;
@@ -605,10 +583,11 @@ class DownloadQueueManager {
     stopWatchingTasks();
   }
 
-  Future<void> _removeCancelledTaskRecord(String taskKey) async {
+  Future<void> _removeCancelledTaskRecord(int id, String taskKey) async {
     // 先排空在途写，再删记录，防止旧写复活已删除的任务。
     await _taskRepository.flushTaskWrites(taskKey);
-    final cancelledTask = await _taskRepository.findByTaskKey(taskKey);
+    final cancelledTask = await database.downloadTasks.getById(id);
+    if (cancelledTask?.taskInfo?.stateCode == 'completed') return;
     final resolvedTaskKey = cancelledTask == null
         ? taskKey
         : downloadTaskKeyOf(cancelledTask);
@@ -626,31 +605,19 @@ class DownloadQueueManager {
       );
     }
   }
-
-  /// 删除所有已完成的任务记录
-  Future<void> _removeAllCompletedTasks() async {
-    final completedTasks = await database.downloadTasks.listCompleted();
-
-    if (completedTasks.isNotEmpty) {
-      await database.downloadTasks.removeByIds(
-        completedTasks.map((e) => e.id).toList(),
-      );
-      logger.d('清理了 ${completedTasks.length} 个已完成的任务记录');
-    }
-  }
 }
 
 bool _isTaskCancelledError(Object error) {
   return error.toString().contains(downloadTaskCancelledMessage);
 }
 
-Future<bool> _isTaskCancelledOrMarked(String taskKey, Object error) async {
+Future<bool> _isTaskCancelledOrMarked(int id, Object error) async {
   if (_isTaskCancelledError(error) ||
       error.toString().contains(_kQjsRuntimeCancelledMessage)) {
     return true;
   }
 
-  final task = await const DownloadTaskRepository().findByTaskKey(taskKey);
+  final task = await database.downloadTasks.getById(id);
 
   if (task == null) {
     return true;
@@ -664,8 +631,8 @@ Future<bool> _isTaskCancelledOrMarked(String taskKey, Object error) async {
   return isMarkedCancelled;
 }
 
-Future<bool> _isTaskGoneOrCompleted(String taskKey) async {
-  final task = await const DownloadTaskRepository().findByTaskKey(taskKey);
+Future<bool> _isTaskGoneOrCompleted(int id) async {
+  final task = await database.downloadTasks.getById(id);
 
   if (task == null) {
     return true;

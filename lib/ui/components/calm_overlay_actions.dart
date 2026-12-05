@@ -239,6 +239,63 @@ class CalmPopupMenuButton<T> extends StatefulWidget {
   State<CalmPopupMenuButton<T>> createState() => _CalmPopupMenuButtonState<T>();
 }
 
+/// 列表筛选行里显示当前排序的胶囊按钮。
+class CalmSortMenu<T> extends StatelessWidget {
+  const CalmSortMenu({
+    super.key,
+    required this.label,
+    required this.entries,
+    required this.onSelected,
+  });
+  final String label;
+  final List<CalmPopupMenuEntry<T>> entries;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.calm;
+    final m = context.calmMetrics;
+    return CalmPopupMenuButton<T>(
+      entries: entries,
+      onSelected: onSelected,
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: m.isMobile ? m.pillTabHeight : 28,
+        ),
+        padding: EdgeInsets.symmetric(horizontal: m.isMobile ? 12 : 10),
+        decoration: BoxDecoration(
+          color: c.surface2,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.sort_rounded,
+              size: m.isMobile ? 18 : 13,
+              color: c.text3,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              textHeightBehavior: kCalmTextHeightBehavior,
+              strutStyle: calmStrut(m.caption),
+              style: TextStyle(
+                fontSize: m.caption,
+                fontWeight: FontWeight.w500,
+                color: c.text2,
+                height: 1.2,
+                leadingDistribution: TextLeadingDistribution.even,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CalmPopupMenuButtonState<T> extends State<CalmPopupMenuButton<T>> {
   final GlobalKey<_CalmMenuPopupOverlayState<T>> _overlayKey = GlobalKey();
   OverlayEntry? _entry;
