@@ -341,6 +341,7 @@ class _ComicInfoState extends State<_ComicInfo>
               builder: (context, stringSelectDate) {
                 return _ReadActionButton(
                   hasHistory: stringSelectDate.isNotEmpty,
+                  activation: _contentOpacity,
                   onPressed: status == GetComicInfoStatus.success
                       ? () => goToComicRead(
                           context,
@@ -697,6 +698,7 @@ class _ComicInfoState extends State<_ComicInfo>
                           desktopPrimaryAction: isWideDesktop
                               ? _ReadActionButton(
                                   hasHistory: hasHistory,
+                                  activation: _contentOpacity,
                                   expand: true,
                                   onPressed: startRead,
                                 )
@@ -1854,11 +1856,13 @@ class _ReadActionButton extends StatelessWidget {
     required this.hasHistory,
     this.onPressed,
     this.expand = false,
+    this.activation = kAlwaysCompleteAnimation,
   });
 
   final bool hasHistory;
   final VoidCallback? onPressed;
   final bool expand;
+  final Animation<double> activation;
 
   @override
   Widget build(BuildContext context) {
@@ -1877,7 +1881,9 @@ class _ReadActionButton extends StatelessWidget {
         size: CalmButtonSize.md,
         expand: expand,
         loading: loading,
-        animateLoading: true,
+        loadingTransition: loading
+            ? kAlwaysDismissedAnimation
+            : staticLoading ? kAlwaysCompleteAnimation : activation,
         onPressed: onPressed,
       ),
     );

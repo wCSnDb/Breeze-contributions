@@ -97,7 +97,7 @@ class CalmButton extends StatefulWidget {
     this.variant = CalmButtonVariant.secondary,
     this.size = CalmButtonSize.sm,
     this.loading = false,
-    this.animateLoading = false,
+    this.loadingTransition,
     this.expand = false,
   });
 
@@ -110,7 +110,7 @@ class CalmButton extends StatefulWidget {
   final bool loading;
 
   /// 原位过渡加载时的中性底色和图标。
-  final bool animateLoading;
+  final Animation<double>? loadingTransition;
   final bool expand;
 
   @override
@@ -122,14 +122,11 @@ class _CalmButtonState extends State<CalmButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.animateLoading) return _buildButton(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: widget.loading ? 0 : 1),
-      duration: MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      builder: (context, progress, _) => _buildButton(context, progress),
+    final transition = widget.loadingTransition;
+    if (transition == null) return _buildButton(context);
+    return AnimatedBuilder(
+      animation: transition,
+      builder: (context, _) => _buildButton(context, transition.value),
     );
   }
 
