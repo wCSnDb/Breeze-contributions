@@ -218,23 +218,28 @@ class DetailCoverReveal extends StatelessWidget {
       return ready ? child : preview;
     }
 
-    final route = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
+    final route = ModalRoute.of(context);
+    final entrance = route?.animation ?? kAlwaysCompleteAnimation;
     return AnimatedBuilder(
-      animation: route,
+      animation: entrance,
       child: child,
-      builder: (context, image) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: ready && route.isCompleted ? 1 : 0),
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: image,
-        builder: (context, opacity, image) => Stack(
-          fit: StackFit.expand,
-          children: [
-            if (opacity < 1) preview,
-            Opacity(opacity: opacity, child: image),
-          ],
-        ),
-      ),
+      builder: (context, image) {
+        // Navigator 离屏测量时会临时将路由动画设为完成。
+        final reveal = ready && route?.offstage != true && entrance.isCompleted;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: reveal ? 1 : 0),
+          duration: reveal ? const Duration(milliseconds: 110) : Duration.zero,
+          curve: Curves.easeOut,
+          child: image,
+          builder: (context, opacity, image) => Stack(
+            fit: StackFit.expand,
+            children: [
+              if (!reveal || opacity < 1) preview,
+              Opacity(opacity: reveal ? opacity : 0, child: image),
+            ],
+          ),
+        );
+      },
     );
   }
 }
