@@ -4349,6 +4349,15 @@ class Translations$download$zh_CN {
 	/// zh-CN: '下载任务启动失败，$error'
 	String taskStartFailed({required Object error}) => '下载任务启动失败，${error}';
 
+	/// zh-CN: '下载队列'
+	String get queue => '下载队列';
+
+	/// zh-CN: '暂无已完成任务'
+	String get noCompletedTasks => '暂无已完成任务';
+
+	/// zh-CN: '漫画名称'
+	String get sortComicName => '漫画名称';
+
 	/// zh-CN: '暂无下载任务'
 	String get noTasks => '暂无下载任务';
 
@@ -5872,6 +5881,9 @@ extension on Translations {
 			'download.selectChaptersPrompt' => '请选择要下载的章节',
 			'download.taskStarted' => '下载任务已启动',
 			'download.taskStartFailed' => ({required Object error}) => '下载任务启动失败，${error}',
+			'download.queue' => '下载队列',
+			'download.noCompletedTasks' => '暂无已完成任务',
+			'download.sortComicName' => '漫画名称',
 			'download.noTasks' => '暂无下载任务',
 			'download.downloading' => '正在下载',
 			'download.pending' => ({required Object count}) => '等待中 (${count})',
