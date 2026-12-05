@@ -78,6 +78,15 @@ class ComicParticularsWidget extends StatelessWidget {
             constraints.maxWidth,
             wideDesktop: wideDesktop,
           );
+          final framedCover = _framedCover(
+            context,
+            Cover(
+              pictureInfo: pictureInfo,
+              preview: coverFlight?.image,
+              height: height,
+              onTap: onCoverTap,
+            ),
+          );
           if (isWide) {
             // 320 * 3 / 4 = 240，确保封面、主阅读按钮与左侧创作者卡片严格等宽。
             final coverWidth = height / 4 * 3;
@@ -89,16 +98,7 @@ class ComicParticularsWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _framedCover(
-                        context,
-                        Cover(
-                          pictureInfo: pictureInfo,
-                          preview: coverFlight?.image,
-                          height: height,
-                          borderRadius: 16,
-                          onTap: onCoverTap,
-                        ),
-                      ),
+                      framedCover,
                       if (desktopPrimaryAction != null) ...[
                         const SizedBox(height: 12),
                         desktopPrimaryAction!,
@@ -146,18 +146,7 @@ class ComicParticularsWidget extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(
-                  child: _framedCover(
-                    context,
-                    Cover(
-                      pictureInfo: pictureInfo,
-                      preview: coverFlight?.image,
-                      height: height,
-                      borderRadius: 16,
-                      onTap: onCoverTap,
-                    ),
-                  ),
-                ),
+                Align(child: framedCover),
                 const SizedBox(height: 16),
                 info,
               ],
@@ -167,16 +156,7 @@ class ComicParticularsWidget extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _framedCover(
-                context,
-                Cover(
-                  pictureInfo: pictureInfo,
-                  preview: coverFlight?.image,
-                  height: height,
-                  borderRadius: 16,
-                  onTap: onCoverTap,
-                ),
-              ),
+              framedCover,
               const SizedBox(width: 16),
               Expanded(child: info),
             ],

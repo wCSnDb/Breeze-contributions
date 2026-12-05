@@ -17,8 +17,8 @@ class ComicCoverFlight {
   final Rect start;
   final Rect? Function() sourceBounds;
   final double radius;
-  final pageKey = GlobalKey();
-  final targetKey = GlobalKey();
+  final _pageKey = GlobalKey();
+  final _targetKey = GlobalKey();
 
   static Rect? bounds(BuildContext? context, {RenderObject? ancestor}) {
     if (context == null || !context.mounted) return null;
@@ -31,11 +31,17 @@ class ComicCoverFlight {
     return rect.isFinite && !rect.isEmpty ? rect : null;
   }
 
+  Rect? _visibleSource(BuildContext context) {
+    final rect = sourceBounds();
+    final viewport = Offset.zero & MediaQuery.sizeOf(context);
+    return rect != null && viewport.overlaps(rect) ? rect : null;
+  }
+
   Widget destination(BuildContext context, Widget child) {
     final animation = ModalRoute.of(context)?.animation;
     if (animation == null) return child;
     return KeyedSubtree(
-      key: targetKey,
+      key: _targetKey,
       child: AnimatedBuilder(
         animation: animation,
         child: child,
@@ -45,7 +51,7 @@ class ComicCoverFlight {
                   MediaQuery.disableAnimationsOf(context) ||
                   eInkInstantRoutes ||
                   (animation.status == AnimationStatus.reverse &&
-                      sourceBounds() == null)
+                      _visibleSource(context) == null)
               ? 1
               : 0,
           child: child,
@@ -68,8 +74,9 @@ Widget comicCoverPageTransitions(
   Widget child,
 ) {
   final route = ModalRoute.of(context)! as PageRoute<dynamic>;
-  if (eInkInstantRoutes || MediaQuery.disableAnimationsOf(context))
+  if (eInkInstantRoutes || MediaQuery.disableAnimationsOf(context)) {
     return child;
+  }
   final args = route.settings.arguments;
   final flight = args is ComicInfoRouteArgs ? args.coverFlight : null;
   final native = Theme.of(context).pageTransitionsTheme.buildTransitions(
@@ -77,7 +84,7 @@ Widget comicCoverPageTransitions(
     context,
     animation,
     secondaryAnimation,
-    flight == null ? child : KeyedSubtree(key: flight.pageKey, child: child),
+    flight == null ? child : KeyedSubtree(key: flight._pageKey, child: child),
   );
   if (flight == null) return native;
   return ColoredBox(
@@ -93,13 +100,15 @@ Widget comicCoverPageTransitions(
               builder: (context, _) {
                 if (animation.isCompleted) return const SizedBox.shrink();
                 final returning = animation.status == AnimationStatus.reverse;
-                final source = returning ? flight.sourceBounds() : flight.start;
+                final source = returning
+                    ? flight._visibleSource(context)
+                    : flight.start;
                 if (source == null) return const SizedBox.shrink();
-                final page = flight.pageKey.currentContext?.findRenderObject();
+                final page = flight._pageKey.currentContext?.findRenderObject();
                 final target = page == null
                     ? null
                     : ComicCoverFlight.bounds(
-                        flight.targetKey.currentContext,
+                        flight._targetKey.currentContext,
                         ancestor: page,
                       );
                 final overlay =
