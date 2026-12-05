@@ -1,4 +1,4 @@
-name: Editor exit translations
+name: Generate comic detail routes
 on:
   push:
     branches: [test/editor-exit-codegen]
@@ -22,5 +22,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: editor-translations
-          path: lib/i18n/strings*.g.dart
+          name: cover-routes
+          path: lib/config/router/router.gr.dart
