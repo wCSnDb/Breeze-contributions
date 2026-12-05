@@ -197,6 +197,7 @@ class _NavigationBarState extends State<NavigationBar> {
     final c = context.calm;
     return PersistentTabView(
       context,
+      key: ValueKey(Object.hashAll(visibleBaseIndexes)),
       controller: _controller,
       // 底栏高度已包含系统底部安全区，tab 页面不应再为它留一次空白。
       screens: [
@@ -205,7 +206,7 @@ class _NavigationBarState extends State<NavigationBar> {
             builder: (context) => MediaQuery.removePadding(
               context: context,
               removeBottom: true,
-              child: page,
+              child: RepaintBoundary(child: page),
             ),
           ),
       ],
@@ -218,6 +219,16 @@ class _NavigationBarState extends State<NavigationBar> {
       resizeToAvoidBottomInset: false,
       hideNavigationBarWhenKeyboardAppears: false,
       stateManagement: true,
+      animationSettings: NavBarAnimationSettings(
+        screenTransitionAnimation: ScreenTransitionAnimationSettings(
+          animateTabTransition: true,
+          screenTransitionAnimationType: ScreenTransitionAnimationType.slide,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : kTabScrollDuration,
+          curve: Curves.ease,
+        ),
+      ),
       navBarStyle: NavBarStyle.style3,
       onItemSelected: (index) {
         setState(() {
@@ -364,7 +375,6 @@ class _NavigationBarState extends State<NavigationBar> {
       CalmNavItem(
         label: t.navigation.bookshelf,
         icon: Icons.menu_book_outlined,
-        activeIcon: Icons.menu_book_rounded,
       ),
       CalmNavItem(
         label: t.navigation.discover,

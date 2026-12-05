@@ -1628,6 +1628,15 @@ class Translations$comicEdit$zh_CN {
 	/// zh-CN: '选择封面图片'
 	String get chooseCoverImage => '选择封面图片';
 
+	/// zh-CN: '放弃未保存的修改？'
+	String get discardChanges => '放弃未保存的修改？';
+
+	/// zh-CN: '继续编辑'
+	String get keepEditing => '继续编辑';
+
+	/// zh-CN: '放弃并退出'
+	String get discardAndExit => '放弃并退出';
+
 	/// zh-CN: '保存标题'
 	String get saveTitle => '保存标题';
 
@@ -4340,6 +4349,15 @@ class Translations$download$zh_CN {
 	/// zh-CN: '下载任务启动失败，$error'
 	String taskStartFailed({required Object error}) => '下载任务启动失败，${error}';
 
+	/// zh-CN: '下载队列'
+	String get queue => '下载队列';
+
+	/// zh-CN: '暂无已完成任务'
+	String get noCompletedTasks => '暂无已完成任务';
+
+	/// zh-CN: '漫画名称'
+	String get sortComicName => '漫画名称';
+
 	/// zh-CN: '暂无下载任务'
 	String get noTasks => '暂无下载任务';
 
@@ -5030,6 +5048,9 @@ extension on Translations {
 			'comicEdit.changeCover' => '更换封面',
 			'comicEdit.chooseFromComic' => '从漫画图片选择',
 			'comicEdit.chooseCoverImage' => '选择封面图片',
+			'comicEdit.discardChanges' => '放弃未保存的修改？',
+			'comicEdit.keepEditing' => '继续编辑',
+			'comicEdit.discardAndExit' => '放弃并退出',
 			'comicEdit.saveTitle' => '保存标题',
 			'comicEdit.titleEmpty' => '标题不能为空',
 			'comicEdit.chapterName' => '章节名称',
@@ -5044,11 +5065,11 @@ extension on Translations {
 			'comicEdit.noChapters' => '还没有章节',
 			'comicEdit.moveToChapter' => '移动到章节',
 			'comicEdit.selectedCount' => ({required Object count}) => '已选 ${count} 张',
+			_ => null,
+		} ?? switch (path) {
 			'comicEdit.movedCount' => ({required Object count}) => '已移动 ${count} 张图片',
 			'comicEdit.deleteImagesTitle' => '删除图片',
 			'comicEdit.deleteImagesMessage' => ({required Object count}) => '确定删除选中的 ${count} 张图片吗？',
-			_ => null,
-		} ?? switch (path) {
 			'comicEdit.deletedCount' => ({required Object count}) => '已删除 ${count} 张图片',
 			'comicEdit.selectAll' => '全选',
 			'comicEdit.clearSelection' => '取消选择',
@@ -5558,11 +5579,11 @@ extension on Translations {
 			'realSr.openDownloadUrlFailed' => '打开链接失败',
 			'realSr.importModel' => '导入模型压缩包',
 			'realSr.importModelSubtitle' => '选择手动下载的 7z 压缩包，导入时会校验格式与模型内容',
+			_ => null,
+		} ?? switch (path) {
 			'realSr.importModelAction' => '选择文件',
 			'realSr.modelImportSuccess' => '模型导入成功',
 			'realSr.modelImportFailed' => '模型导入失败',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.modeEfficiency' => '效率优先',
 			'realSr.modeQuality' => '质量优先',
 			'realSr.noiseConservative' => '保守',
@@ -5860,6 +5881,9 @@ extension on Translations {
 			'download.selectChaptersPrompt' => '请选择要下载的章节',
 			'download.taskStarted' => '下载任务已启动',
 			'download.taskStartFailed' => ({required Object error}) => '下载任务启动失败，${error}',
+			'download.queue' => '下载队列',
+			'download.noCompletedTasks' => '暂无已完成任务',
+			'download.sortComicName' => '漫画名称',
 			'download.noTasks' => '暂无下载任务',
 			'download.downloading' => '正在下载',
 			'download.pending' => ({required Object count}) => '等待中 (${count})',

@@ -901,7 +901,7 @@ class _FluentPopupMenuButtonState<T> extends State<FluentPopupMenuButton<T>>
       );
     }
 
-    return trigger;
+    return CalmPressFeedback(enabled: widget.enabled, child: trigger);
   }
 }
 
@@ -1120,7 +1120,7 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
     final m = context.calmMetrics;
     final textStyle = Theme.of(context).textTheme.bodyMedium;
 
-    return PopScope(
+    final trigger = PopScope(
       canPop: !_isOpen,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
@@ -1214,6 +1214,7 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
         ),
       ),
     );
+    return CalmPressFeedback(enabled: _enabled, child: trigger);
   }
 }
 

@@ -52,10 +52,85 @@ class _ComicEditView extends StatefulWidget {
 class _ComicEditViewState extends State<_ComicEditView> {
   final TextEditingController _titleController = TextEditingController();
 
+  LocalHistoryEntry? _exitGuard;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController.addListener(_updateExitGuard);
+  }
+
   @override
   void dispose() {
+    _clearExitGuard();
     _titleController.dispose();
     super.dispose();
+  }
+
+  void _clearExitGuard() {
+    final entry = _exitGuard;
+    _exitGuard = null;
+    entry?.remove();
+  }
+
+  bool _hasEdits(ComicEditCubit cubit) =>
+      cubit.hasChanges ||
+      (cubit.state.document != null &&
+          _titleController.text.trim() != cubit.state.title);
+
+  // 让下拉选框和文本选择先处理返回。真正离开编辑页时才询问是否丢弃草稿。
+  void _updateExitGuard() {
+    final cubit = context.read<ComicEditCubit>();
+    if (!_hasEdits(cubit) && !cubit.state.busy) {
+      _clearExitGuard();
+      return;
+    }
+    if (_exitGuard != null) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    final entry = LocalHistoryEntry(
+      impliesAppBarDismissal: false,
+      onRemove: () {
+        if (_exitGuard == null) return;
+        _exitGuard = null;
+        Future.microtask(_confirmExit);
+      },
+    );
+    route.addLocalHistoryEntry(_exitGuard = entry);
+  }
+
+  Future<void> _confirmExit() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final cubit = context.read<ComicEditCubit>();
+    if (cubit.state.busy) {
+      _updateExitGuard();
+      return;
+    }
+    final discard = await showCalmDialog<bool>(
+      context,
+      title: t.comicEdit.discardChanges,
+      icon: Icons.edit_outlined,
+      bodyBuilder: (_) => const SizedBox.shrink(),
+      actionsBuilder: (ctx) => [
+        CalmButton(
+          label: t.comicEdit.keepEditing,
+          variant: CalmButtonVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+        CalmButton(
+          label: t.comicEdit.discardAndExit,
+          variant: CalmButtonVariant.danger,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (discard == true) {
+      _clearExitGuard();
+      await Navigator.of(context).maybePop();
+    } else {
+      _updateExitGuard();
+    }
   }
 
   /// 文档里的标题变化时同步输入框，但不覆盖用户正在输入的相同内容。
@@ -69,8 +144,13 @@ class _ComicEditViewState extends State<_ComicEditView> {
   Widget build(BuildContext context) {
     return BlocListener<ComicEditCubit, ComicEditState>(
       listenWhen: (previous, next) =>
-          next.error.isNotEmpty && previous.error != next.error,
-      listener: (context, state) => showErrorToast(state.error),
+          previous.busy != next.busy ||
+          previous.document != next.document ||
+          previous.error != next.error,
+      listener: (context, state) {
+        if (state.error.isNotEmpty) showErrorToast(state.error);
+        _updateExitGuard();
+      },
       child: BlocListener<ComicEditCubit, ComicEditState>(
         listenWhen: (previous, next) =>
             previous.title != next.title &&
@@ -202,7 +282,7 @@ class _LockedView extends StatelessWidget {
 }
 
 /// 窄屏：胶囊分段切换「基本信息 / 章节 / 图片」。
-class _CompactEditLayout extends StatefulWidget {
+class _CompactEditLayout extends StatelessWidget {
   const _CompactEditLayout({
     required this.state,
     required this.titleController,
@@ -212,72 +292,78 @@ class _CompactEditLayout extends StatefulWidget {
   final TextEditingController titleController;
 
   @override
-  State<_CompactEditLayout> createState() => _CompactEditLayoutState();
-}
-
-class _CompactEditLayoutState extends State<_CompactEditLayout> {
-  int _index = 0;
-
-  void _openImagesTab() {
-    if (!mounted) return;
-    setState(() => _index = 2);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final state = widget.state;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.end,
-            spacing: 8,
-            overflowSpacing: 6,
-            children: [
-              CalmSegmentedControl<int>(
-                value: _index,
-                options: [
-                  (
-                    value: 0,
-                    label: t.comicEdit.basicInfo,
-                    icon: Icons.info_outline_rounded,
+    return DefaultTabController(
+      length: 3,
+      animationDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : kTabScrollDuration,
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                child: CalmSegmentedTabBar<int>(
+                  options: [
+                    (
+                      value: 0,
+                      label: t.comicEdit.basicInfo,
+                      icon: Icons.info_outline_rounded,
+                    ),
+                    (
+                      value: 1,
+                      label: t.comicEdit.chapters,
+                      icon: Icons.list_alt_rounded,
+                    ),
+                    (
+                      value: 2,
+                      label: t.comicEdit.images,
+                      icon: Icons.photo_library_outlined,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                // 图片网格的横向拖动由排序手柄独占。
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _BasicInfoTab(state: state, titleController: titleController),
+                  _ChaptersSection(
+                    state: state,
+                    onOpenImages: () =>
+                        DefaultTabController.of(context).animateTo(2),
                   ),
-                  (
-                    value: 1,
-                    label: t.comicEdit.chapters,
-                    icon: Icons.list_alt_rounded,
-                  ),
-                  (
-                    value: 2,
-                    label: t.comicEdit.images,
-                    icon: Icons.photo_library_outlined,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (state.selectedChapter case final chapter?)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                            child: _ChapterSelector(
+                              chapters: state.chapters,
+                              chapter: chapter,
+                              onChanged: context
+                                  .read<ComicEditCubit>()
+                                  .selectChapter,
+                            ),
+                          ),
+                        ),
+                      Expanded(child: _ImageGridPane(state: state)),
+                    ],
                   ),
                 ],
-                onChanged: (value) => setState(() => _index = value),
               ),
-              if (_index == 2)
-                if (state.selectedChapter case final chapter?)
-                  _ChapterSelector(
-                    chapters: state.chapters,
-                    chapter: chapter,
-                    onChanged: context.read<ComicEditCubit>().selectChapter,
-                  ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: switch (_index) {
-            1 => _ChaptersSection(state: state, onOpenImages: _openImagesTab),
-            2 => _ImageGridPane(state: state),
-            _ => _BasicInfoTab(
-              state: state,
-              titleController: widget.titleController,
             ),
-          },
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1114,6 +1200,7 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
                                       index: index,
                                       selected: state.selectedImagePaths
                                           .contains(path),
+                                      selectionMode: hasSelection,
                                       showHandle: paths.length > 1,
                                       imageRevision: state.imageRevision,
                                     ),
@@ -1252,6 +1339,7 @@ class _ImageTile extends StatelessWidget {
     required this.localPath,
     required this.index,
     required this.selected,
+    required this.selectionMode,
     required this.showHandle,
     required this.imageRevision,
   });
@@ -1259,6 +1347,7 @@ class _ImageTile extends StatelessWidget {
   final String localPath;
   final int index;
   final bool selected;
+  final bool selectionMode;
   final bool showHandle;
   final Object imageRevision;
 
@@ -1321,36 +1410,31 @@ class _ImageTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (selected)
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: c.accent.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.accent, width: 2),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.all(5),
-                          child: Container(
-                            width: m.isMobile ? 24 : 20,
-                            height: m.isMobile ? 24 : 20,
-                            decoration: BoxDecoration(
-                              color: c.accent,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.check_rounded,
-                              size: m.isMobile ? 16 : 13,
-                              color: c.accentFg,
-                            ),
-                          ),
-                        ),
+                Positioned.fill(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? c.accent.withValues(alpha: 0.22)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? c.accent : Colors.transparent,
+                        width: 2,
                       ),
                     ),
                   ),
+                ),
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: CalmSelectionBadge(
+                    visible: selectionMode,
+                    selected: selected,
+                    size: m.isMobile ? 24 : 20,
+                  ),
+                ),
               ],
             ),
           ),

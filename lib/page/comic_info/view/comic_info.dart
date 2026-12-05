@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:zephyr/widgets/comic_cover_transition.dart';
+
 import 'dart:io';
 
 import 'package:auto_route/auto_route.dart';
@@ -36,6 +39,7 @@ enum MenuOption { export, follow, edit }
 
 @RoutePage()
 class ComicInfoPage extends StatelessWidget {
+  final ComicCoverFlight? coverFlight;
   final String comicId;
   final String from;
   final ComicEntryType type;
@@ -45,6 +49,7 @@ class ComicInfoPage extends StatelessWidget {
 
   const ComicInfoPage({
     super.key,
+    this.coverFlight,
     required this.comicId,
     required this.from,
     required this.type,
@@ -72,6 +77,7 @@ class ComicInfoPage extends StatelessWidget {
         ),
       ],
       child: _ComicInfo(
+        coverFlight: coverFlight,
         comicId: comicId,
         type: type,
         from: resolvedFrom,
@@ -84,6 +90,7 @@ class ComicInfoPage extends StatelessWidget {
 }
 
 class _ComicInfo extends StatefulWidget {
+  final ComicCoverFlight? coverFlight;
   final String comicId;
   final ComicEntryType type;
   final String from;
@@ -92,6 +99,7 @@ class _ComicInfo extends StatefulWidget {
   final String? collectionTargetName;
 
   const _ComicInfo({
+    this.coverFlight,
     required this.comicId,
     required this.type,
     required this.from,
@@ -198,11 +206,12 @@ class _ComicInfoState extends State<_ComicInfo>
     final c = context.calm;
     return Scaffold(
       backgroundColor: c.bg,
+      appBar: CalmStatusBar(color: c.surface),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _buildTopBar(context),
+            _buildTopBar(),
             Expanded(
               child: Stack(
                 children: [
@@ -210,7 +219,43 @@ class _ComicInfoState extends State<_ComicInfo>
                     builder: (context, state) {
                       switch (state.status) {
                         case GetComicInfoStatus.initial:
-                          return const Center(child: CalmLoading());
+                          final flight = widget.coverFlight;
+                          if (flight == null)
+                            return const Center(child: CalmLoading());
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final padding = _constrainedHorizontalPadding(
+                                constraints.maxWidth,
+                              );
+                              final width = constraints.maxWidth - 2 * padding;
+                              final wide = _isWideDesktop(constraints.maxWidth);
+                              final height = ComicParticularsWidget.coverHeight(
+                                width,
+                                wideDesktop: wide,
+                              );
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  padding,
+                                  wide ? 14 : 8,
+                                  padding,
+                                  0,
+                                ),
+                                child: Align(
+                                  alignment: width < 520
+                                      ? Alignment.topCenter
+                                      : AlignmentDirectional.topStart,
+                                  child: SizedBox(
+                                    width: height * .75,
+                                    height: height,
+                                    child: flight.destination(
+                                      context,
+                                      flight.preview(),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
                         case GetComicInfoStatus.failure:
                           if (state.result.contains("under review") &&
                               state.result.contains("1014")) {
@@ -352,9 +397,7 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   /// 轻盈顶栏：返回 / 回首页 / 追更 / 更多菜单，黑边框与阴影全部去掉。
-  Widget _buildTopBar(BuildContext context) {
-    final c = context.calm;
-    final m = context.calmMetrics;
+  Widget _buildTopBar() {
     return CalmAppBar(
       title: _title,
       onBack: () => context.pop(),
@@ -396,20 +439,7 @@ class _ComicInfoState extends State<_ComicInfo>
                     }
                   },
                   entries: _buildMenuEntries(isFollowing),
-                  child: Container(
-                    width: m.iconButtonSize,
-                    height: m.iconButtonSize,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.more_horiz_rounded,
-                      size: m.iconButtonIconSize,
-                      color: c.text2,
-                    ),
-                  ),
+                  icon: Icons.more_horiz_rounded,
                 ),
               ],
             );
@@ -597,6 +627,7 @@ class _ComicInfoState extends State<_ComicInfo>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ComicParticularsWidget(
+                          coverFlight: widget.coverFlight,
                           comicInfo: comicInfo,
                           from: widget.from,
                           type: _type,
@@ -646,9 +677,7 @@ class _ComicInfoState extends State<_ComicInfo>
                       _EpisodeHeader(
                         title: t.comicInfo.chapterList,
                         countText: _chapterCountLabel(displayEps),
-                        icon: _isReversed
-                            ? Icons.south_rounded
-                            : Icons.north_rounded,
+                        reversed: _isReversed,
                         onToggleOrder: _toggleOrder,
                       ),
                     ],
@@ -1512,13 +1541,13 @@ class _EpisodeHeader extends StatelessWidget {
   const _EpisodeHeader({
     required this.title,
     required this.countText,
-    required this.icon,
+    required this.reversed,
     required this.onToggleOrder,
   });
 
   final String title;
   final String countText;
-  final IconData icon;
+  final bool reversed;
   final VoidCallback onToggleOrder;
 
   @override
@@ -1529,7 +1558,8 @@ class _EpisodeHeader extends StatelessWidget {
         title: title,
         countText: countText,
         trailing: CalmIconButton(
-          icon: icon,
+          icon: Icons.north_rounded,
+          turns: reversed ? 0.5 : 0,
           tooltip: t.bookshelf.sort,
           onPressed: onToggleOrder,
         ),

@@ -13,6 +13,42 @@ class CalmStatusBar extends AppBar {
       );
 }
 
+/// 顶栏可选操作随可用空间一起缩放，固定操作保持原位。
+class CalmAnimatedAction extends StatelessWidget {
+  const CalmAnimatedAction({super.key, this.child});
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child ?? const SizedBox.shrink();
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      reverseDuration: const Duration(milliseconds: 140),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      transitionBuilder: (child, animation) => SizeTransition(
+        axis: Axis.horizontal,
+        sizeFactor: animation,
+        child: ScaleTransition(scale: animation, child: child),
+      ),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: AlignmentDirectional.centerEnd,
+        children: [
+          const SizedBox.shrink(),
+          for (final old in previous)
+            ExcludeFocus(
+              child: ExcludeSemantics(child: IgnorePointer(child: old)),
+            ),
+          ?current,
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
 /// 统一轻盈页面顶栏（替代厚重 AppBar，支持返回键、标题/副标题、徽章与右侧操作）。
 class CalmAppBar extends StatelessWidget {
   const CalmAppBar({

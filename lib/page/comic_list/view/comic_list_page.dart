@@ -68,13 +68,16 @@ class _ComicListViewState extends State<_ComicListView>
           // 漫画宫格需要占满整行（桌面端也铺满），限宽交给宫格自身的断点。
           maxContentWidth: null,
           actions: [
-            if (state.requiresFilter)
-              CalmIconButton(
-                icon: Icons.tune_rounded,
-                tooltip: t.comicList.filter,
-                selected: _hasActiveFilter(state),
-                onPressed: () => _openFilterDialog(context),
-              ),
+            CalmAnimatedAction(
+              child: state.requiresFilter
+                  ? CalmIconButton(
+                      icon: Icons.tune_rounded,
+                      tooltip: t.comicList.filter,
+                      selected: _hasActiveFilter(state),
+                      onPressed: () => _openFilterDialog(context),
+                    )
+                  : null,
+            ),
           ],
           body: _buildBody(context, state),
         );

@@ -375,10 +375,7 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
             )
           else
             const Spacer(),
-          if (activeTab != null) ...[
-            ..._buildActions(context, state, activeTab, activeIndex),
-            if (activeTab.headerActions.isNotEmpty) const SizedBox(width: 2),
-          ],
+          _buildActions(state, activeTab, activeIndex),
           CalmIconButton(
             icon: Icons.search_rounded,
             tooltip: t.discover.search,
@@ -395,57 +392,48 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
     );
   }
 
-  List<Widget> _buildActions(
-    BuildContext context,
-    PluginHomeState state,
-    PluginHomeTab activeTab,
-    int activeIndex,
-  ) {
-    if (activeTab.scene != null) {
-      final sceneCubit = _sceneCubits['${activeTab.id}#$activeIndex'];
-      if (sceneCubit == null) {
-        return const [];
-      }
-      return [
-        BlocProvider.value(
-          value: sceneCubit,
-          child: BlocBuilder<ComicListCubit, ComicListState>(
-            builder: (context, sceneState) {
-              if (sceneState.scene?.filter == null) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: CalmIconButton(
-                  icon: Icons.tune_rounded,
-                  tooltip: t.comicList.filter,
-                  onPressed: () =>
-                      openPluginHomeFilterDialog(context, sceneCubit),
-                ),
-              );
-            },
-          ),
-        ),
-      ];
-    }
-    if (activeTab.headerActions.isEmpty) {
-      return const [];
-    }
-    return [
-      for (final action in activeTab.headerActions)
-        Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: CalmIconButton(
-            icon: _iconForAction(action),
-            tooltip: action['title']?.toString() ?? t.oldHome.function,
-            onPressed: () => DiscoverRouter.route(
-              context,
-              action: action,
-              currentFrom: state.pluginId,
+  Widget _buildActions(PluginHomeState state, PluginHomeTab? tab, int index) {
+    final sceneCubit = tab == null || tab.isPage
+        ? null
+        : _sceneCubits['${tab.id}#$index'];
+    return StreamBuilder<ComicListState>(
+      stream: sceneCubit?.stream,
+      builder: (context, _) {
+        Widget? actions;
+        if (sceneCubit != null && sceneCubit.state.scene?.filter != null) {
+          actions = Padding(
+            key: const ValueKey('scene-filter'),
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: CalmIconButton(
+              icon: Icons.tune_rounded,
+              tooltip: t.comicList.filter,
+              onPressed: () => openPluginHomeFilterDialog(context, sceneCubit),
             ),
-          ),
-        ),
-    ];
+          );
+        } else if (tab != null && tab.isPage && tab.headerActions.isNotEmpty) {
+          actions = Row(
+            key: ValueKey((state.pluginId, tab.id, index)),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final action in tab.headerActions)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: CalmIconButton(
+                    icon: _iconForAction(action),
+                    tooltip: action['title']?.toString() ?? t.oldHome.function,
+                    onPressed: () => DiscoverRouter.route(
+                      context,
+                      action: action,
+                      currentFrom: state.pluginId,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
+        return CalmAnimatedAction(child: actions);
+      },
+    );
   }
 
   void _search(BuildContext context, PluginHomeState state) {
@@ -683,16 +671,12 @@ class _PluginSwitcherPill extends StatefulWidget {
 
 class _PluginSwitcherPillState extends State<_PluginSwitcherPill> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    final pill = AnimatedScale(
-      scale: _pressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOut,
+    final pill = CalmPressFeedback(
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         constraints: BoxConstraints(
@@ -745,15 +729,9 @@ class _PluginSwitcherPillState extends State<_PluginSwitcherPill> {
     final content = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: pill,
       ),
@@ -795,7 +773,6 @@ class _FloatingPluginSwitcherPill extends StatefulWidget {
 class _FloatingPluginSwitcherPillState
     extends State<_FloatingPluginSwitcherPill> {
   bool _hovered = false;
-  bool _pressed = false;
   double _dragDx = 0;
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -839,10 +816,7 @@ class _FloatingPluginSwitcherPillState
           : Duration.zero,
       curve: Curves.easeOutCubic,
       transform: Matrix4.translationValues(visualShiftX, 0, 0),
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
+      child: CalmPressFeedback(
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           constraints: BoxConstraints(
@@ -907,15 +881,9 @@ class _FloatingPluginSwitcherPillState
     final interactive = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         onHorizontalDragUpdate: widget.canQuickSwitch
             ? _handleDragUpdate

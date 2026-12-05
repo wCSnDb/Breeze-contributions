@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:zephyr/widgets/comic_cover_transition.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/main.dart';
@@ -32,6 +34,43 @@ class CoverWidget extends StatefulWidget {
     this.width,
     this.height,
   });
+
+  /// 点击时只查当前卡片的封面，避免与其它列表中相同漫画的缩略图混淆。
+  static ComicCoverFlight? flightFrom(BuildContext card) {
+    if (MediaQuery.disableAnimationsOf(card)) return null;
+    ComicCoverFlight? result;
+    void visit(Element element) {
+      if (result != null) return;
+      if (element is StatefulElement && element.state is _CoverWidgetState) {
+        final state = element.state as _CoverWidgetState;
+        final image = state._imageProvider;
+        final start = ComicCoverFlight.bounds(element);
+        if (image == null ||
+            start == null ||
+            state._bloc.state.status != PictureLoadStatus.success)
+          return;
+        final ref = WeakReference(state);
+        result = ComicCoverFlight(
+          image: image,
+          start: start,
+          radius: state._radius,
+          sourceBounds: () {
+            final current = ref.target;
+            if (current == null ||
+                !current.mounted ||
+                current._imageProvider != image)
+              return null;
+            return ComicCoverFlight.bounds(current.context);
+          },
+        );
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    card.visitChildElements(visit);
+    return result;
+  }
 
   @override
   State<CoverWidget> createState() => _CoverWidgetState();
