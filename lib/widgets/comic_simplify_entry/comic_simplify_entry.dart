@@ -382,43 +382,9 @@ class ComicSimplifyEntry extends StatelessWidget {
             Positioned(
               top: 8,
               right: 8,
-              child: AnimatedScale(
-                scale: badgeVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOutCubic,
-                child: AnimatedOpacity(
-                  opacity: badgeVisible ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    curve: Curves.easeOutCubic,
-                    width: m.isMobile ? 32 : 28,
-                    height: m.isMobile ? 32 : 28,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? c.accent
-                          : c.surface.withValues(alpha: 0.92),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? c.surface : c.border,
-                        width: 1.5,
-                      ),
-                      boxShadow: c.shadowSm,
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 160),
-                      child: Icon(
-                        selected
-                            ? Icons.check_rounded
-                            : Icons.radio_button_unchecked,
-                        key: ValueKey(isSelected),
-                        color: selected ? c.accentFg : c.text3,
-                        size: m.isMobile ? 20 : 17,
-                      ),
-                    ),
-                  ),
-                ),
+              child: CalmSelectionBadge(
+                visible: badgeVisible,
+                selected: selected,
               ),
             ),
             if (type != ComicEntryType.favorite)

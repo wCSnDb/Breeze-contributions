@@ -13,6 +13,48 @@ Widget _page(Widget child, {bool reduceMotion = false}) => MaterialApp(
 );
 
 void main() {
+  for (final iconOnly in [true, false]) {
+    testWidgets('press stays down until release (iconOnly=$iconOnly)', (
+      tester,
+    ) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _page(
+          iconOnly
+              ? CalmIconButton(
+                  icon: Icons.search_rounded,
+                  onPressed: () => calls++,
+                )
+              : CalmButton(label: 'Save', onPressed: () => calls++),
+        ),
+      );
+      final button = find.byType(CalmPressFeedback);
+      double scale() => tester
+          .widget<ScaleTransition>(
+            find.descendant(of: button, matching: find.byType(ScaleTransition)),
+          )
+          .scale
+          .value;
+      final press = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(scale(), closeTo(0.90, 0.001));
+      await tester.pump(const Duration(seconds: 1));
+      expect(scale(), closeTo(0.90, 0.001));
+      expect(calls, 0);
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(scale(), 1);
+      expect(calls, 1);
+      final canceled = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await canceled.cancel();
+      await tester.pumpAndSettle();
+      expect(scale(), 1);
+      expect(calls, 1);
+    });
+  }
+
   testWidgets('quick taps can interrupt and replay the press feedback', (
     tester,
   ) async {

@@ -282,7 +282,7 @@ class _LockedView extends StatelessWidget {
 }
 
 /// 窄屏：胶囊分段切换「基本信息 / 章节 / 图片」。
-class _CompactEditLayout extends StatefulWidget {
+class _CompactEditLayout extends StatelessWidget {
   const _CompactEditLayout({
     required this.state,
     required this.titleController,
@@ -292,72 +292,78 @@ class _CompactEditLayout extends StatefulWidget {
   final TextEditingController titleController;
 
   @override
-  State<_CompactEditLayout> createState() => _CompactEditLayoutState();
-}
-
-class _CompactEditLayoutState extends State<_CompactEditLayout> {
-  int _index = 0;
-
-  void _openImagesTab() {
-    if (!mounted) return;
-    setState(() => _index = 2);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final state = widget.state;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CalmSegmentedControl<int>(
-                value: _index,
-                options: [
-                  (
-                    value: 0,
-                    label: t.comicEdit.basicInfo,
-                    icon: Icons.info_outline_rounded,
-                  ),
-                  (
-                    value: 1,
-                    label: t.comicEdit.chapters,
-                    icon: Icons.list_alt_rounded,
-                  ),
-                  (
-                    value: 2,
-                    label: t.comicEdit.images,
-                    icon: Icons.photo_library_outlined,
-                  ),
-                ],
-                onChanged: (value) => setState(() => _index = value),
+    return DefaultTabController(
+      length: 3,
+      animationDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : kTabScrollDuration,
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                child: CalmSegmentedTabBar<int>(
+                  options: [
+                    (
+                      value: 0,
+                      label: t.comicEdit.basicInfo,
+                      icon: Icons.info_outline_rounded,
+                    ),
+                    (
+                      value: 1,
+                      label: t.comicEdit.chapters,
+                      icon: Icons.list_alt_rounded,
+                    ),
+                    (
+                      value: 2,
+                      label: t.comicEdit.images,
+                      icon: Icons.photo_library_outlined,
+                    ),
+                  ],
+                ),
               ),
-              if (_index == 2)
-                if (state.selectedChapter case final chapter?) ...[
-                  const SizedBox(height: 6),
-                  _ChapterSelector(
-                    chapters: state.chapters,
-                    chapter: chapter,
-                    onChanged: context.read<ComicEditCubit>().selectChapter,
+            ),
+            Expanded(
+              child: TabBarView(
+                // 图片网格的横向拖动由排序手柄独占。
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _BasicInfoTab(state: state, titleController: titleController),
+                  _ChaptersSection(
+                    state: state,
+                    onOpenImages: () =>
+                        DefaultTabController.of(context).animateTo(2),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (state.selectedChapter case final chapter?)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                            child: _ChapterSelector(
+                              chapters: state.chapters,
+                              chapter: chapter,
+                              onChanged: context
+                                  .read<ComicEditCubit>()
+                                  .selectChapter,
+                            ),
+                          ),
+                        ),
+                      Expanded(child: _ImageGridPane(state: state)),
+                    ],
                   ),
                 ],
-            ],
-          ),
-        ),
-        Expanded(
-          child: switch (_index) {
-            1 => _ChaptersSection(state: state, onOpenImages: _openImagesTab),
-            2 => _ImageGridPane(state: state),
-            _ => _BasicInfoTab(
-              state: state,
-              titleController: widget.titleController,
+              ),
             ),
-          },
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1194,6 +1200,7 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
                                       index: index,
                                       selected: state.selectedImagePaths
                                           .contains(path),
+                                      selectionMode: hasSelection,
                                       showHandle: paths.length > 1,
                                       imageRevision: state.imageRevision,
                                     ),
@@ -1332,6 +1339,7 @@ class _ImageTile extends StatelessWidget {
     required this.localPath,
     required this.index,
     required this.selected,
+    required this.selectionMode,
     required this.showHandle,
     required this.imageRevision,
   });
@@ -1339,6 +1347,7 @@ class _ImageTile extends StatelessWidget {
   final String localPath;
   final int index;
   final bool selected;
+  final bool selectionMode;
   final bool showHandle;
   final Object imageRevision;
 
@@ -1401,36 +1410,31 @@ class _ImageTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (selected)
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: c.accent.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.accent, width: 2),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.all(5),
-                          child: Container(
-                            width: m.isMobile ? 24 : 20,
-                            height: m.isMobile ? 24 : 20,
-                            decoration: BoxDecoration(
-                              color: c.accent,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.check_rounded,
-                              size: m.isMobile ? 16 : 13,
-                              color: c.accentFg,
-                            ),
-                          ),
-                        ),
+                Positioned.fill(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? c.accent.withValues(alpha: 0.22)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? c.accent : Colors.transparent,
+                        width: 2,
                       ),
                     ),
                   ),
+                ),
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: CalmSelectionBadge(
+                    visible: selectionMode,
+                    selected: selected,
+                    size: m.isMobile ? 24 : 20,
+                  ),
+                ),
               ],
             ),
           ),

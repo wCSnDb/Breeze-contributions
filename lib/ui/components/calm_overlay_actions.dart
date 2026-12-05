@@ -335,7 +335,7 @@ class _CalmPopupMenuButtonState<T> extends State<CalmPopupMenuButton<T>> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _toggle,
-        child: widget.child,
+        child: CalmPressFeedback(child: widget.child!),
       ),
     );
   }

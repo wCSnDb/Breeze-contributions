@@ -215,10 +215,16 @@ void main() {
       ),
     );
     await settleImages(tester);
-    final tabs = find.byType(CalmSegmentedControl<int>);
+    final tabs = find.byType(CalmSegmentedTabBar<int>);
     final origin = tester.getTopLeft(tabs);
     for (final label in ['章节', '图片', '基本信息']) {
       await tester.tap(find.descendant(of: tabs, matching: find.text(label)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final controller = DefaultTabController.of(tester.element(tabs));
+      expect(controller.indexIsChanging, isTrue);
+      final pages = tester.widget<TabBarView>(find.byType(TabBarView));
+      expect(pages.physics, isA<NeverScrollableScrollPhysics>());
       await settleImages(tester);
       expect(tester.getTopLeft(tabs), origin);
       if (label == '图片') {
@@ -329,6 +335,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     final entering = tester.getTopLeft(bar).dy;
+    // 首张被选中时，相邻未选图片的标记也随书架一起进入多选模式。
+    for (final tile in [page, other]) {
+      final badge = find.descendant(
+        of: tile,
+        matching: find.byType(CalmSelectionBadge),
+      );
+      final scale = find.descendant(
+        of: badge,
+        matching: find.byType(AnimatedScale),
+      );
+      final transition = find
+          .descendant(of: scale, matching: find.byType(ScaleTransition))
+          .first;
+      expect(
+        tester.widget<ScaleTransition>(transition).scale.value,
+        inExclusiveRange(0, 1),
+      );
+      expect(tester.widget<CalmSelectionBadge>(badge).selected, tile == page);
+    }
     await tester.pumpAndSettle();
     expect(entering, lessThan(hidden));
     expect(entering, greaterThan(tester.getTopLeft(bar).dy));
