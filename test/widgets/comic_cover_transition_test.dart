@@ -57,8 +57,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 160));
+      final moving = find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image == image,
+      );
       void checkMidpoint() {
-        final moving = find.byImage(image);
         final rect = tester.getRect(moving);
         final expected = Rect.lerp(
           start,
@@ -80,7 +82,7 @@ void main() {
 
       checkMidpoint();
       await tester.pumpAndSettle();
-      expect(find.byImage(image), findsNothing);
+      expect(moving, findsNothing);
       available = sourceSurvives;
       navigator.currentState!.pop();
       await tester.pump();
@@ -88,7 +90,7 @@ void main() {
       if (sourceSurvives) {
         checkMidpoint();
       } else {
-        expect(find.byImage(image), findsNothing);
+        expect(moving, findsNothing);
       }
       await tester.pumpAndSettle();
       expect(find.text('书架'), findsOneWidget);
