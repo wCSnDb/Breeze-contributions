@@ -109,7 +109,7 @@ jobs:
         run: yes | fvm flutter doctor --android-licenses || true
 
       - name: 拉取 Flutter 依赖
-        run: fvm flutter pub get && sha256sum pubspec.lock
+        run: fvm flutter pub get --enforce-lockfile && sha256sum pubspec.lock
 
       - name: 缓存 Android waifu2x CLI 依赖
         uses: actions/cache@v5
@@ -166,7 +166,7 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: sudo apt-get update && sudo apt-get install -y libclang-dev libgtk-3-dev
-      - run: flutter pub get && sha256sum pubspec.lock
+      - run: flutter pub get --enforce-lockfile && sha256sum pubspec.lock
       - uses: actions/upload-artifact@v6
         with:
           name: editor-pub-lock
@@ -179,4 +179,4 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          flutter test test/comic_edit --reporter expanded
+          flutter test test/comic_edit test/widgets/fluent_dropdown_test.dart --reporter expanded
