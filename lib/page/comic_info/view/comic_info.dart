@@ -294,7 +294,7 @@ class _ComicInfoState extends State<_ComicInfo>
                           return _infoView(
                             state.allInfo!,
                             state.localCollected,
-                            state.readChapterIds,
+                            state.readProgress,
                           );
                       }
                     },
@@ -309,6 +309,7 @@ class _ComicInfoState extends State<_ComicInfo>
                           bloc: _dlController.selectionCubit,
                           builder: (context, _) => _SelectionActionBar(
                             controller: _dlController,
+                            source: widget.from,
                             isDownloadType: _type == ComicEntryType.download,
                           ),
                         ),
@@ -541,7 +542,7 @@ class _ComicInfoState extends State<_ComicInfo>
   Widget _infoView(
     NormalComicAllInfo normalComicAllInfo,
     bool localCollected,
-    Set<String> readChapterIds,
+    Map<String, int?> readProgress,
   ) {
     final comicInfo = normalComicAllInfo.comicInfo;
     _title = comicInfo.title;
@@ -552,6 +553,7 @@ class _ComicInfoState extends State<_ComicInfo>
 
     // 带缓存：bloc 同实例 + 倒序开关不变时零计算，直接复用上次结果。
     final displayEps = _resolveDisplayEps(normalComicAllInfo.eps);
+    final chapters = _dlController.adaptEps(displayEps);
     // 下载类型进来的一定是本地记录（只含已下载章节）；在线页插件允许下载时
     // 才显示章节下载按钮。
     final showDownloadUi =
@@ -741,7 +743,7 @@ class _ComicInfoState extends State<_ComicInfo>
                         _buildDivider(),
                         _EpisodeHeader(
                           title: t.comicInfo.chapterList,
-                          countText: _chapterCountLabel(displayEps),
+                          countText: _chapterCountLabel(chapters, readProgress),
                           reversed: _isReversed,
                           onToggleOrder: _toggleOrder,
                         ),
@@ -754,11 +756,12 @@ class _ComicInfoState extends State<_ComicInfo>
                 ..._buildEpisodeSlivers(
                   context: context,
                   displayEps: displayEps,
+                  chapters: chapters,
                   showDownloadUi: showDownloadUi,
                   allInfo: comicInfoDyn,
                   epsLength: normalComicAllInfo.eps.length,
                   downloadDisabledReason: normalComicAllInfo.allowDownloadReason,
-                  readChapterIds: readChapterIds,
+                  readProgress: readProgress,
                 ),
                 if (recommendItems.isNotEmpty)
                   _constrainedSliver(
@@ -1041,10 +1044,18 @@ class _ComicInfoState extends State<_ComicInfo>
   // 切换章节列表的倒序/正序显示
   void _toggleOrder() => setState(() => _isReversed = !_isReversed);
 
-  /// 章节计数文案：只显示总数 `N 话`。各组明细已在组头上（`组名 · N 话`），
-  /// 头部 badge 不再重复，窄屏下省位置。
-  String _chapterCountLabel(List<dynamic> displayEps) {
-    return t.comicInfo.episodeCount(count: displayEps.length);
+  String _chapterCountLabel(List<DownloadChapter> chapters, Map<String, int?> progress) {
+    final total = t.comicInfo.episodeCount(count: chapters.length);
+    if (chapters.isEmpty) return total;
+    final read = chapters.where((chapter) => progress.containsKey(chapter.id)).length;
+    // 仅全部读过才显示 100%，很长的目录也能看出已开始阅读。
+    final tenths = read == chapters.length
+        ? 1000
+        : (read * 1000 / chapters.length).round().clamp(0, 999);
+    final percent = tenths == 0 && read > 0
+        ? '<0.1'
+        : (tenths / 10).toStringAsFixed(tenths % 10 == 0 ? 0 : 1);
+    return '$total · ${t.comicInfo.readPercent(percent: percent)}';
   }
 
   Future<void> _toggleFollow(bool isFollowing) async {
@@ -1202,6 +1213,7 @@ class _ComicInfoState extends State<_ComicInfo>
     required bool downloadAllowed,
     required String downloadDisabledReason,
     required bool isRead,
+    required int? readPercent,
   }) {
     return EpButtonWidget(
       key: ValueKey(chapter.id),
@@ -1217,6 +1229,7 @@ class _ComicInfoState extends State<_ComicInfo>
       index: index,
       isReversed: _isReversed,
       isRead: isRead,
+      readPercent: readPercent,
       downloadAllowed: downloadAllowed,
       downloadDisabledReason: downloadDisabledReason,
       onAction: () => _onChapterAction(context, chapter, downloadAllowed),
@@ -1238,14 +1251,13 @@ class _ComicInfoState extends State<_ComicInfo>
   List<Widget> _buildEpisodeSlivers({
     required BuildContext context,
     required List<dynamic> displayEps,
+    required List<DownloadChapter> chapters,
     required bool showDownloadUi,
     required dynamic allInfo,
     required int epsLength,
     required String downloadDisabledReason,
-    required Set<String> readChapterIds,
+    required Map<String, int?> readProgress,
   }) {
-    // adapt 带元素级缓存：displayEps 引用不变时直接复用，不重建 DownloadChapter。
-    final chapters = _dlController.adaptEps(displayEps);
     if (chapters.isEmpty) {
       return [
         _constrainedSliver(
@@ -1285,7 +1297,8 @@ class _ComicInfoState extends State<_ComicInfo>
             epsLength: epsLength,
             downloadAllowed: showDownloadUi,
             downloadDisabledReason: downloadDisabledReason,
-            isRead: readChapterIds.contains(chapter.id),
+            isRead: readProgress.containsKey(chapter.id),
+            readPercent: readProgress[chapter.id],
           ),
         ),
       ];
@@ -1335,7 +1348,8 @@ class _ComicInfoState extends State<_ComicInfo>
                         epsLength: epsLength,
                         downloadAllowed: showDownloadUi,
                         downloadDisabledReason: downloadDisabledReason,
-                        isRead: readChapterIds.contains(chapter.id),
+                        isRead: readProgress.containsKey(chapter.id),
+                        readPercent: readProgress[chapter.id],
                       ),
                 )
               : null,
@@ -1767,10 +1781,12 @@ class _SelectionActionBar extends StatelessWidget {
   const _SelectionActionBar({
     required this.controller,
     required this.isDownloadType,
+    required this.source,
   });
 
   final EpisodeDownloadController controller;
   final bool isDownloadType;
+  final String source;
 
   @override
   Widget build(BuildContext context) {
@@ -1779,6 +1795,11 @@ class _SelectionActionBar extends StatelessWidget {
     final selected = chapters
         .where((c) => controller.selectedIds.contains(c.id))
         .toList();
+    final state = context.watch<GetComicInfoBloc>().state;
+    final readIds = [
+      for (final chapter in selected)
+        if (state.readProgress.containsKey(chapter.id)) chapter.id,
+    ];
     final downloadable = controller.downloadableOf(selected);
     final deletable = controller.downloadedOf(selected);
     final allSelected =
@@ -1803,38 +1824,53 @@ class _SelectionActionBar extends StatelessWidget {
                   }
                 },
           actions: [
-          CalmIconButton(
-            tooltip: t.comicInfo.download,
-            icon: Icons.download_outlined,
-            size: m.isMobile ? 34 : 28,
-            iconSize: m.isMobile ? 18 : 15,
-            onPressed: downloadable.isEmpty
-                ? null
-                : () async {
-                    await controller.downloadChapters(context, selected);
-                  },
-          ),
-          CalmIconButton(
-            tooltip: t.common.delete,
-            icon: Icons.delete_outline_rounded,
-            size: m.isMobile ? 34 : 28,
-            iconSize: m.isMobile ? 18 : 15,
-            onPressed: deletable.isEmpty
-                ? null
-                : () async {
-                    final wholeDeleted = await controller.deleteChapters(
-                      context,
-                      selected,
-                    );
-                    if (wholeDeleted) {
-                      controller.exitSelection();
-                      if (isDownloadType && context.mounted) {
-                        context.pop();
+            CalmIconButton(
+              icon: Icons.mark_email_unread_outlined,
+              tooltip: t.comicInfo.markUnread,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: readIds.isEmpty || state.comicId == null
+                  ? null
+                  : () async {
+                      try {
+                        await database.readChapters.markUnread(source.trim(), state.comicId!, readIds);
+                      } catch (error) {
+                        if (context.mounted) showErrorToast(error.toString());
                       }
-                    }
-                  },
-          ),
-        ],
+                    },
+            ),
+            CalmIconButton(
+              tooltip: t.comicInfo.download,
+              icon: Icons.download_outlined,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: downloadable.isEmpty
+                  ? null
+                  : () async {
+                      await controller.downloadChapters(context, selected);
+                    },
+            ),
+            CalmIconButton(
+              tooltip: t.common.delete,
+              icon: Icons.delete_outline_rounded,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: deletable.isEmpty
+                  ? null
+                  : () async {
+                      final wholeDeleted = await controller.deleteChapters(
+                        context,
+                        selected,
+                      );
+                      if (wholeDeleted) {
+                        controller.exitSelection();
+                        if (isDownloadType && context.mounted) {
+                          context.pop();
+                        }
+                      }
+                    },
+            ),
+          ],
         ),
       ),
     );

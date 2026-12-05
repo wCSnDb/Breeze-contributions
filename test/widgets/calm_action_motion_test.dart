@@ -13,6 +13,30 @@ Widget _page(Widget child, {bool reduceMotion = false}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('同一帧和收起动画期间打开另一个章节菜单只保留最新项', (tester) async {
+    await tester.pumpWidget(_page(const Text('anchor')));
+    final context = tester.element(find.text('anchor'));
+    Future<String?> open(String label) => showCalmContextMenu<String>(
+      context,
+      globalPosition: const Offset(80, 80),
+      entries: [CalmPopupMenuEntry.item(value: label, label: label)],
+    );
+    final first = open('first');
+    final second = open('second');
+    expect(await first, isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsNothing);
+    await tester.tap(find.text('second'));
+    final third = open('third');
+    expect(await second, 'second');
+    await tester.pumpAndSettle();
+    expect(find.text('second'), findsNothing);
+    await tester.tap(find.text('third'));
+    expect(await third, 'third');
+    await tester.pumpAndSettle();
+    expect(find.text('third'), findsNothing);
+  });
+
   testWidgets('loading action stays in place and enables when ready', (tester) async {
     var taps = 0;
     final activation = AnimationController(

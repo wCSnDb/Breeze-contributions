@@ -6,7 +6,6 @@ import 'package:zephyr/cubit/comic_read_preference_cubit.dart';
 import 'package:zephyr/cubit/string_select.dart';
 import 'package:zephyr/page/comic_read/cubit/reader_cubit.dart';
 import 'package:zephyr/page/comic_read/cubit/reader_seamless_cubit.dart';
-import 'package:zephyr/page/comic_read/model/normal_comic_ep_info.dart';
 import 'package:zephyr/service/reader/reader_history_service.dart';
 import 'package:zephyr/page/comic_read/widgets/layout/read_layout.dart';
 
@@ -21,9 +20,7 @@ class ReaderHistoryController {
     required this.from,
     required this.comicInfo,
     required this.stringSelectCubit,
-    required this.getStoredPageIndex,
-    required this.getCurrentChapterOrder,
-    required this.getEpInfo,
+    required this.snapshot,
     required this.isHistoryEntry,
     required this.jumpToGlobalSlot,
   });
@@ -33,9 +30,7 @@ class ReaderHistoryController {
   final String from;
   final dynamic comicInfo;
   final StringSelectCubit stringSelectCubit;
-  final int Function() getStoredPageIndex;
-  final int Function() getCurrentChapterOrder;
-  final NormalComicEpInfo Function() getEpInfo;
+  final HistorySnapshot Function() snapshot;
   final bool Function() isHistoryEntry;
   final Future<void> Function(int target) jumpToGlobalSlot;
 
@@ -58,13 +53,7 @@ class ReaderHistoryController {
 
   void markLoaded() {
     _service.markLoaded();
-    _service.startPeriodicSave(
-      () => HistorySnapshot(
-        pageIndex: getStoredPageIndex(),
-        chapterOrder: getCurrentChapterOrder(),
-        epInfo: getEpInfo(),
-      ),
-    );
+    _service.startPeriodicSave(snapshot);
     _service.markCurrentChapterRead();
   }
 

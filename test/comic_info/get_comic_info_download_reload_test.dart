@@ -159,11 +159,11 @@ void main() {
     var state = await bloc.stream.firstWhere(
       (s) => s.status == GetComicInfoStatus.success,
     );
-    expect(state.readChapterIds, isEmpty);
+    expect(state.readProgress.keys.toSet(), isEmpty);
 
     // 先订阅再写库，避免变更事件在订阅前到达导致用例空等。
     final refreshed = bloc.stream.firstWhere(
-      (s) => s.readChapterIds.contains('ch1'),
+      (s) => s.readProgress.containsKey('ch1'),
     );
     final now = DateTime.now().toUtc();
     await database.readChapters.put(
@@ -180,7 +180,7 @@ void main() {
     );
 
     state = await refreshed;
-    expect(state.readChapterIds, {'ch1'});
+    expect(state.readProgress.keys.toSet(), {'ch1'});
   });
 
   test('阅读历史摘要与已读章节随详情同一次 success 返回', () async {
@@ -231,7 +231,7 @@ void main() {
     final state = await bloc.stream.firstWhere(
       (s) => s.status == GetComicInfoStatus.success,
     );
-    expect(state.readChapterIds, contains('ch1'));
+    expect(state.readProgress.keys.toSet(), contains('ch1'));
     final expectedTime = readAt.toLocal().toString().substring(0, 19);
     expect(cubit.state, '3-第1话 / 4 / $expectedTime');
   });

@@ -17,11 +17,20 @@ class HistorySnapshot {
     required this.pageIndex,
     required this.chapterOrder,
     required this.epInfo,
+    this.lastVisiblePage,
   });
 
   final int pageIndex;
   final int chapterOrder;
   final NormalComicEpInfo epInfo;
+  final int? lastVisiblePage;
+
+  int? get readPercent {
+    final total = epInfo.length;
+    if (total <= 0) return null;
+    final page = lastVisiblePage ?? (pageIndex - 1);
+    return page.clamp(1, total) * 100 ~/ total;
+  }
 }
 
 /// 阅读器历史记录服务。
@@ -44,7 +53,7 @@ class ReaderHistoryService {
   bool _isInserting = false;
   bool _isLoading = true;
   HistorySnapshot Function()? _snapshotProvider;
-  String? _markedChapterId;
+  (String, int?)? _markedProgress;
 
   ComicImage _cachedCover = const ComicImage(id: '', url: '', name: '');
   Creator _cachedCreator = const Creator(
@@ -74,7 +83,7 @@ class ReaderHistoryService {
       comicInfo: comicInfo,
     );
     _isLoading = true;
-    _markedChapterId = null;
+    _markedProgress = null;
 
     _history = await database.histories.getByKey('$source:$comicId');
 
@@ -115,30 +124,33 @@ class ReaderHistoryService {
   void markCurrentChapterRead() {
     final snapshot = _snapshotProvider?.call();
     if (snapshot == null) return;
-    unawaited(_markChapterRead(snapshot.epInfo, snapshot.chapterOrder));
+    unawaited(_markChapterRead(snapshot));
   }
 
-  /// 章节切换时由周期保存顺带记录；同一章只写一次。
-  Future<void> _markChapterRead(
-    NormalComicEpInfo epInfo,
-    int chapterOrder,
-  ) async {
+  /// 仅在进入章节或读得更远时写入。
+  Future<void> _markChapterRead(HistorySnapshot snapshot) async {
+    final epInfo = snapshot.epInfo;
     final source = _source;
     final comicId = _comicId;
     final chapterId = epInfo.epId.trim();
     if (source == null || comicId == null || chapterId.isEmpty) return;
-    if (_markedChapterId == chapterId) return;
-
-    _markedChapterId = chapterId;
+    final percent = snapshot.readPercent;
+    final last = _markedProgress;
+    if (last != null && last.$1 == chapterId &&
+        (percent == null || (last.$2 ?? -1) >= percent)) return;
+    final progress = (chapterId, percent);
+    _markedProgress = progress;
     try {
       await ComicReadChapterRepository.instance.markRead(
         source: source,
         comicId: comicId,
         chapterId: chapterId,
         chapterTitle: epInfo.epName,
-        chapterOrder: chapterOrder,
+        chapterOrder: snapshot.chapterOrder,
+        readPercent: percent,
       );
     } catch (e, s) {
+      if (_markedProgress == progress) _markedProgress = null;
       logger.w('mark chapter read failed', error: e);
       logger.d(s);
     }
@@ -156,7 +168,11 @@ class ReaderHistoryService {
   }
 
   /// 立即停止周期性保存。
-  void stop() => _timer?.cancel();
+  void stop() {
+    if (_timer?.isActive == true && !_isLoading) markCurrentChapterRead();
+    _timer?.cancel();
+    _snapshotProvider = null;
+  }
 
   Future<void> _writeHistory() async {
     if (_isLoading || _comicInfo == null) return;
@@ -169,7 +185,7 @@ class ReaderHistoryService {
     final snapshot = _snapshotProvider?.call();
     if (snapshot == null) return;
 
-    await _markChapterRead(snapshot.epInfo, snapshot.chapterOrder);
+    await _markChapterRead(snapshot);
 
     final currentTime = DateTime.now().toLocal().toString().substring(0, 19);
     _statusController.add(

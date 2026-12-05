@@ -59,6 +59,7 @@ class ReaderLifecycleController {
 
   /// 在 [State.dispose] 中调用，释放本控制器及协调相关资源。
   Future<void> dispose() async {
+    historyController.stop();
     await _menuVisibleSubscription?.cancel();
     autoReadController.dispose();
     systemUiController.dispose();
@@ -66,7 +67,6 @@ class ReaderLifecycleController {
     if (isDesktopPlatform()) {
       await _restoreDesktopFullscreen();
     }
-    historyController.stop();
   }
 
   /// 标记页面已成功 bootstrap 初始阅读状态。
