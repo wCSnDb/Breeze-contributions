@@ -815,8 +815,8 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
                 info: comic,
                 type: comicType,
                 detailed: detailed,
-                onComicAction: (info, position, bounds) =>
-                    _showComicActions(context, info, position, bounds),
+                onComicAction: (info, position) =>
+                    _showComicActions(context, info, position),
               );
             }
 
@@ -1198,12 +1198,10 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
     BuildContext context,
     ComicSimplifyEntryInfo info,
     Offset position,
-    Rect? bounds,
   ) async {
     final action = await showCalmContextMenu<String>(
       context,
       globalPosition: position,
-      avoidBounds: bounds,
       entries: [
         CalmPopupMenuEntry.item(
           value: 'multi_select',
@@ -1641,7 +1639,7 @@ class _ShelfComicEntry extends StatefulWidget {
   final ComicSimplifyEntryInfo info;
   final ComicEntryType type;
   final bool detailed;
-  final Future<void> Function(ComicSimplifyEntryInfo info, Offset position, Rect? bounds)
+  final Future<void> Function(ComicSimplifyEntryInfo info, Offset position)
       onComicAction;
 
   @override
@@ -1654,10 +1652,8 @@ class _ShelfComicEntryState extends State<_ShelfComicEntry> {
   Future<void> _showMenu(ComicSimplifyEntryInfo info, Offset position) async {
     final menu = Object();
     setState(() => _activeMenu = menu);
-    final box = context.findRenderObject() as RenderBox?;
-    final bounds = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
     try {
-      await widget.onComicAction(info, position, bounds);
+      await widget.onComicAction(info, position);
     } finally {
       if (mounted && identical(_activeMenu, menu)) {
         setState(() => _activeMenu = null);

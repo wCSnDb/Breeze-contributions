@@ -162,7 +162,6 @@ final _dismissContextMenu = Expando<VoidCallback>();
 Future<T?> showCalmContextMenu<T>(
   BuildContext context, {
   required Offset globalPosition,
-  Rect? avoidBounds,
   required List<CalmPopupMenuEntry<T>> entries,
   double? menuWidth,
 }) {
@@ -180,15 +179,10 @@ Future<T?> showCalmContextMenu<T>(
   final geo = _computeMenuGeometry(
     overlaySize: overlaySize,
     safePadding: padding,
-    anchorRect: avoidBounds == null
-        ? localPos & Size.zero
-        : Rect.fromPoints(
-            overlayBox?.globalToLocal(avoidBounds.topLeft) ?? avoidBounds.topLeft,
-            overlayBox?.globalToLocal(avoidBounds.bottomRight) ?? avoidBounds.bottomRight,
-          ),
+    anchorRect: Rect.fromLTWH(localPos.dx, localPos.dy, 0, 0),
     desiredWidth: desiredWidth,
     estimatedHeight: _estimateMenuHeight(entries, m),
-    gap: avoidBounds == null ? 0 : 4,
+    gap: 0,
   );
 
   final completer = Completer<T?>();
