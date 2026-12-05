@@ -559,7 +559,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
                 Expanded(
                   child: Padding(
                     // 中文字面略低于搜索图标，给行框下方留一点空间。
-                    padding: EdgeInsets.only(bottom: widget.compact ? 2 : 0),
+                    padding: EdgeInsets.only(bottom: widget.editInPlace ? 3 : 0),
                     child: TextField(
                       controller: _controller,
                       focusNode: _focusNode,
