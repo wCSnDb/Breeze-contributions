@@ -198,11 +198,12 @@ class _ComicInfoState extends State<_ComicInfo>
     final c = context.calm;
     return Scaffold(
       backgroundColor: c.bg,
+      appBar: CalmStatusBar(color: c.surface),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _buildTopBar(context),
+            _buildTopBar(),
             Expanded(
               child: Stack(
                 children: [
@@ -352,9 +353,7 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   /// 轻盈顶栏：返回 / 回首页 / 追更 / 更多菜单，黑边框与阴影全部去掉。
-  Widget _buildTopBar(BuildContext context) {
-    final c = context.calm;
-    final m = context.calmMetrics;
+  Widget _buildTopBar() {
     return CalmAppBar(
       title: _title,
       onBack: () => context.pop(),
@@ -396,20 +395,7 @@ class _ComicInfoState extends State<_ComicInfo>
                     }
                   },
                   entries: _buildMenuEntries(isFollowing),
-                  child: Container(
-                    width: m.iconButtonSize,
-                    height: m.iconButtonSize,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.more_horiz_rounded,
-                      size: m.iconButtonIconSize,
-                      color: c.text2,
-                    ),
-                  ),
+                  icon: Icons.more_horiz_rounded,
                 ),
               ],
             );
@@ -646,9 +632,7 @@ class _ComicInfoState extends State<_ComicInfo>
                       _EpisodeHeader(
                         title: t.comicInfo.chapterList,
                         countText: _chapterCountLabel(displayEps),
-                        icon: _isReversed
-                            ? Icons.south_rounded
-                            : Icons.north_rounded,
+                        reversed: _isReversed,
                         onToggleOrder: _toggleOrder,
                       ),
                     ],
@@ -1512,13 +1496,13 @@ class _EpisodeHeader extends StatelessWidget {
   const _EpisodeHeader({
     required this.title,
     required this.countText,
-    required this.icon,
+    required this.reversed,
     required this.onToggleOrder,
   });
 
   final String title;
   final String countText;
-  final IconData icon;
+  final bool reversed;
   final VoidCallback onToggleOrder;
 
   @override
@@ -1529,7 +1513,8 @@ class _EpisodeHeader extends StatelessWidget {
         title: title,
         countText: countText,
         trailing: CalmIconButton(
-          icon: icon,
+          icon: Icons.north_rounded,
+          turns: reversed ? 0.5 : 0,
           tooltip: t.bookshelf.sort,
           onPressed: onToggleOrder,
         ),
