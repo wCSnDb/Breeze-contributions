@@ -1478,8 +1478,8 @@ String searchBookmarkUniqueKey(
 
 /// 已读章节记录：详情页据此把读过的章节置灰。
 ///
-/// 只记录“打开过阅读器”的章节，不做进度百分比；[uniqueKey] 复合唯一：
-/// `$source:$comicId:$chapterId`，同一章重复打开只更新 [readAt]。
+/// [uniqueKey] 复合唯一：
+/// `$source:$comicId:$chapterId`，旧记录缺少百分比时仍按已读显示。
 /// 参与云同步（同一章按 [updatedAt] 新覆盖旧），并随数据备份导出/导入。
 @JsonSerializable()
 class ComicReadChapter {
@@ -1505,6 +1505,9 @@ class ComicReadChapter {
   /// 未读标记随 updatedAt 同步，避免被其他设备的旧已读记录恢复。
   bool isRead;
 
+  /// 本章最远阅读进度。没有可靠页数的旧记录留空。
+  int? readPercent;
+
   DateTime readAt;
 
   DateTime updatedAt;
@@ -1518,6 +1521,7 @@ class ComicReadChapter {
     required this.chapterTitle,
     required this.chapterOrder,
     this.isRead = true,
+    this.readPercent,
     required this.readAt,
     required this.updatedAt,
   });
