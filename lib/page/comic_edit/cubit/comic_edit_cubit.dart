@@ -170,8 +170,9 @@ class ComicEditCubit extends Cubit<ComicEditState> {
   Future<void> addChapter(String name) {
     final id = 'local:${const Uuid().v4()}';
     return _edit((draft) {
-      if (name.trim().isEmpty)
+      if (name.trim().isEmpty) {
         throw ArgumentError(t.comicEdit.chapterNameEmpty);
+      }
       draft.document = draft.document.addChapter(id: id, name: name.trim());
     }, select: id);
   }
@@ -269,8 +270,9 @@ class ComicEditCubit extends Cubit<ComicEditState> {
         draft == null ||
         state.loading ||
         state.busy ||
-        state.locked)
+        state.locked) {
       return Future.value();
+    }
     return _pending = _apply(draft, action, select);
   }
 
