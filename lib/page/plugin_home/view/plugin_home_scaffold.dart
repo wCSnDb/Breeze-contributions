@@ -499,6 +499,7 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
             subtitle: widget.selectorTitle,
             action: CalmButton(
               label: widget.selectorTitle,
+              pressedScale: CalmPressFeedback.standardScale,
               icon: Icons.extension_outlined,
               variant: CalmButtonVariant.primary,
               size: CalmButtonSize.sm,

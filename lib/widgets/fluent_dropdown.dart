@@ -1214,7 +1214,11 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
         ),
       ),
     );
-    return CalmPressFeedback(enabled: _enabled, pressedScale: 0.97, child: trigger);
+    return CalmPressFeedback(
+      enabled: _enabled,
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: trigger,
+    );
   }
 }
 

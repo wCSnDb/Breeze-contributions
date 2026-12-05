@@ -136,7 +136,10 @@ class CalmFilterChip extends StatelessWidget {
         ),
       ),
     );
-    return CalmPressFeedback(child: button);
+    return CalmPressFeedback(
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: button,
+    );
   }
 }
 
@@ -231,6 +234,7 @@ class CalmInputChip extends StatelessWidget {
     );
     return CalmPressFeedback(
       enabled: onTap != null || onDeleted != null,
+      pressedScale: CalmPressFeedback.subtleScale,
       child: button,
     );
   }
@@ -521,6 +525,9 @@ class _PillTabItem extends StatelessWidget {
         ),
       ),
     );
-    return CalmPressFeedback(child: button);
+    return CalmPressFeedback(
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: button,
+    );
   }
 }

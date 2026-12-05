@@ -82,6 +82,20 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('阅读模式选项按住时只轻微缩小', (tester) async {
+    await tester.pumpWidget(_page(CalmFilterChip(
+      label: '条漫', selected: true, onSelected: (_) {},
+    )));
+    final chip = find.byType(CalmFilterChip);
+    final press = await tester.startGesture(tester.getCenter(chip));
+    await tester.pumpAndSettle();
+    final transition = find.descendant(of: chip, matching: find.byType(ScaleTransition));
+    expect(tester.widget<ScaleTransition>(transition).scale.value, closeTo(0.97, 0.001));
+    await press.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.widget<ScaleTransition>(transition).scale.value, 1);
+  });
+
   for (final iconOnly in [true, false]) {
     testWidgets('press stays down until release (iconOnly=$iconOnly)', (
       tester,
@@ -107,9 +121,9 @@ void main() {
       final press = await tester.startGesture(tester.getCenter(button));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 90));
-      expect(scale(), closeTo(0.90, 0.001));
+      expect(scale(), closeTo(iconOnly ? 0.90 : 0.97, 0.001));
       await tester.pump(const Duration(seconds: 1));
-      expect(scale(), closeTo(0.90, 0.001));
+      expect(scale(), closeTo(iconOnly ? 0.90 : 0.97, 0.001));
       expect(calls, 0);
       await press.up();
       await tester.pumpAndSettle();
