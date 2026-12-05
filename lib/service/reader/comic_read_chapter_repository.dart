@@ -25,34 +25,28 @@ class ComicReadChapterRepository {
       )
       .map<void>((_) {});
 
-  /// 查询某本漫画已读章节 id 集合。
-  Future<Set<String>> readChapterIds({
+  /// 查询已读章节及其页数进度；旧记录的进度为空。
+  Future<Map<String, int?>> readProgress({
     required String source,
     required String comicId,
   }) async {
     final resolvedSource = source.trim();
     final resolvedComicId = comicId.trim();
     if (resolvedSource.isEmpty || resolvedComicId.isEmpty) {
-      return const <String>{};
+      return const {};
     }
 
-    final rows = await database.readChapters.listByComic(
-      source: resolvedSource,
-      comicId: resolvedComicId,
-    );
-    return rows
-        .map((item) => item.chapterId)
-        .where((id) => id.isNotEmpty)
-        .toSet();
+    return database.readChapters.readProgress(resolvedSource, resolvedComicId);
   }
 
-  /// 标记章节已读；同一章重复调用只刷新阅读时间。
+  /// 标记章节已读；同一章重复调用保留最远进度。
   Future<void> markRead({
     required String source,
     required String comicId,
     required String chapterId,
     required String chapterTitle,
     required int chapterOrder,
+    int? readPercent,
   }) async {
     final resolvedSource = source.trim();
     final resolvedComicId = comicId.trim();
@@ -69,24 +63,16 @@ class ComicReadChapterRepository {
       resolvedChapterId,
     );
     final now = DateTime.now().toUtc();
-    final existing = await database.readChapters.getByKey(key);
-    final entity =
-        existing ??
-        ComicReadChapter(
-          uniqueKey: key,
-          source: resolvedSource,
-          comicId: resolvedComicId,
-          chapterId: resolvedChapterId,
-          chapterTitle: chapterTitle.trim(),
-          chapterOrder: chapterOrder,
-          readAt: now,
-          updatedAt: now,
-        );
-    entity
-      ..chapterTitle = chapterTitle.trim()
-      ..chapterOrder = chapterOrder
-      ..readAt = now
-      ..updatedAt = now;
-    await database.readChapters.put(entity);
+    await database.readChapters.recordRead(ComicReadChapter(
+      uniqueKey: key,
+      source: resolvedSource,
+      comicId: resolvedComicId,
+      chapterId: resolvedChapterId,
+      chapterTitle: chapterTitle.trim(),
+      chapterOrder: chapterOrder,
+      readPercent: readPercent,
+      readAt: now,
+      updatedAt: now,
+    ));
   }
 }

@@ -157,18 +157,19 @@ class SqliteComicReadPreferenceRepository
 const _chapterInsert =
     'INSERT INTO "ComicReadChapter" '
     '("uniqueKey","source","comicId","chapterId","chapterTitle",'
-    '"chapterOrder","readAt","updatedAt") VALUES (?,?,?,?,?,?,?,?)';
+    '"chapterOrder","readAt","updatedAt","isRead","readPercent") VALUES (?,?,?,?,?,?,?,?,?,?)';
 
 const _chapterUpsert =
     'INSERT INTO "ComicReadChapter" '
     '("id","uniqueKey","source","comicId","chapterId","chapterTitle",'
-    '"chapterOrder","readAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?) '
+    '"chapterOrder","readAt","updatedAt","isRead","readPercent") VALUES (?,?,?,?,?,?,?,?,?,?,?) '
     'ON CONFLICT("id") DO UPDATE SET '
     '"uniqueKey"=excluded."uniqueKey","source"=excluded."source",'
     '"comicId"=excluded."comicId","chapterId"=excluded."chapterId",'
     '"chapterTitle"=excluded."chapterTitle",'
     '"chapterOrder"=excluded."chapterOrder","readAt"=excluded."readAt",'
-    '"updatedAt"=excluded."updatedAt"';
+    '"updatedAt"=excluded."updatedAt","isRead"=excluded."isRead",'
+    '"readPercent"=excluded."readPercent"';
 
 /// 已读章节仓库。
 abstract interface class ComicReadChapterRepository {
@@ -182,9 +183,15 @@ abstract interface class ComicReadChapterRepository {
     required String comicId,
   });
 
+  Future<Map<String, int?>> readProgress(String source, String comicId);
+
   Future<List<ComicReadChapter>> getAll();
 
   Future<int> count();
+
+  Future<void> recordRead(ComicReadChapter value);
+
+  Future<void> markUnread(String source, String comicId, List<String> chapterIds);
 
   Future<int> put(ComicReadChapter value);
 
@@ -222,6 +229,18 @@ class SqliteComicReadChapterRepository implements ComicReadChapterRepository {
   );
 
   @override
+  Future<Map<String, int?>> readProgress(String source, String comicId) async {
+    final rows = await db.query(
+      'SELECT "chapterId","readPercent" FROM "ComicReadChapter" '
+      'WHERE "source"=? AND "comicId"=? AND "isRead"=1 AND length("chapterId")>0',
+      [source, comicId],
+    );
+    return {
+      for (final row in rows) row['chapterId'] as String: row['readPercent'] as int?,
+    };
+  }
+
+  @override
   Future<List<ComicReadChapter>> getAll() => runDbRead(
     db,
     sql: 'SELECT * FROM "ComicReadChapter" ORDER BY "id"',
@@ -234,6 +253,35 @@ class SqliteComicReadChapterRepository implements ComicReadChapterRepository {
     sql: 'SELECT COUNT(*) AS c FROM "ComicReadChapter"',
     decode: countFromRows,
   );
+
+  @override
+  Future<void> recordRead(ComicReadChapter value) async {
+    await db.execute(
+      '$_chapterInsert ON CONFLICT("uniqueKey") DO UPDATE SET '
+      '"chapterTitle"=excluded."chapterTitle","chapterOrder"=excluded."chapterOrder",'
+      '"readAt"=excluded."readAt","updatedAt"=excluded."updatedAt","isRead"=1,'
+      '"readPercent"=CASE WHEN "readPercent" IS NULL THEN excluded."readPercent" '
+      'WHEN excluded."readPercent" IS NULL THEN "readPercent" '
+      'ELSE MAX("readPercent",excluded."readPercent") END',
+      _params(value, includeId: false),
+    );
+  }
+
+  @override
+  Future<void> markUnread(String source, String comicId, List<String> chapterIds) async {
+    if (chapterIds.isEmpty) return;
+    final now = dateToDb(DateTime.now());
+    await db.transaction((tx) async {
+      for (final chunk in chunkParams(chapterIds)) {
+        final marks = List.filled(chunk.length, '?').join(',');
+        await tx.execute(
+          'UPDATE "ComicReadChapter" SET "isRead"=0,"readPercent"=NULL,"updatedAt"=? '
+          'WHERE "source"=? AND "comicId"=? AND "isRead"=1 AND "chapterId" IN ($marks)',
+          [now, source, comicId, ...chunk],
+        );
+      }
+    });
+  }
 
   @override
   Future<int> put(ComicReadChapter value) async {
@@ -291,6 +339,8 @@ class SqliteComicReadChapterRepository implements ComicReadChapterRepository {
       v.chapterOrder,
       dateToDb(v.readAt),
       dateToDb(v.updatedAt),
+      boolToDb(v.isRead),
+      v.readPercent,
     ];
   }
 
@@ -299,6 +349,7 @@ class SqliteComicReadChapterRepository implements ComicReadChapterRepository {
       normalizeRow(
         withDefaultId(row),
         dates: const <String>{'readAt', 'updatedAt'},
+        bools: const <String>{'isRead'},
       ),
     );
   }

@@ -792,6 +792,8 @@ ComicReadChapter _$ComicReadChapterFromJson(Map<String, dynamic> json) =>
       chapterId: json['chapterId'] as String,
       chapterTitle: json['chapterTitle'] as String,
       chapterOrder: (json['chapterOrder'] as num).toInt(),
+      isRead: json['isRead'] as bool? ?? true,
+      readPercent: (json['readPercent'] as num?)?.toInt(),
       readAt: DateTime.parse(json['readAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
@@ -805,6 +807,8 @@ Map<String, dynamic> _$ComicReadChapterToJson(ComicReadChapter instance) =>
       'chapterId': instance.chapterId,
       'chapterTitle': instance.chapterTitle,
       'chapterOrder': instance.chapterOrder,
+      'isRead': instance.isRead,
+      'readPercent': instance.readPercent,
       'readAt': instance.readAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),
     };

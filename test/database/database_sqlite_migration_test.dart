@@ -66,6 +66,29 @@ void main() {
     }
   });
 
+  test('v3 已读记录迁移为已读且无推测进度', () async {
+    final temp = await Directory.systemTemp.createTemp('breeze_chapter_migrate_');
+    final path = p.join(temp.path, 'breeze.sqlite3');
+    final legacy = p.join(temp.path, 'missing');
+    var db = await openAppDatabase(path: path, legacyObjectBoxDir: legacy);
+    try {
+      await db.executeScript('''
+ALTER TABLE "ComicReadChapter" DROP COLUMN "isRead";
+ALTER TABLE "ComicReadChapter" DROP COLUMN "readPercent";
+INSERT INTO "ComicReadChapter" ("uniqueKey","chapterId") VALUES ('old','ch1');
+PRAGMA user_version = 3;
+''');
+      await db.close();
+      db = await openAppDatabase(path: path, legacyObjectBoxDir: legacy);
+      final old = (await db.query('SELECT "isRead","readPercent" FROM "ComicReadChapter"')).single;
+      expect(old['isRead'], 1);
+      expect(old['readPercent'], isNull);
+    } finally {
+      await db.close();
+      await temp.delete(recursive: true);
+    }
+  });
+
   test('v1 PluginScript rows migrate to scriptUpdatedAt', () async {
     final temp = await Directory.systemTemp.createTemp('breeze_migrate_');
     final path = p.join(temp.path, 'breeze.sqlite3');
