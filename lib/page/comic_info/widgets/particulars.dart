@@ -87,19 +87,18 @@ class ComicParticularsWidget extends StatelessWidget {
                 ? SizedBox(
                     width: height * .75,
                     height: height,
-                    child: coverFlight?.image == null
-                        ? CalmSkeletonBox(height: height, radius: 16)
-                        : ClipRRect(
+                    child: coverFlight?.canFly == true
+                        ? ClipRRect(
                             borderRadius: BorderRadius.circular(16),
-                            child: Image(
-                              image: coverFlight!.image!,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                            child: coverFlight!.preview,
+                          )
+                        : CalmSkeletonBox(height: height, radius: 16),
                   )
                 : Cover(
                     pictureInfo: pictureInfo,
-                    preview: coverFlight?.image,
+                    preview: coverFlight?.canFly == true
+                        ? coverFlight!.preview
+                        : null,
                     height: height,
                     onTap: onCoverTap,
                   ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:zephyr/widgets/comic_cover_transition.dart';
@@ -50,24 +51,23 @@ class CoverWidget extends StatefulWidget {
         final state = element.state as _CoverWidgetState;
         final image = state._imageProvider;
         final start = ComicCoverFlight.bounds(element);
-        final ready =
-            image != null &&
-            state._bloc.state.status == PictureLoadStatus.success;
+        final picture = state._pictureInfo;
         final ref = WeakReference(state);
         final label = title.isEmpty ? state.widget.title ?? '' : title;
         result = ComicCoverFlight(
           title: label,
           details: details,
-          image: ready ? image : null,
-          start: ready ? start : null,
+          image: image,
+          pendingImage: image == null ? state._awaitThumbnail() : null,
+          start: start,
           radius: state._radius,
           tabBodyBottom: ComicCoverTabBody.bottomOf(card),
-          onDepart: (route) => ref.target?._hideThumbnail(route, image),
+          onDepart: (route) => ref.target?._hideThumbnail(route, picture),
           sourceBounds: () {
             final current = ref.target;
             if (current == null ||
                 !current.mounted ||
-                !identical(current._imageProvider, image)) {
+                !identical(current._pictureInfo, picture)) {
               return null;
             }
             return ComicCoverFlight.bounds(current.context);
@@ -91,12 +91,21 @@ class _CoverWidgetState extends State<CoverWidget> {
   late PictureBloc _bloc;
   ImageProvider? _imageProvider;
   String? _imageProviderPath;
+  Completer<ImageProvider?>? _pendingImage;
+
+  Future<ImageProvider?> _awaitThumbnail() =>
+      (_pendingImage ??= Completer<ImageProvider?>()).future;
+
+  void _resolveThumbnail(ImageProvider? image) {
+    _pendingImage?.complete(image);
+    _pendingImage = null;
+  }
 
   ModalRoute<dynamic>? _coverRoute;
 
-  void _hideThumbnail(ModalRoute<dynamic> route, ImageProvider? image) {
+  void _hideThumbnail(ModalRoute<dynamic> route, PictureInfo picture) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !route.isActive || !identical(_imageProvider, image)) {
+      if (!mounted || !route.isActive || !identical(_pictureInfo, picture)) {
         return;
       }
       setState(() => _coverRoute = route);
@@ -126,6 +135,7 @@ class _CoverWidgetState extends State<CoverWidget> {
         oldWidget.from != widget.from ||
         oldWidget.width != widget.width ||
         oldWidget.height != widget.height) {
+      _resolveThumbnail(null);
       _pictureInfo = _buildPictureInfo();
       // 尺寸/图源变了，旧的解码图失效，重新拉图。
       _imageProvider = null;
@@ -136,6 +146,7 @@ class _CoverWidgetState extends State<CoverWidget> {
 
   @override
   void dispose() {
+    _resolveThumbnail(null);
     _bloc.close();
     super.dispose();
   }
@@ -178,20 +189,10 @@ class _CoverWidgetState extends State<CoverWidget> {
               case PictureLoadStatus.initial:
                 // 占位保持静态（不用骨架动画/转圈）：墨水屏模式下反复重绘
                 // 会留下残影，静态微图标在所有平台都不会持续驱动刷新。
-                return Container(
-                  width: width,
-                  height: height,
-                  decoration: BoxDecoration(
-                    color: c.surface2,
-                    borderRadius: BorderRadius.circular(radius),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.auto_stories_outlined,
-                      color: c.text3.withValues(alpha: 0.55),
-                      size: m.isMobile ? 28 : 24,
-                    ),
-                  ),
+                if (_coverRoute != null) return const SizedBox.expand();
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: const ComicCoverPreview(),
                 );
               case PictureLoadStatus.success:
                 // image 对象缓存：选中切换等无关 rebuild 不 new provider，
@@ -208,6 +209,7 @@ class _CoverWidgetState extends State<CoverWidget> {
                     policy: ResizeImagePolicy.fit,
                   );
                 }
+                _resolveThumbnail(_imageProvider);
                 if (_coverRoute != null) return const SizedBox.expand();
                 return RepaintBoundary(
                   // 用解析后的绝对文件路径做 key：路径一变，图片元素强制
@@ -234,6 +236,7 @@ class _CoverWidgetState extends State<CoverWidget> {
                   ),
                 );
               case PictureLoadStatus.failure:
+                if (_coverRoute != null) return const SizedBox.expand();
                 if (state.result.toString().contains('404')) {
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(radius),
