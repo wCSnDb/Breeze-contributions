@@ -172,7 +172,11 @@ jobs:
           name: editor-pub-lock
           path: pubspec.lock
       - name: 检查编辑器
-        run: flutter analyze --no-fatal-infos lib/page/comic_edit lib/ui/components/calm_overlay_actions.dart test/comic_edit
+        run: flutter analyze --no-fatal-infos lib/page/comic_edit lib/ui/components/calm_overlay_actions.dart lib/database/database.dart lib/database/sqlite_database.dart lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_info/view/comic_info.dart test/comic_edit
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: editor-widget-tests
       - name: 运行漫画编辑测试
         run: |
           (cd rust && cargo build --lib)
