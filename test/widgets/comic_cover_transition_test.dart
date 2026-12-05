@@ -47,7 +47,7 @@ void main() {
       const image = AssetImage('asset/image/assets/default_cover.png');
       const start = Rect.fromLTWH(12, 502, 90, 120);
       const viewport = Rect.fromLTRB(0, 48, 800, 544);
-      const end = Rect.fromLTWH(160, 68, 165, 220);
+      const end = Rect.fromLTWH(160, 24, 165, 220);
       final pending = Completer<ImageProvider?>();
       final flight = ComicCoverFlight(
         image: imageReady ? image : null,
@@ -94,17 +94,23 @@ void main() {
         ),
       );
       await tester.pump();
+      // Navigator 先在 offstage 测量目标，下一帧才开始绘制转场。
+      await tester.pump(const Duration(milliseconds: 1));
       final caption = find.text('卡片标题');
       final captionOpacity = find
           .ancestor(of: caption, matching: find.byType(Opacity))
           .first;
-      expect(tester.widget<Opacity>(captionOpacity).opacity, 1);
+      expect(tester.widget<Opacity>(captionOpacity).opacity, closeTo(1, .01));
       final startClip = find
           .ancestor(of: caption, matching: find.byType(ClipRect))
           .first;
-      final clipper = tester.widget<ClipRect>(startClip).clipper!;
-      expect(clipper.getClip(tester.getSize(startClip)).bottom, viewport.bottom);
-      await tester.pump(const Duration(milliseconds: 160));
+      ClipRect currentClip() => tester.widget<ClipRect>(startClip);
+      expect(currentClip().clipBehavior, Clip.hardEdge);
+      expect(
+        currentClip().clipper!.getClip(tester.getSize(startClip)).bottom,
+        viewport.bottom,
+      );
+      await tester.pump(const Duration(milliseconds: 159));
       final moving = find.byType(ComicCoverPreview);
       void checkMidpoint({required bool returning}) {
         final rect = tester.getRect(moving);
@@ -116,6 +122,10 @@ void main() {
         expect(
           tester.widget<Opacity>(captionOpacity).opacity,
           closeTo(1 - progress, .01),
+        );
+        expect(
+          currentClip().clipBehavior,
+          rect.bottom > viewport.bottom ? Clip.hardEdge : Clip.none,
         );
         expect(find.text('书架'), findsOneWidget);
       }
@@ -133,6 +143,9 @@ void main() {
         );
         expect(tester.getRect(moving), before);
       }
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(tester.getRect(moving).top, lessThan(viewport.top));
+      expect(currentClip().clipBehavior, Clip.none);
       await tester.pumpAndSettle();
       expect(moving, findsNothing);
       available = sourceSurvives;
@@ -141,6 +154,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 160));
       if (sourceSurvives) {
         checkMidpoint(returning: true);
+        await tester.pump(const Duration(milliseconds: 140));
+        expect(tester.getRect(moving).bottom, greaterThan(viewport.bottom));
+        expect(currentClip().clipBehavior, Clip.hardEdge);
       } else {
         expect(moving, findsNothing);
       }
