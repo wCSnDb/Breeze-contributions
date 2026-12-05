@@ -439,7 +439,8 @@ class _PendingInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final details = preview?.details.where((line) => line.trim().isNotEmpty);
+    final metrics = context.calmMetrics;
+    final chipHeight = metrics.isMobile ? metrics.chipHeight : 26.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -450,17 +451,19 @@ class _PendingInfo extends StatelessWidget {
               : null,
           largeTitle: largeTitle,
         ),
-        if (details != null && details.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final line in details)
-                _MetaPill(item: ComicInfoActionItem(name: line)),
-            ],
-          ),
-        ],
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final width in const [96.0, 72.0])
+              CalmSkeletonBox(
+                width: width,
+                height: chipHeight,
+                radius: chipHeight / 2,
+              ),
+          ],
+        ),
         if (inlineActions != null) ...[
           const SizedBox(height: 14),
           inlineActions!,

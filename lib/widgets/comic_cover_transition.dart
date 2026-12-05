@@ -10,7 +10,6 @@ import 'package:zephyr/ui/ui.dart';
 class ComicCoverFlight {
   ComicCoverFlight({
     this.title = '',
-    this.details = const [],
     this.image,
     this.pendingImage,
     this.start,
@@ -22,7 +21,6 @@ class ComicCoverFlight {
   });
 
   final String title;
-  final List<String> details;
   final ImageProvider? image;
   final Future<ImageProvider?>? pendingImage;
   final Rect? start;

@@ -43,7 +43,6 @@ class ComicEntryWidget extends StatelessWidget {
             coverFlight: CoverWidget.flightFrom(
               context,
               title: comic.title,
-              details: [comic.primaryText, comic.secondaryText],
             ),
             comicId: comic.id,
             type: type,

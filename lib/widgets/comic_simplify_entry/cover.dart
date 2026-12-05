@@ -44,7 +44,6 @@ class CoverWidget extends StatefulWidget {
   static ComicCoverFlight flightFrom(
     BuildContext card, {
     String title = '',
-    List<String> details = const [],
   }) {
     ComicCoverFlight? result;
     void visit(Element element) {
@@ -61,7 +60,6 @@ class CoverWidget extends StatefulWidget {
         final label = title.isEmpty ? state.widget.title ?? '' : title;
         result = ComicCoverFlight(
           title: label,
-          details: details,
           image: image,
           pendingImage: image == null ? state._awaitThumbnail() : null,
           start: start,
@@ -91,7 +89,7 @@ class CoverWidget extends StatefulWidget {
     }
 
     card.visitChildElements(visit);
-    return result ?? ComicCoverFlight(title: title, details: details);
+    return result ?? ComicCoverFlight(title: title);
   }
 
   @override
