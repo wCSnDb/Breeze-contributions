@@ -802,6 +802,7 @@ class _FollowCard extends StatelessWidget {
   Future<void> _openDetail(BuildContext context) async {
     await context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(context),
         comicId: follow.comicId,
         from: follow.source,
         type: ComicEntryType.normal,

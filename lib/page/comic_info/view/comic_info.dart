@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:zephyr/widgets/comic_cover_transition.dart';
+
 import 'dart:io';
 
 import 'package:auto_route/auto_route.dart';
@@ -36,6 +39,7 @@ enum MenuOption { export, follow, edit }
 
 @RoutePage()
 class ComicInfoPage extends StatelessWidget {
+  final ComicCoverFlight? coverFlight;
   final String comicId;
   final String from;
   final ComicEntryType type;
@@ -45,6 +49,7 @@ class ComicInfoPage extends StatelessWidget {
 
   const ComicInfoPage({
     super.key,
+    this.coverFlight,
     required this.comicId,
     required this.from,
     required this.type,
@@ -72,6 +77,7 @@ class ComicInfoPage extends StatelessWidget {
         ),
       ],
       child: _ComicInfo(
+        coverFlight: coverFlight,
         comicId: comicId,
         type: type,
         from: resolvedFrom,
@@ -84,6 +90,7 @@ class ComicInfoPage extends StatelessWidget {
 }
 
 class _ComicInfo extends StatefulWidget {
+  final ComicCoverFlight? coverFlight;
   final String comicId;
   final ComicEntryType type;
   final String from;
@@ -92,6 +99,7 @@ class _ComicInfo extends StatefulWidget {
   final String? collectionTargetName;
 
   const _ComicInfo({
+    this.coverFlight,
     required this.comicId,
     required this.type,
     required this.from,
@@ -211,7 +219,43 @@ class _ComicInfoState extends State<_ComicInfo>
                     builder: (context, state) {
                       switch (state.status) {
                         case GetComicInfoStatus.initial:
-                          return const Center(child: CalmLoading());
+                          final flight = widget.coverFlight;
+                          if (flight == null)
+                            return const Center(child: CalmLoading());
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final padding = _constrainedHorizontalPadding(
+                                constraints.maxWidth,
+                              );
+                              final width = constraints.maxWidth - 2 * padding;
+                              final wide = _isWideDesktop(constraints.maxWidth);
+                              final height = ComicParticularsWidget.coverHeight(
+                                width,
+                                wideDesktop: wide,
+                              );
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  padding,
+                                  wide ? 14 : 8,
+                                  padding,
+                                  0,
+                                ),
+                                child: Align(
+                                  alignment: width < 520
+                                      ? Alignment.topCenter
+                                      : AlignmentDirectional.topStart,
+                                  child: SizedBox(
+                                    width: height * .75,
+                                    height: height,
+                                    child: flight.destination(
+                                      context,
+                                      flight.preview(),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
                         case GetComicInfoStatus.failure:
                           if (state.result.contains("under review") &&
                               state.result.contains("1014")) {
@@ -583,6 +627,7 @@ class _ComicInfoState extends State<_ComicInfo>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ComicParticularsWidget(
+                          coverFlight: widget.coverFlight,
                           comicInfo: comicInfo,
                           from: widget.from,
                           type: _type,

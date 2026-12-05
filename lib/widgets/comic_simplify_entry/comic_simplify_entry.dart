@@ -58,22 +58,26 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
             return const SizedBox.shrink();
           }
 
-          return Padding(
-            padding: EdgeInsets.only(right: spacing),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _navigateToComicInfo(context, info),
-              child: SizedBox(
-                width: itemWidth,
-                height: itemHeight,
-                child: _buildCoverWithTitle(
-                  context,
-                  info,
-                  itemWidth,
-                  itemHeight,
-                  useRandomImageKey
-                      ? ValueKey('cover-${const Uuid().v4()}')
-                      : ValueKey('cover-${info.from}:${info.id}:${info.path}'),
+          return Builder(
+            builder: (cardContext) => Padding(
+              padding: EdgeInsets.only(right: spacing),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _navigateToComicInfo(cardContext, info),
+                child: SizedBox(
+                  width: itemWidth,
+                  height: itemHeight,
+                  child: _buildCoverWithTitle(
+                    context,
+                    info,
+                    itemWidth,
+                    itemHeight,
+                    useRandomImageKey
+                        ? ValueKey('cover-${const Uuid().v4()}')
+                        : ValueKey(
+                            'cover-${info.from}:${info.id}:${info.path}',
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -170,6 +174,7 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     if (pluginId.isEmpty) return;
     context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(context),
         comicId: info.id,
         type: ComicEntryType.normal,
         from: pluginId,
@@ -405,6 +410,7 @@ class ComicSimplifyEntry extends StatelessWidget {
     if (pluginId.isEmpty) return;
     context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(context),
         comicId: info.id,
         type: type,
         from: pluginId,

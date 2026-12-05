@@ -19,7 +19,11 @@ class PluginFunctionDialog extends StatelessWidget {
   final String from;
   final String functionId;
   final String title;
-  final Future<void> Function(Map<String, dynamic> action) onAction;
+  final Future<void> Function(
+    Map<String, dynamic> action, [
+    BuildContext? coverContext,
+  ])
+  onAction;
   final bool isBottomSheet;
 
   @override
