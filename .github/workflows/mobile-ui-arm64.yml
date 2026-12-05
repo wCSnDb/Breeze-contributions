@@ -184,3 +184,105 @@ jobs:
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
           flutter test test/database/database_sqlite_migration_test.dart test/comic_info/get_comic_info_download_reload_test.dart test/comic_info/comic_info_episode_read_style_test.dart test/comic_read/comic_read_chapter_repository_test.dart test/network/sync/comic_sync_core_test.dart test/widgets/comic_cover_transition_test.dart test/plugin/plugin_store_insets_test.dart test/comic_edit test/widgets/fluent_dropdown_test.dart test/widgets/calm_action_motion_test.dart test/widgets/calm_nav_rail_test.dart test/comic_follow/follow_display_test.dart test/download/download_task_page_test.dart test/search/search_bookmark_filter_test.dart test/bookshelf/bookshelf_search_test.dart test/search/search_query_field_test.dart --reporter expanded
+
+  build-ios:
+    if: contains(github.event.head_commit.message, '[ios]')
+    runs-on: macos-latest
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.cargo
+      RUSTUP_HOME: ${{ github.workspace }}/.rustup
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      # - name: 克隆 rquickjs_playground
+      #   run: git clone https://github.com/deretame/rquickjs_playground.git
+
+      - name: 设置 Dart SDK
+        uses: dart-lang/setup-dart@v1
+
+      - name: 设置 Flutter (FVM)
+        run: |
+          dart pub global activate fvm
+          echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          fvm install && fvm use --force
+          echo "$GITHUB_WORKSPACE/.fvm/flutter_sdk/bin" >> $GITHUB_PATH
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: 校验并修复 rustup
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+          export PATH="$CARGO_HOME/bin:$PATH"
+
+          echo "which rustup: $(which rustup || true)"
+          ls -l "$CARGO_HOME/bin"/rustup* || true
+
+          if ! rustup --version || ! rustup toolchain list; then
+            echo "Detected invalid rustup binary, reinstalling..."
+            rm -f "$CARGO_HOME/bin/rustup" "$CARGO_HOME/bin/rustup-init"
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --no-modify-path
+            export PATH="$CARGO_HOME/bin:$PATH"
+            rustup --version
+            rustup toolchain list
+          fi
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+
+      - name: 编译 iOS (无签)
+        run: |
+          export PATH="$CARGO_HOME/bin:$PATH"
+          export SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$(xcrun --sdk iphoneos --find clang)"
+          export IPHONEOS_DEPLOYMENT_TARGET="15.0"
+          export CFLAGS_aarch64_apple_ios="-miphoneos-version-min=$IPHONEOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
+          export CXXFLAGS_aarch64_apple_ios="$CFLAGS_aarch64_apple_ios"
+          export CARGO_TARGET_AARCH64_APPLE_IOS_RUSTFLAGS="-C link-arg=-miphoneos-version-min=$IPHONEOS_DEPLOYMENT_TARGET"
+          export RUSTFLAGS="$CARGO_TARGET_AARCH64_APPLE_IOS_RUSTFLAGS"
+          rm -f rust/.cargo/config.toml
+          echo "--- CARGO_TARGET_AARCH64_APPLE_IOS_LINKER ---"
+          printf '%s\n' "$CARGO_TARGET_AARCH64_APPLE_IOS_LINKER"
+          echo "--- SDKROOT ---"
+          printf '%s\n' "$SDKROOT"
+          echo "--- IPHONEOS_DEPLOYMENT_TARGET ---"
+          printf '%s\n' "${IPHONEOS_DEPLOYMENT_TARGET:-<unset>}"
+          echo "--- RUSTFLAGS ---"
+          printf '%s\n' "${RUSTFLAGS:-<unset>}"
+          echo "--- CFLAGS_aarch64_apple_ios ---"
+          printf '%s\n' "${CFLAGS_aarch64_apple_ios:-<unset>}"
+          rustup toolchain list
+          fvm flutter precache --ios
+          fvm flutter pub get
+          # 动态修改 pbxcproj，关闭整个项目的强签名要求：
+          sed -i '' 's/CODE_SIGNING_REQUIRED = YES;/CODE_SIGNING_REQUIRED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/CODE_SIGNING_ALLOWED = YES;/CODE_SIGNING_ALLOWED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
+          fvm flutter build ios --release --no-codesign --split-debug-info=build/symbols
+
+      - name: 封装 IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r "Breeze-iOS.ipa" Payload
+
+      - name: 上传 iOS IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-ipa
+          path: Breeze-iOS.ipa
