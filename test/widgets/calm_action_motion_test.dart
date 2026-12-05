@@ -75,6 +75,7 @@ void main() {
       expect(turns(), midway);
       await tester.pump(const Duration(milliseconds: 220));
       expect(turns(), 1);
+      await tester.pumpAndSettle();
       await tester.tap(button);
       expect(turns(), 0);
       await tester.pumpAndSettle();
