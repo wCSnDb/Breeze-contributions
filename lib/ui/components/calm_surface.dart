@@ -59,12 +59,16 @@ class CalmSectionHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 4,
-          height: m.isPhone ? 17 : 15,
-          decoration: BoxDecoration(
-            color: accentColor ?? c.accent,
-            borderRadius: BorderRadius.circular(999),
+        Transform.translate(
+          // 中文字面略低于行框中心，微调装饰条以对齐标题，同时保留计数的基线。
+          offset: const Offset(0, 1.5),
+          child: Container(
+            width: 4,
+            height: m.isPhone ? 17 : 15,
+            decoration: BoxDecoration(
+              color: accentColor ?? c.accent,
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
         ),
         const SizedBox(width: 8),
