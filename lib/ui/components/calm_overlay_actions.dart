@@ -921,6 +921,7 @@ class _CalmSpeedDialState extends State<CalmSpeedDial>
               ),
               CalmButton(
                 label: _open ? '收起' : widget.label,
+                pressedScale: CalmPressFeedback.standardScale,
                 icon: _open ? Icons.close_rounded : Icons.add_rounded,
                 variant: CalmButtonVariant.primary,
                 size: CalmButtonSize.md,

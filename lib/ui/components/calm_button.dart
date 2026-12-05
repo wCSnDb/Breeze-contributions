@@ -13,11 +13,14 @@ class CalmPressFeedback extends StatefulWidget {
     super.key,
     required this.child,
     this.enabled = true,
-    this.pressedScale = 0.90,
+    this.pressedScale = standardScale,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
   final Widget child;
   final bool enabled;
   final double pressedScale;
+
+  static const double standardScale = 0.90;
+  static const double subtleScale = 0.97;
 
   @override
   State<CalmPressFeedback> createState() => _CalmPressFeedbackState();
@@ -102,6 +105,7 @@ class CalmButton extends StatefulWidget {
     this.loading = false,
     this.loadingTransition,
     this.expand = false,
+    this.pressedScale = CalmPressFeedback.subtleScale,
   });
 
   final String label;
@@ -115,6 +119,7 @@ class CalmButton extends StatefulWidget {
   /// 原位过渡加载时的中性底色和图标。
   final Animation<double>? loadingTransition;
   final bool expand;
+  final double pressedScale;
 
   @override
   State<CalmButton> createState() => _CalmButtonState();
@@ -209,6 +214,7 @@ class _CalmButtonState extends State<CalmButton> {
         ? null
         : Icon(widget.icon, size: iconSize, color: foreground);
     final child = CalmPressFeedback(
+      pressedScale: widget.pressedScale,
       enabled: enabled,
       child: AnimatedOpacity(
         opacity: enabled || progress != null ? 1.0 : 0.42,
