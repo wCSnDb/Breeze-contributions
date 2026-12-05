@@ -274,16 +274,17 @@ void main() {
     expect(records!.single.title, 'Original');
   });
 
-  testWidgets('只切换标签或已经保存时可直接退出', (tester) async {
+  testWidgets('只切换标签时可直接退出', (tester) async {
     await openEditor(tester);
     await tester.tap(find.text('图片'));
     await settleImages(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('书架'), findsOneWidget);
+  });
 
-    Navigator.of(tester.element(find.text('书架'))).pushNamed('/edit');
-    await settleImages(tester);
+  testWidgets('保存后可直接退出', (tester) async {
+    await openEditor(tester);
     await tester.enterText(find.byType(TextField), 'Saved');
     await tester.pump();
     await tester.tap(find.widgetWithText(CalmButton, '保存'));
