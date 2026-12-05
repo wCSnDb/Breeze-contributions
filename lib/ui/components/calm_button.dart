@@ -49,8 +49,9 @@ class _CalmPressFeedbackState extends State<CalmPressFeedback>
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {
-        if (!enabled || _pointer != null || event.buttons != kPrimaryButton)
+        if (!enabled || _pointer != null || event.buttons != kPrimaryButton) {
           return;
+        }
         _pointer = event.pointer;
         _origin = event.position;
         _press.forward();
