@@ -9,16 +9,15 @@ class MarkUnreadIcon extends StatelessWidget {
     final theme = IconTheme.of(context);
     return SizedBox.square(
       dimension: theme.size ?? 24,
-      child: CustomPaint(painter: _BookPainter(theme.color ?? context.calm.text2, context.calm.accent)),
+      child: CustomPaint(painter: _BookPainter(theme.color ?? context.calm.text2)),
     );
   }
 }
 
 class _BookPainter extends CustomPainter {
-  const _BookPainter(this.stroke, this.dot);
+  const _BookPainter(this.color);
 
-  final Color stroke;
-  final Color dot;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -37,15 +36,15 @@ class _BookPainter extends CustomPainter {
       ..moveTo(18, 16.5)
       ..lineTo(18, 21);
     canvas.drawPath(book, Paint()
-      ..color = stroke
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round);
-    canvas.drawCircle(const Offset(19, 3.5), 2.55, Paint()..color = dot);
+    canvas.drawCircle(const Offset(19, 3.5), 2.55, Paint()..color = color);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BookPainter old) => old.stroke != stroke || old.dot != dot;
+  bool shouldRepaint(_BookPainter old) => old.color != color;
 }
