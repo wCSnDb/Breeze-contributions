@@ -24,7 +24,14 @@ class DownloadTaskPage extends StatelessWidget {
   }
 }
 
-enum _TaskSort { oldest, newest, title }
+enum _TaskSort {
+  oldest(Icons.arrow_upward_rounded),
+  newest(Icons.arrow_downward_rounded),
+  title(Icons.sort_by_alpha_rounded);
+
+  const _TaskSort(this.icon);
+  final IconData icon;
+}
 
 class _DownloadTaskView extends StatefulWidget {
   const _DownloadTaskView();
@@ -84,6 +91,7 @@ class _DownloadTaskViewState extends State<_DownloadTaskView> {
                           CalmPopupMenuEntry.item(
                             value: sort,
                             label: labels[sort]!,
+                            icon: sort.icon,
                           ),
                       ],
                       onSelected: (sort) => setState(() {

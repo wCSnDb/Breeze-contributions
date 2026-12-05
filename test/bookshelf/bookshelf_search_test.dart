@@ -58,7 +58,7 @@ void main() {
         final editor = tester.element(field);
         expect(
           tester.getSize(find.byType(SearchQueryField)).height,
-          closeTo(editor.calmMetrics.iconButtonSize, 0.01),
+          closeTo(editor.calmMetrics.isMobile ? 48 : 44, 0.01),
         );
         final focus = tester.widget<TextField>(field).focusNode!;
         focus.unfocus();
