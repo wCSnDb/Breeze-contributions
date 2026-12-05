@@ -364,7 +364,6 @@ class _NavigationBarState extends State<NavigationBar> {
       CalmNavItem(
         label: t.navigation.bookshelf,
         icon: Icons.menu_book_outlined,
-        activeIcon: Icons.menu_book_rounded,
       ),
       CalmNavItem(
         label: t.navigation.discover,

@@ -185,6 +185,7 @@ class CalmIconButton extends StatefulWidget {
     this.tooltip,
     this.size,
     this.iconSize,
+    this.turns,
   });
 
   final IconData icon;
@@ -195,13 +196,92 @@ class CalmIconButton extends StatefulWidget {
   final double? size;
   final double? iconSize;
 
+  /// Absolute orientation for state-driven icons, measured in turns.
+  final double? turns;
+
   @override
   State<CalmIconButton> createState() => _CalmIconButtonState();
 }
 
-class _CalmIconButtonState extends State<CalmIconButton> {
+class _CalmIconButtonState extends State<CalmIconButton>
+    with SingleTickerProviderStateMixin {
   bool _hovered = false;
-  bool _pressed = false;
+  late final _motion = AnimationController.unbounded(
+    vsync: this,
+    value: widget.turns ?? 0,
+  );
+  late final _scale = _motion.drive(Tween<double>(begin: 1, end: 0.90));
+
+  bool get _spins => widget.icon == Icons.refresh_rounded;
+
+  @override
+  void didUpdateWidget(CalmIconButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turns != widget.turns) {
+      if (oldWidget.turns == null || widget.turns == null) {
+        _motion.value = widget.turns ?? 0;
+      } else if (!_motion.isAnimating) {
+        _rotateToCurrentState();
+      }
+    } else if (widget.turns == null &&
+        (oldWidget.icon == Icons.refresh_rounded) != _spins) {
+      _motion.value = 0;
+    }
+  }
+
+  void _rotateToCurrentState() {
+    final target = widget.turns;
+    if (target == null || target == _motion.value) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = target;
+      return;
+    }
+    _motion
+        .animateTo(
+          target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOutCubic,
+        )
+        .then((_) {
+          if (mounted) _rotateToCurrentState();
+        });
+  }
+
+  void _tap() {
+    if (widget.turns == null && !MediaQuery.disableAnimationsOf(context)) {
+      if (_spins) {
+        if (!_motion.isAnimating) {
+          _motion.value = 0;
+          _motion.animateTo(
+            1,
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeInOutCubic,
+          );
+        }
+      } else {
+        _motion
+            .animateTo(
+              1,
+              duration: const Duration(milliseconds: 75),
+              curve: Curves.easeOut,
+            )
+            .then(
+              (_) => _motion.animateBack(
+                0,
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOutCubic,
+              ),
+            );
+      }
+    }
+    widget.onPressed?.call();
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,36 +300,29 @@ class _CalmIconButtonState extends State<CalmIconButton> {
         ? c.accent
         : (_hovered && enabled ? c.text : (widget.ghost ? c.text3 : c.text2));
 
+    final icon = Icon(widget.icon, size: effectiveIconSize, color: fg);
+    final rotates = widget.turns != null || _spins;
+    final face = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      width: effectiveSize,
+      height: effectiveSize,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(
+          widget.ghost ? 8 : effectiveSize / 2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: rotates ? RotationTransition(turns: _motion, child: icon) : icon,
+    );
     final btn = MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onPressed,
-        child: AnimatedScale(
-          scale: _pressed && enabled ? 0.94 : 1.0,
-          duration: const Duration(milliseconds: 110),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: effectiveSize,
-            height: effectiveSize,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(
-                widget.ghost ? 8 : effectiveSize / 2,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: Icon(widget.icon, size: effectiveIconSize, color: fg),
-          ),
-        ),
+        onTap: enabled ? _tap : null,
+        child: rotates ? face : ScaleTransition(scale: _scale, child: face),
       ),
     );
 
