@@ -13,6 +13,51 @@ Widget _page(Widget child, {bool reduceMotion = false}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('loading action stays in place and enables when ready', (tester) async {
+    var taps = 0;
+    final activation = AnimationController(
+      vsync: tester,
+      duration: const Duration(milliseconds: 120),
+    );
+    addTearDown(activation.dispose);
+    Widget page(bool loading) => _page(CalmButton(
+      label: 'Read',
+      icon: Icons.menu_book_rounded,
+      variant: CalmButtonVariant.primary,
+      loading: loading,
+      loadingTransition: loading ? kAlwaysDismissedAnimation : activation,
+      onPressed: () => taps++,
+    ));
+    await tester.pumpWidget(page(true));
+    final button = find.byType(CalmButton);
+    final rect = tester.getRect(button);
+    final spinner = find.byType(CircularProgressIndicator);
+    final book = find.byIcon(Icons.menu_book_rounded);
+    Color background() {
+      final surface = find.descendant(of: button, matching: find.byType(AnimatedContainer));
+      return (tester.widget<AnimatedContainer>(surface).decoration! as BoxDecoration).color!;
+    }
+    final neutral = background();
+    expect(spinner, findsOneWidget);
+    expect(book, findsNothing);
+    await tester.tap(button);
+    expect(taps, 0);
+    activation.forward();
+    await tester.pumpWidget(page(false));
+    await tester.pump(const Duration(milliseconds: 80));
+    final intermediate = background();
+    expect(intermediate, isNot(neutral));
+    expect(spinner, findsOneWidget);
+    expect(book, findsOneWidget);
+    expect(tester.getRect(button), rect);
+    await tester.pumpAndSettle();
+    expect(background(), isNot(intermediate));
+    expect(spinner, findsNothing);
+    expect(tester.getRect(button), rect);
+    await tester.tap(button);
+    expect(taps, 1);
+  });
+
   for (final iconOnly in [true, false]) {
     testWidgets('press stays down until release (iconOnly=$iconOnly)', (
       tester,

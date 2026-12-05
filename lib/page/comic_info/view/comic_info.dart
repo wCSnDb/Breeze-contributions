@@ -61,7 +61,7 @@ class ComicInfoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedFrom = from.trim();
-    return MultiBlocProvider(
+    final detail = MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => StringSelectCubit()),
         BlocProvider(
@@ -86,6 +86,7 @@ class ComicInfoPage extends StatelessWidget {
         collectionTargetName: collectionTargetName,
       ),
     );
+    return ComicCoverTransition(flight: coverFlight, child: detail);
   }
 }
 
@@ -113,7 +114,7 @@ class _ComicInfo extends StatefulWidget {
 }
 
 class _ComicInfoState extends State<_ComicInfo>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   ComicEntryType get type => widget.type;
 
   @override
@@ -122,7 +123,15 @@ class _ComicInfoState extends State<_ComicInfo>
   dynamic comicInfoDyn;
   late ComicEntryType _type;
   late String _comicId;
-  bool _loadingComplete = false;
+  late final _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+    value: 1,
+  );
+  late final Animation<double> _contentOpacity =
+      _reveal.drive(CurveTween(curve: Curves.easeOut));
+  bool get _instant =>
+      eInkInstantRoutes || MediaQuery.disableAnimationsOf(context);
   bool _isReversed = false;
   String _title = "";
   late final EpisodeDownloadController _dlController =
@@ -195,6 +204,7 @@ class _ComicInfoState extends State<_ComicInfo>
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _reveal.dispose();
     _scrolledPastHero.dispose();
     _dlController.dispose();
     super.dispose();
@@ -215,47 +225,21 @@ class _ComicInfoState extends State<_ComicInfo>
             Expanded(
               child: Stack(
                 children: [
-                  BlocBuilder<GetComicInfoBloc, GetComicInfoState>(
+                  BlocConsumer<GetComicInfoBloc, GetComicInfoState>(
+                    listenWhen: (before, after) =>
+                        before.status != after.status &&
+                        after.status == GetComicInfoStatus.success,
+                    listener: (_, _) {
+                      if (_instant) {
+                        _reveal.value = 1;
+                      } else {
+                        _reveal.forward(from: 0);
+                      }
+                    },
                     builder: (context, state) {
                       switch (state.status) {
                         case GetComicInfoStatus.initial:
-                          final flight = widget.coverFlight;
-                          if (flight == null)
-                            return const Center(child: CalmLoading());
-                          return LayoutBuilder(
-                            builder: (context, constraints) {
-                              final padding = _constrainedHorizontalPadding(
-                                constraints.maxWidth,
-                              );
-                              final width = constraints.maxWidth - 2 * padding;
-                              final wide = _isWideDesktop(constraints.maxWidth);
-                              final height = ComicParticularsWidget.coverHeight(
-                                width,
-                                wideDesktop: wide,
-                              );
-                              return Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  padding,
-                                  wide ? 14 : 8,
-                                  padding,
-                                  0,
-                                ),
-                                child: Align(
-                                  alignment: width < 520
-                                      ? Alignment.topCenter
-                                      : AlignmentDirectional.topStart,
-                                  child: SizedBox(
-                                    width: height * .75,
-                                    height: height,
-                                    child: flight.destination(
-                                      context,
-                                      flight.preview(),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          );
+                          return _loadingDetail(context);
                         case GetComicInfoStatus.failure:
                           if (state.result.contains("under review") &&
                               state.result.contains("1014")) {
@@ -342,7 +326,11 @@ class _ComicInfoState extends State<_ComicInfo>
       floatingActionButton: BlocBuilder<EpisodeSelectionCubit, int>(
         bloc: _dlController.selectionCubit,
         builder: (context, _) {
-          if (_dlController.selectionMode || !_loadingComplete) {
+          final status = context.select<GetComicInfoBloc, GetComicInfoStatus>(
+            (bloc) => bloc.state.status,
+          );
+
+          if (status == GetComicInfoStatus.failure || _dlController.selectionMode) {
             return const SizedBox.shrink();
           }
           final isWideDesktop = _isWideDesktop(
@@ -353,41 +341,47 @@ class _ComicInfoState extends State<_ComicInfo>
               builder: (context, stringSelectDate) {
                 return _ReadActionButton(
                   hasHistory: stringSelectDate.isNotEmpty,
-                  onPressed: () => goToComicRead(
-                    context,
-                    _comicId,
-                    widget.type,
-                    comicInfoDyn,
-                    widget.from,
-                  ),
+                  activation: _contentOpacity,
+                  onPressed: status == GetComicInfoStatus.success
+                      ? () => goToComicRead(
+                          context,
+                          _comicId,
+                          widget.type,
+                          comicInfoDyn,
+                          widget.from,
+                        )
+                      : null,
                 );
               },
             );
           }
 
-          if (!isWideDesktop) {
-            return buildReadFab();
-          }
+          if (!isWideDesktop) return buildReadFab();
           return ValueListenableBuilder<bool>(
             valueListenable: _scrolledPastHero,
             builder: (context, pastHero, _) {
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.92, end: 1.0).animate(anim),
-                    child: child,
+              return IgnorePointer(
+                ignoring: !pastHero,
+                child: AnimatedSwitcher(
+                  duration: _instant
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.92, end: 1.0).animate(anim),
+                      child: child,
+                    ),
                   ),
+                  child: pastHero
+                      ? KeyedSubtree(
+                          key: const ValueKey('read_fab'),
+                          child: buildReadFab(),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('read_fab_empty')),
                 ),
-                child: pastHero
-                    ? KeyedSubtree(
-                        key: const ValueKey('read_fab'),
-                        child: buildReadFab(),
-                      )
-                    : const SizedBox.shrink(key: ValueKey('read_fab_empty')),
               );
             },
           );
@@ -399,7 +393,13 @@ class _ComicInfoState extends State<_ComicInfo>
   /// 轻盈顶栏：返回 / 回首页 / 追更 / 更多菜单，黑边框与阴影全部去掉。
   Widget _buildTopBar() {
     return CalmAppBar(
-      title: _title,
+      title: convertChineseForDisplay(
+        context.select<GetComicInfoBloc, String?>(
+              (bloc) => bloc.state.allInfo?.comicInfo.title,
+            ) ??
+            widget.coverFlight?.title ??
+            '',
+      ),
       onBack: () => context.pop(),
       actions: [
         CalmIconButton(
@@ -473,6 +473,71 @@ class _ComicInfoState extends State<_ComicInfo>
     ];
   }
 
+  Widget _loadingDetail(BuildContext context) {
+    final wide = _isWideDesktop(MediaQuery.sizeOf(context).width);
+    final staticLoading = context.select<GlobalSettingCubit, bool>(
+      (cubit) => cubit.state.eInkSetting.shouldRemoveLoadingSpinner,
+    );
+    final actions = context.watch<GlobalSettingCubit>().state.comicDetailSetting.hasVisibleActions
+        ? ComicOperationWidget.pending(from: widget.from, inline: wide)
+        : null;
+    final details = CalmCard(
+      radius: 16,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CalmSectionHeader(title: t.comicInfo.description),
+          const SizedBox(height: 8),
+          const FractionallySizedBox(
+            widthFactor: .72,
+            child: CalmSkeletonBox(height: 14),
+          ),
+        ],
+      ),
+    );
+    return TickerMode(
+      enabled: !staticLoading && !MediaQuery.disableAnimationsOf(context),
+      child: CustomScrollView(
+        primary: false,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.only(top: wide ? 14 : 8),
+            sliver: _constrainedSliver(
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ComicParticularsWidget(
+                      comicInfo: null,
+                      from: widget.from,
+                      type: _type,
+                      coverFlight: widget.coverFlight,
+                      wideDesktop: wide,
+                      desktopInlineActions: wide ? actions : null,
+                      desktopDetails: wide ? details : null,
+                      desktopPrimaryAction: wide
+                          ? _ReadActionButton(
+                              hasHistory: context.watch<StringSelectCubit>().state.isNotEmpty,
+                              expand: true,
+                            )
+                          : null,
+                    ),
+                    if (!wide) ...[
+                      if (actions != null) ...[_buildDivider(), actions],
+                      _buildDivider(),
+                      details,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _infoView(
     NormalComicAllInfo normalComicAllInfo,
     bool localCollected,
@@ -484,12 +549,6 @@ class _ComicInfoState extends State<_ComicInfo>
     final clickCoverToStartReading = globalSetting.clickCoverToStartReading;
     final showOperationActions =
         globalSetting.comicDetailSetting.hasVisibleActions;
-
-    if (!_loadingComplete) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => setState(() => _loadingComplete = true),
-      );
-    }
 
     // 带缓存：bloc 同实例 + 倒序开关不变时零计算，直接复用上次结果。
     final displayEps = _resolveDisplayEps(normalComicAllInfo.eps);
@@ -594,6 +653,8 @@ class _ComicInfoState extends State<_ComicInfo>
                 inline: isWideDesktop,
               )
             : null;
+        Widget reveal(Widget child) =>
+            FadeTransition(opacity: _contentOpacity, child: child);
         final refreshable = RefreshIndicator(
           onRefresh: () async {
             _type = ComicEntryType.normal;
@@ -611,9 +672,6 @@ class _ComicInfoState extends State<_ComicInfo>
                 extern: widget.extern,
               ),
             );
-            setState(() {
-              _loadingComplete = false;
-            });
           },
           child: CustomScrollView(
             controller: _scrollController,
@@ -629,6 +687,7 @@ class _ComicInfoState extends State<_ComicInfo>
                         ComicParticularsWidget(
                           coverFlight: widget.coverFlight,
                           comicInfo: comicInfo,
+                          reveal: _contentOpacity,
                           from: widget.from,
                           type: _type,
                           onCoverTap: clickCoverToStartReading
@@ -639,28 +698,33 @@ class _ComicInfoState extends State<_ComicInfo>
                           desktopPrimaryAction: isWideDesktop
                               ? _ReadActionButton(
                                   hasHistory: hasHistory,
+                                  activation: _contentOpacity,
                                   expand: true,
                                   onPressed: startRead,
                                 )
                               : null,
-                          desktopLeftExtra: isWideDesktop ? creatorCard : null,
-                          desktopInlineActions: isWideDesktop
-                              ? operationBar
+                          desktopLeftExtra: isWideDesktop && creatorCard != null
+                              ? reveal(creatorCard)
                               : null,
-                          desktopDetails: isWideDesktop ? detailsCard : null,
+                          desktopInlineActions: isWideDesktop && operationBar != null
+                              ? reveal(operationBar)
+                              : null,
+                          desktopDetails: isWideDesktop && detailsCard != null
+                              ? reveal(detailsCard)
+                              : null,
                         ),
                         if (!isWideDesktop) ...[
                           if (operationBar != null) ...[
                             _buildDivider(),
-                            operationBar,
+                            reveal(operationBar),
                           ],
                           if (detailsCard != null) ...[
                             _buildDivider(),
-                            detailsCard,
+                            reveal(detailsCard),
                           ],
                           if (creatorCard != null) ...[
                             _buildDivider(),
-                            creatorCard,
+                            reveal(creatorCard),
                           ],
                         ],
                       ],
@@ -668,52 +732,56 @@ class _ComicInfoState extends State<_ComicInfo>
                   ),
                 ),
               ),
-              // 章节头：标题 + 计数/倒序 badge（虚拟化列表的 header sliver）。
-              _constrainedSliver(
-                SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      _buildDivider(),
-                      _EpisodeHeader(
-                        title: t.comicInfo.chapterList,
-                        countText: _chapterCountLabel(displayEps),
-                        reversed: _isReversed,
-                        onToggleOrder: _toggleOrder,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // 章节列表：单组走扁平 Sliver，多组直接展开为多个顶层 sliver
-              // （组头 pinned + 组内容），后组吸顶时自然顶掉前组。
-              ..._buildEpisodeSlivers(
-                context: context,
-                displayEps: displayEps,
-                showDownloadUi: showDownloadUi,
-                allInfo: comicInfoDyn,
-                epsLength: normalComicAllInfo.eps.length,
-                downloadDisabledReason: normalComicAllInfo.allowDownloadReason,
-                readChapterIds: readChapterIds,
-              ),
-              if (recommendItems.isNotEmpty)
+              ...<Widget>[
+                // 章节头：标题 + 计数/倒序 badge（虚拟化列表的 header sliver）。
                 _constrainedSliver(
                   SliverToBoxAdapter(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildDivider(),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10, bottom: 10),
-                          child: CalmSectionHeader(title: t.comicInfo.related),
+                        _EpisodeHeader(
+                          title: t.comicInfo.chapterList,
+                          countText: _chapterCountLabel(displayEps),
+                          reversed: _isReversed,
+                          onToggleOrder: _toggleOrder,
                         ),
-                        RecommendWidget(comicList: recommendItems),
                       ],
                     ),
                   ),
                 ),
-              if (showPreview) ...[
-                _constrainedSliver(const ComicPreviewSliver()),
-              ],
+                // 章节列表：单组走扁平 Sliver，多组直接展开为多个顶层 sliver
+                // （组头 pinned + 组内容），后组吸顶时自然顶掉前组。
+                ..._buildEpisodeSlivers(
+                  context: context,
+                  displayEps: displayEps,
+                  showDownloadUi: showDownloadUi,
+                  allInfo: comicInfoDyn,
+                  epsLength: normalComicAllInfo.eps.length,
+                  downloadDisabledReason: normalComicAllInfo.allowDownloadReason,
+                  readChapterIds: readChapterIds,
+                ),
+                if (recommendItems.isNotEmpty)
+                  _constrainedSliver(
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildDivider(),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10, bottom: 10),
+                            child: CalmSectionHeader(title: t.comicInfo.related),
+                          ),
+                          RecommendWidget(comicList: recommendItems),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (showPreview) ...[
+                  _constrainedSliver(const ComicPreviewSliver()),
+                ],
+              ].map(
+                (sliver) => SliverFadeTransition(opacity: _contentOpacity, sliver: sliver),
+              ),
               const SliverPadding(
                 padding: EdgeInsets.only(bottom: 180),
                 sliver: SliverToBoxAdapter(child: SizedBox.shrink()),
@@ -1153,13 +1221,7 @@ class _ComicInfoState extends State<_ComicInfo>
       downloadDisabledReason: downloadDisabledReason,
       onAction: () => _onChapterAction(context, chapter, downloadAllowed),
       onToggleSelect: () => _dlController.toggleSelect(chapter.id),
-      onEnterSelect: () {
-        if (!downloadAllowed) {
-          _showDownloadDisabledToast(downloadDisabledReason);
-          return;
-        }
-        _dlController.enterSelection(chapter.id);
-      },
+      onEnterSelect: () => _dlController.enterSelection(chapter.id),
     );
   }
 
@@ -1712,6 +1774,7 @@ class _SelectionActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = context.calmMetrics;
     final chapters = controller.lastChapters;
     final selected = chapters
         .where((c) => controller.selectedIds.contains(c.id))
@@ -1724,44 +1787,38 @@ class _SelectionActionBar extends StatelessWidget {
     final inSelection = controller.selectionMode;
     return CalmBatchActionOverlay(
       visible: inSelection,
-      maxWidth: 560,
-      child: CalmBatchActionBar(
-        selectedCount: controller.selectedIds.length,
-        onClose: controller.exitSelection,
-        actions: [
-          CalmButton(
-            label: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
-            icon: allSelected
-                ? Icons.deselect_rounded
-                : Icons.select_all_rounded,
-            variant: CalmButtonVariant.ghost,
-            size: CalmButtonSize.xs,
-            onPressed: chapters.isEmpty
-                ? null
-                : () {
-                    if (allSelected) {
-                      controller.clearSelection();
-                    } else {
-                      controller.selectAll(chapters.map((c) => c.id));
-                    }
-                  },
-          ),
-          CalmButton(
-            label: t.comicInfo.download,
+      child: SafeArea(
+        top: false,
+        child: CalmBatchActionBar(
+          selectedCount: controller.selectedIds.length,
+          onClose: controller.exitSelection,
+          selectAllLabel: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
+          onSelectAll: chapters.isEmpty
+              ? null
+              : () {
+                  if (allSelected) {
+                    controller.clearSelection();
+                  } else {
+                    controller.selectAll(chapters.map((c) => c.id));
+                  }
+                },
+          actions: [
+          CalmIconButton(
+            tooltip: t.comicInfo.download,
             icon: Icons.download_outlined,
-            variant: CalmButtonVariant.primary,
-            size: CalmButtonSize.xs,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
             onPressed: downloadable.isEmpty
                 ? null
                 : () async {
                     await controller.downloadChapters(context, selected);
                   },
           ),
-          CalmButton(
-            label: t.common.delete,
+          CalmIconButton(
+            tooltip: t.common.delete,
             icon: Icons.delete_outline_rounded,
-            variant: CalmButtonVariant.danger,
-            size: CalmButtonSize.xs,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
             onPressed: deletable.isEmpty
                 ? null
                 : () async {
@@ -1778,6 +1835,7 @@ class _SelectionActionBar extends StatelessWidget {
                   },
           ),
         ],
+        ),
       ),
     );
   }
@@ -1786,25 +1844,38 @@ class _SelectionActionBar extends StatelessWidget {
 class _ReadActionButton extends StatelessWidget {
   const _ReadActionButton({
     required this.hasHistory,
-    required this.onPressed,
+    this.onPressed,
     this.expand = false,
+    this.activation = kAlwaysCompleteAnimation,
   });
 
   final bool hasHistory;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool expand;
+  final Animation<double> activation;
 
   @override
   Widget build(BuildContext context) {
     // 轻盈浮空胶囊：不用 FloatingActionButton，也就没有 Hero tag 撞车问题
     // （从带 FAB 的页面 push 进来时旧路由共享默认 tag 会抛错）。
-    return CalmButton(
-      label: hasHistory ? t.comicInfo.continueRead : t.comicInfo.startRead,
-      icon: hasHistory ? Icons.history_rounded : Icons.menu_book_rounded,
-      variant: CalmButtonVariant.primary,
-      size: CalmButtonSize.md,
-      expand: expand,
-      onPressed: onPressed,
+    final loading = onPressed == null;
+    final staticLoading = context.select<GlobalSettingCubit, bool>(
+      (cubit) => cubit.state.eInkSetting.shouldRemoveLoadingSpinner,
+    );
+    return TickerMode(
+      enabled: !staticLoading && !MediaQuery.disableAnimationsOf(context),
+      child: CalmButton(
+        label: hasHistory ? t.comicInfo.continueRead : t.comicInfo.startRead,
+        icon: hasHistory ? Icons.history_rounded : Icons.menu_book_rounded,
+        variant: CalmButtonVariant.primary,
+        size: CalmButtonSize.md,
+        expand: expand,
+        loading: loading,
+        loadingTransition: loading
+            ? kAlwaysDismissedAnimation
+            : staticLoading ? kAlwaysCompleteAnimation : activation,
+        onPressed: onPressed,
+      ),
     );
   }
 }

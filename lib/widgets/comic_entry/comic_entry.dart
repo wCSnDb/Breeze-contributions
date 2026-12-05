@@ -40,7 +40,10 @@ class ComicEntryWidget extends StatelessWidget {
       onTap: () {
         context.pushRoute(
           ComicInfoRoute(
-            coverFlight: CoverWidget.flightFrom(context),
+            coverFlight: CoverWidget.flightFrom(
+              context,
+              title: comic.title,
+            ),
             comicId: comic.id,
             type: type,
             from: comic.from,

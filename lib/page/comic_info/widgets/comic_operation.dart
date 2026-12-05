@@ -18,7 +18,7 @@ import 'package:zephyr/page/bookshelf/widgets/folder_target_picker.dart';
 import 'package:zephyr/main.dart';
 
 class ComicOperationWidget extends StatefulWidget {
-  final NormalComicAllInfo normalInfo;
+  final NormalComicAllInfo? normalInfo;
   final String from;
   final String? collectionTargetId;
   final String? collectionTargetName;
@@ -33,7 +33,7 @@ class ComicOperationWidget extends StatefulWidget {
 
   const ComicOperationWidget({
     super.key,
-    required this.normalInfo,
+    required NormalComicAllInfo this.normalInfo,
     required this.from,
     this.collectionTargetId,
     this.collectionTargetName,
@@ -42,13 +42,20 @@ class ComicOperationWidget extends StatefulWidget {
     this.inline = false,
   });
 
+  const ComicOperationWidget.pending({super.key, required this.from, this.inline = false})
+      : normalInfo = null,
+        comicInfo = null,
+        initialCollected = false,
+        collectionTargetId = null,
+        collectionTargetName = null;
+
   @override
   State<ComicOperationWidget> createState() => _ComicOperationWidgetState();
 }
 
 class _ComicOperationWidgetState extends State<ComicOperationWidget> {
   dynamic get comicInfo => widget.comicInfo;
-  NormalComicAllInfo get normalInfo => widget.normalInfo;
+  NormalComicAllInfo get normalInfo => widget.normalInfo!;
   ComicInfo get comicInfoView => normalInfo.comicInfo;
   late bool isCollected = widget.initialCollected;
   bool isLiked = false;
@@ -57,14 +64,18 @@ class _ComicOperationWidgetState extends State<ComicOperationWidget> {
   @override
   void initState() {
     super.initState();
-    isLiked = normalInfo.isLiked;
-    isCloudCollected = normalInfo.isFavourite;
+    isLiked = widget.normalInfo?.isLiked ?? false;
+    isCloudCollected = widget.normalInfo?.isFavourite ?? false;
   }
 
   @override
   void didUpdateWidget(ComicOperationWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 刷新/重进后 bloc 会给出新的收藏快照；本组件未销毁时需要跟上。
+    if (oldWidget.normalInfo == null && widget.normalInfo != null) {
+      isLiked = normalInfo.isLiked;
+      isCloudCollected = normalInfo.isFavourite;
+    }
     if (oldWidget.initialCollected != widget.initialCollected) {
       isCollected = widget.initialCollected;
     }
@@ -142,22 +153,24 @@ class _ComicOperationWidgetState extends State<ComicOperationWidget> {
         .watch<GlobalSettingCubit>()
         .state
         .comicDetailSetting;
+    final info = widget.normalInfo;
+    final ready = info != null;
     final localCollectItem = _OperationItemData(
       icon: isCollected ? Icons.star_rounded : Icons.star_border_rounded,
       text: t.comicInfo.collect,
       highlighted: isCollected,
       accentColor: c.warning,
-      enabled: true,
-      onTap: _toggleLocalFavorite,
-      onLongPress: _chooseLocalFavoriteFolders,
+      enabled: ready,
+      onTap: ready ? _toggleLocalFavorite : null,
+      onLongPress: ready ? _chooseLocalFavoriteFolders : null,
     );
     final cloudCollectItem = _OperationItemData(
       icon: isCloudCollected ? Icons.cloud_done_outlined : Icons.cloud_outlined,
       text: t.comicInfo.cloudCollect,
       highlighted: isCloudCollected,
       accentColor: c.accent,
-      enabled: true,
-      onTap: _toggleCloudFavorite,
+      enabled: ready,
+      onTap: ready ? _toggleCloudFavorite : null,
     );
     final actions = <_OperationItemData>[
       if (detailSetting.showLikeAction)
@@ -165,18 +178,18 @@ class _ComicOperationWidgetState extends State<ComicOperationWidget> {
           icon: isLiked
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          text: t.comicInfo.likes(count: normalInfo.totalLikes),
+          text: t.comicInfo.likes(count: info?.totalLikes ?? '…'),
           highlighted: isLiked,
           accentColor: c.danger,
-          enabled: normalInfo.allowLike,
-          onTap: _toggleCloudLike,
+          enabled: info?.allowLike ?? false,
+          onTap: ready ? _toggleCloudLike : null,
         ),
       if (detailSetting.showCommentAction)
         _OperationItemData(
           icon: Icons.mode_comment_outlined,
-          text: t.comicInfo.comments(count: normalInfo.totalComments),
-          enabled: normalInfo.allowComments,
-          onTap: _openComments,
+          text: t.comicInfo.comments(count: info?.totalComments ?? '…'),
+          enabled: info?.allowComments ?? false,
+          onTap: ready ? _openComments : null,
         ),
       if (detailSetting.showLocalCollectAction) localCollectItem,
       if (detailSetting.showCloudCollectAction) cloudCollectItem,

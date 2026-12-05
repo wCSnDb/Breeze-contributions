@@ -587,6 +587,8 @@
     "noChapters": "No chapter information",
     "chapterList": "Chapters",
     "preview": "Preview",
+    "markUnread": "Mark as unread",
+    "readPercent": "$percent% read",
     "episodeCount": "$count Episodes",
     "episodeFallback": "$index",
     "episodeLabel": "$index",

@@ -12,7 +12,7 @@ import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
 
 class Cover extends StatefulWidget {
   final PictureInfo pictureInfo;
-  final ImageProvider? preview;
+  final Widget? preview;
   final double height;
   final double borderRadius;
   final VoidCallback? onTap;
@@ -90,10 +90,10 @@ class _CoverState extends State<Cover> {
           builder: (context, state) {
             switch (state.status) {
               case PictureLoadStatus.initial:
-                if (widget.preview case final image?) {
+                if (widget.preview case final preview?) {
                   return ClipRRect(
                     borderRadius: radius,
-                    child: Image(image: image, fit: BoxFit.cover),
+                    child: preview,
                   );
                 }
                 return staticPlaceholder
@@ -134,10 +134,7 @@ class _CoverState extends State<Cover> {
                             : (_, child, frame, synchronous) =>
                                   synchronous || frame != null
                                   ? child
-                                  : Image(
-                                      image: widget.preview!,
-                                      fit: BoxFit.cover,
-                                    ),
+                                  : widget.preview!,
                         fit: BoxFit.cover,
                         width: width,
                         height: widget.height,
