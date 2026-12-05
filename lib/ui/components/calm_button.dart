@@ -13,9 +13,11 @@ class CalmPressFeedback extends StatefulWidget {
     super.key,
     required this.child,
     this.enabled = true,
-  });
+    this.pressedScale = 0.90,
+  }) : assert(pressedScale > 0 && pressedScale <= 1);
   final Widget child;
   final bool enabled;
+  final double pressedScale;
 
   @override
   State<CalmPressFeedback> createState() => _CalmPressFeedbackState();
@@ -28,9 +30,7 @@ class _CalmPressFeedbackState extends State<CalmPressFeedback>
     duration: const Duration(milliseconds: 75),
     reverseDuration: const Duration(milliseconds: 140),
   );
-  late final _scale = _press.drive(
-    Tween<double>(begin: 1, end: 0.90).chain(CurveTween(curve: Curves.easeOut)),
-  );
+  late final _easedPress = _press.drive(CurveTween(curve: Curves.easeOut));
   int? _pointer;
   Offset _origin = Offset.zero;
 
@@ -75,7 +75,10 @@ class _CalmPressFeedbackState extends State<CalmPressFeedback>
           if (mounted && _pointer == null) _press.reverse();
         });
       },
-      child: ScaleTransition(scale: _scale, child: widget.child),
+      child: ScaleTransition(
+        scale: _easedPress.drive(Tween<double>(begin: 1, end: widget.pressedScale)),
+        child: widget.child,
+      ),
     );
   }
 

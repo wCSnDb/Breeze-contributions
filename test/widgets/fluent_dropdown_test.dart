@@ -37,6 +37,17 @@ void main() {
       expect(arrow.left - label.right, closeTo(8, 0.01));
       expect(label.top, greaterThan(button.top));
       expect(label.bottom, lessThan(button.bottom));
+
+      final press = await tester.startGesture(button.center);
+      await tester.pumpAndSettle();
+      final transition = find.descendant(
+        of: find.byType(FluentDropdown<String>),
+        matching: find.byType(ScaleTransition),
+      );
+      expect(tester.widget<ScaleTransition>(transition).scale.value, closeTo(0.97, 0.001));
+      await press.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byIcon(Icons.keyboard_arrow_down_rounded)), arrow);
     }
   });
 
