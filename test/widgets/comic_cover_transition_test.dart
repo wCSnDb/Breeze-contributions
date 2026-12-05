@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/cubit/plugin_registry_cubit.dart';
@@ -34,15 +36,21 @@ void main() {
     expect(preview.canFly, isFalse);
   });
 
-  for (final sourceSurvives in [true, false]) {
-    testWidgets('封面直线移动并遮住底栏，返回时来源仍在=$sourceSurvives', (tester) async {
+  for (final (sourceSurvives, imageReady) in [
+    (true, true),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets('封面直线移动，图片已加载=$imageReady，返回来源仍在=$sourceSurvives', (tester) async {
       var available = true;
       final navigator = GlobalKey<NavigatorState>();
       const image = AssetImage('asset/image/assets/default_cover.png');
       const start = Rect.fromLTWH(12, 362, 90, 120);
       const end = Rect.fromLTWH(160, 68, 165, 220);
+      final pending = Completer<ImageProvider?>();
       final flight = ComicCoverFlight(
-        image: image,
+        image: imageReady ? image : null,
+        pendingImage: imageReady ? null : pending.future,
         start: start,
         sourceBounds: () => available ? start : null,
         radius: 10,
@@ -86,17 +94,12 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 160));
-      final moving = find.byWidgetPredicate(
-        (widget) => widget is Image && widget.image == image,
-      );
-      void checkMidpoint() {
+      final moving = find.byType(ComicCoverPreview);
+      void checkMidpoint({required bool returning}) {
         final rect = tester.getRect(moving);
-        final expected = Rect.lerp(
-          start,
-          end,
-          Curves.easeInOutSine.transform(.5),
-        )!;
-        expect(rect.left, closeTo(expected.left, 1));
+        final progress = (rect.left - start.left) / (end.left - start.left);
+        expect(progress, inInclusiveRange(returning ? .1 : .55, returning ? .45 : .9));
+        final expected = Rect.lerp(start, end, progress)!;
         expect(rect.top, closeTo(expected.top, 1));
         expect(rect.width, closeTo(expected.width, 1));
         final background = tester.element(moving).calm.bg;
@@ -112,7 +115,19 @@ void main() {
         expect(bounds.contains(start.center), isFalse);
       }
 
-      checkMidpoint();
+      checkMidpoint(returning: false);
+      if (!imageReady) {
+        expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
+        final before = tester.getRect(moving);
+        pending.complete(image);
+        await tester.pump();
+        await tester.pump();
+        expect(
+          find.byWidgetPredicate((w) => w is Image && w.image == image),
+          findsOneWidget,
+        );
+        expect(tester.getRect(moving), before);
+      }
       await tester.pumpAndSettle();
       expect(moving, findsNothing);
       available = sourceSurvives;
@@ -120,7 +135,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 160));
       if (sourceSurvives) {
-        checkMidpoint();
+        checkMidpoint(returning: true);
       } else {
         expect(moving, findsNothing);
       }
