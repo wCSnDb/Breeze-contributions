@@ -15,12 +15,17 @@ Widget _page(Widget child, {bool reduceMotion = false}) => MaterialApp(
 void main() {
   testWidgets('loading action stays in place and enables when ready', (tester) async {
     var taps = 0;
+    final activation = AnimationController(
+      vsync: tester,
+      duration: const Duration(milliseconds: 120),
+    );
+    addTearDown(activation.dispose);
     Widget page(bool loading) => _page(CalmButton(
       label: 'Read',
       icon: Icons.menu_book_rounded,
       variant: CalmButtonVariant.primary,
       loading: loading,
-      animateLoading: true,
+      loadingTransition: loading ? kAlwaysDismissedAnimation : activation,
       onPressed: () => taps++,
     ));
     await tester.pumpWidget(page(true));
@@ -37,6 +42,7 @@ void main() {
     expect(book, findsNothing);
     await tester.tap(button);
     expect(taps, 0);
+    activation.forward();
     await tester.pumpWidget(page(false));
     await tester.pump(const Duration(milliseconds: 80));
     final intermediate = background();
