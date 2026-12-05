@@ -229,12 +229,10 @@ _MenuMetrics _measureMenu<T>(
     MediaQuery.sizeOf(context).width - _kScreenMargin * 2,
   );
   // +2 是文本测量与真实渲染之间的缓冲，避免刚好卡在折行边界。
-  final width = math.min(
-    screenWidth,
-    (maxTextWidth + chrome + 2)
-        .clamp(math.min(minWidth, screenWidth), _kMaxMenuWidth)
-        .toDouble(),
-  );
+  final maxWidth = math.min(screenWidth, _kMaxMenuWidth);
+  final width = (maxTextWidth + chrome + 2)
+      .clamp(math.min(minWidth, maxWidth), maxWidth)
+      .toDouble();
   final textWidth = math.max(1.0, width - chrome);
 
   final needsWrap = maxTextWidth > textWidth + 0.5;
