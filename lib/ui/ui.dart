@@ -6,6 +6,7 @@ export 'package:zephyr/ui/components/calm_feedback.dart';
 export 'package:zephyr/ui/components/calm_layout.dart';
 export 'package:zephyr/ui/components/calm_navigation.dart';
 export 'package:zephyr/ui/components/calm_overlay_actions.dart';
+export 'package:zephyr/ui/components/calm_scroll.dart';
 export 'package:zephyr/ui/components/calm_selection.dart';
 export 'package:zephyr/ui/components/calm_surface.dart';
 export 'package:zephyr/ui/theme/calm_theme.dart';

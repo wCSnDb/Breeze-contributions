@@ -442,7 +442,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
 
   TextStyle _queryStyle(BuildContext context) =>
       Theme.of(context).textTheme.bodyLarge!.copyWith(
-        fontSize: context.calmMetrics.sectionTitle,
+        fontSize: isCalmWindows ? context.calmMetrics.body : context.calmMetrics.sectionTitle,
         height: 1.2,
         leadingDistribution: TextLeadingDistribution.even,
       );
@@ -456,7 +456,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
     final compact = widget.onTap != null && m.isPhone;
     final visualHeight = compact
         ? m.iconButtonSize
-        : (m.isMobile ? 48.0 : 44.0);
+        : (isCalmWindows ? m.inputHeight : (m.isMobile ? 48.0 : 44.0));
     final pill = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       constraints: BoxConstraints(minHeight: visualHeight),
@@ -485,6 +485,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
               isEmpty ? (widget.hintText ?? t.search.searchHint) : widget.query,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textHeightBehavior: calmLabelHeightBehavior,
               strutStyle: calmStrut(m.sectionTitle),
               style: _queryStyle(context)
                   .copyWith(color: isEmpty ? c.text3 : c.text),
@@ -544,7 +545,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
         child: Padding(
           padding: const EdgeInsets.only(left: 14, right: 5),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: m.isMobile ? 48 : 44),
+            constraints: BoxConstraints(minHeight: isCalmWindows ? m.inputHeight : (m.isMobile ? 48 : 44)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -571,7 +572,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
                     keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.search,
                     minLines: 1,
-                    maxLines: 6,
+                    maxLines: isCalmWindows && widget.editInPlace ? 1 : 6,
                     inputFormatters: [
                       FilteringTextInputFormatter.singleLineFormatter,
                     ],

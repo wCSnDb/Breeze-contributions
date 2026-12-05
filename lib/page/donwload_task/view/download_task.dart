@@ -241,7 +241,7 @@ class _TaskList extends StatelessWidget {
           },
         );
       },
-    );
+    ).withWindowsWheel();
   }
 }
 

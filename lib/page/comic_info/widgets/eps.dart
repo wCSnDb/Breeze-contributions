@@ -390,7 +390,7 @@ class _EpisodeCardSurfaceState extends State<_EpisodeCardSurface> {
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: calmHoverDuration(const Duration(milliseconds: 140)),
           curve: Curves.easeOut,
           width: double.infinity,
           constraints: const BoxConstraints(

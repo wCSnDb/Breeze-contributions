@@ -112,7 +112,7 @@ class _BottomNavCell extends StatelessWidget {
                     width: pillWidth,
                     height: pillHeight,
                     decoration: BoxDecoration(
-                      color: active ? c.accentSoft : Colors.transparent,
+                      color: active ? c.accentSoft : c.hoverStart(c.accentSoft),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     alignment: Alignment.center,
@@ -309,7 +309,7 @@ class _CalmSidebarItemState extends State<CalmSidebarItem> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: calmHoverDuration(const Duration(milliseconds: 140)),
           constraints: BoxConstraints(minHeight: m.inputHeight),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
@@ -317,7 +317,7 @@ class _CalmSidebarItemState extends State<CalmSidebarItem> {
                 ? c.accentSoft
                 : _hovered
                 ? c.surface2
-                : Colors.transparent,
+                : c.hoverStart(c.surface2),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Row(
