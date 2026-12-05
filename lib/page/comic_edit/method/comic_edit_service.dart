@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:zephyr/main.dart';
-import 'package:zephyr/model/comic_info_meta.dart';
+import 'package:zephyr/database/database.dart';
+
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/object_box/model_json_codec.dart';
 import 'package:zephyr/page/bookshelf/method/local_comic_import.dart';
@@ -15,13 +16,7 @@ import 'package:zephyr/service/download/download_asset_store.dart';
 import 'package:zephyr/service/download/models/download_task_json.dart';
 import 'package:zephyr/type/enum.dart';
 
-/// 该漫画还有未完成的下载任务，按当前策略禁止编辑。
-class ComicEditLockedException implements Exception {
-  const ComicEditLockedException();
-
-  @override
-  String toString() => 'comic has incomplete download tasks';
-}
+export 'package:zephyr/database/database.dart' show ComicEditLockedException;
 
 /// 已下载漫画的编辑入口。
 ///
@@ -40,105 +35,14 @@ class ComicEditService {
     }
   }
 
-  Future<bool> hasIncompleteDownload(String from, String comicId) async {
-    final normalizedFrom = from.trim();
-    final normalizedComicId = comicId.trim();
-    if (normalizedFrom.isEmpty || normalizedComicId.isEmpty) return false;
-    final tasks = await database.downloadTasks.listByComicId(normalizedComicId);
-    for (final task in tasks) {
-      if (task.isCompleted && !task.isDownloading) continue;
-      final payload = _readPayload(task);
-      if (payload == null || payload.from.trim() == normalizedFrom) return true;
-    }
-    return false;
-  }
+  Future<bool> hasIncompleteDownload(String from, String comicId) =>
+      database.hasIncompleteDownload(from, comicId);
 
   ComicEditDocument loadDocument(UnifiedComicDownload record) {
     return ComicEditDocument.fromJson(
       chaptersJson: record.chapters,
       detailJson: record.detailJson,
     );
-  }
-
-  Future<UnifiedComicDownload> _requireEditable(
-    String from,
-    String comicId,
-  ) async {
-    final record = await findRecord(from, comicId);
-    if (record == null) {
-      throw StateError('download record not found: $from:$comicId');
-    }
-    if (await hasIncompleteDownload(from, comicId)) {
-      throw const ComicEditLockedException();
-    }
-    return record;
-  }
-
-  DownloadTaskJson? _readPayload(DownloadTask task) {
-    try {
-      return task.taskInfo;
-    } catch (error, stackTrace) {
-      logger.e(
-        '读取下载任务 payload 失败: taskId=${task.id}',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return null;
-    }
-  }
-
-  Future<void> _persist(
-    UnifiedComicDownload record,
-    ComicEditDocument doc, {
-    String? titleOverride,
-    ComicImage? coverOverride,
-  }) async {
-    record
-      ..chapters = doc.toChaptersJson()
-      ..detailJson = doc.toDetailJson()
-      ..updatedAt = DateTime.now().toUtc();
-    if (titleOverride != null) {
-      record
-        ..title = doc.title
-        ..titleOverride = titleOverride;
-    }
-    if (coverOverride != null) {
-      record
-        ..cover = comicImageFromField(doc.cover)
-        ..coverOverride = coverOverride;
-    }
-    await database.downloads.put(record);
-    if (titleOverride != null || coverOverride != null) {
-      await _syncLinkedRecords(record, doc);
-    }
-  }
-
-  /// 自定义标题/封面同步到历史与本地收藏，避免书架各页各显示一套。
-  Future<void> _syncLinkedRecords(
-    UnifiedComicDownload record,
-    ComicEditDocument doc,
-  ) async {
-    final now = DateTime.now().toUtc();
-    final title = doc.title;
-    final cover = comicImageFromField(doc.cover);
-
-    final history = await database.histories.getByKey(record.uniqueKey);
-    if (history != null && !history.deleted) {
-      history
-        ..title = title
-        ..cover = cover
-        ..updatedAt = now;
-      await database.histories.put(history);
-    }
-
-    final favorite = await database.favorites.getByKey(record.uniqueKey);
-    if (favorite != null && !favorite.deleted) {
-      favorite
-        ..title = title
-        ..cover = cover
-        ..updatedAt = now;
-      await database.favorites.put(favorite);
-    }
   }
 }
 
@@ -278,8 +182,9 @@ class ComicEditDraft {
     final images = <Map<String, dynamic>>[];
     for (final file in files) {
       final name = p.basename(file.path);
-      if (!LocalComicScanner.isImageFile(name))
+      if (!LocalComicScanner.isImageFile(name)) {
         throw FormatException('Unsupported image: $name');
+      }
       final path = await _availableName(storage, name, used);
       _sources[_page(storage, path)] = await _stage(file);
       images.add({
@@ -392,27 +297,15 @@ class ComicEditDraft {
           finalPath: dest.path,
         );
       }
-      record = await database.transaction((_) async {
-        final latest = await _service._requireEditable(
-          record.source,
-          record.comicId,
-        );
-        if (latest.id != record.id ||
-            latest.deleted ||
-            latest.chapters != record.chapters ||
-            latest.detailJson != record.detailJson) {
-          throw StateError('Comic changed since opening the editor');
-        }
-        await _service._persist(
-          latest,
-          document,
-          titleOverride: titleChanged ? document.title : null,
-          coverOverride: coverChanged
-              ? comicImageFromField(document.cover)
-              : null,
-        );
-        return latest;
-      });
+      record = await database.saveEditedDownload(
+        original: record,
+        chapters: document.toChaptersJson(),
+        detailJson: document.toDetailJson(),
+        titleOverride: titleChanged ? document.title : null,
+        coverOverride: coverChanged
+            ? comicImageFromField(document.cover)
+            : null,
+      );
     } catch (_) {
       for (final file in created) {
         await _remove(file);
