@@ -172,7 +172,7 @@ jobs:
           name: editor-pub-lock
           path: pubspec.lock
       - name: 检查编辑器
-        run: flutter analyze --no-fatal-infos lib/page/comic_edit lib/ui/components/calm_overlay_actions.dart lib/database/database.dart lib/database/sqlite_database.dart lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_info/view/comic_info.dart test/comic_edit
+        run: flutter analyze --no-fatal-infos lib/page/comic_edit lib/ui/components/calm_button.dart lib/page/navigation_bar.dart lib/ui/components/calm_overlay_actions.dart lib/database/database.dart lib/database/sqlite_database.dart lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_info/view/comic_info.dart test/comic_edit test/widgets/calm_action_motion_test.dart
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
@@ -183,4 +183,4 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          flutter test test/comic_edit test/widgets/fluent_dropdown_test.dart --reporter expanded
+          flutter test test/comic_edit test/widgets/fluent_dropdown_test.dart test/widgets/calm_action_motion_test.dart test/widgets/calm_nav_rail_test.dart --reporter expanded
