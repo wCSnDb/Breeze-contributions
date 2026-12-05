@@ -212,16 +212,13 @@ Widget comicCoverPageTransitions(
               }
               final progress = flight._movement!.value;
               final rect = Rect.lerp(start, target ?? start, progress)!;
-              final sourceClip = flight.sourceViewport?.shift(-origin);
-              final clip = sourceClip == null
-                  ? viewport
-                  : Rect.lerp(
-                      sourceClip,
-                      sourceClip.expandToInclude(target ?? start),
-                      progress,
-                    )!;
+              final sourceViewport = flight.sourceViewport?.shift(-origin);
+              final clip = sourceViewport == null
+                  ? null
+                  : _FlightClip.at(sourceViewport, start, rect, viewport);
               return ClipRect(
-                clipper: _FlightClip(clip),
+                clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
+                clipper: clip,
                 child: Stack(
                   children: [
                     Positioned.fromRect(
@@ -264,6 +261,25 @@ class _FlightClip extends CustomClipper<Rect> {
   const _FlightClip(this.bounds);
 
   final Rect bounds;
+
+  /// 只有首帧被挡的那条边参与交接。移出后解除裁切，返回时按相同边界恢复。
+  static _FlightClip? at(Rect view, Rect start, Rect card, Rect overlay) {
+    final bounds = Rect.fromLTRB(
+      start.left < view.left && card.left < view.left
+          ? view.left
+          : overlay.left,
+      start.top < view.top && card.top < view.top
+          ? view.top
+          : overlay.top,
+      start.right > view.right && card.right > view.right
+          ? view.right
+          : overlay.right,
+      start.bottom > view.bottom && card.bottom > view.bottom
+          ? view.bottom
+          : overlay.bottom,
+    );
+    return bounds == overlay ? null : _FlightClip(bounds);
+  }
 
   @override
   Rect getClip(Size size) => bounds;
