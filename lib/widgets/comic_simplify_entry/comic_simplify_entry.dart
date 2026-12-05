@@ -125,7 +125,6 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
         coverFlight: CoverWidget.flightFrom(
           context,
           title: info.title,
-          details: [info.author, ...info.metadata],
         ),
         comicId: info.id,
         type: ComicEntryType.normal,
@@ -321,7 +320,6 @@ class ComicSimplifyEntry extends StatelessWidget {
         coverFlight: CoverWidget.flightFrom(
           context,
           title: info.title,
-          details: [info.author, ...info.metadata],
         ),
         comicId: info.id,
         type: type,

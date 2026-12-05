@@ -329,6 +329,9 @@ class _ComicInfoState extends State<_ComicInfo>
             (bloc) => bloc.state.status == GetComicInfoStatus.success,
           );
 
+          if (!ready || _dlController.selectionMode) {
+            return const SizedBox.shrink();
+          }
           final isWideDesktop = _isWideDesktop(
             MediaQuery.sizeOf(context).width,
           );
@@ -349,14 +352,12 @@ class _ComicInfoState extends State<_ComicInfo>
             );
           }
 
+          if (!isWideDesktop) return buildReadFab();
           return ValueListenableBuilder<bool>(
             valueListenable: _scrolledPastHero,
             builder: (context, pastHero, _) {
-              final visible = ready &&
-                  !_dlController.selectionMode &&
-                  (!isWideDesktop || pastHero);
               return IgnorePointer(
-                ignoring: !visible,
+                ignoring: !pastHero,
                 child: AnimatedSwitcher(
                   duration: _instant
                       ? Duration.zero
@@ -370,7 +371,7 @@ class _ComicInfoState extends State<_ComicInfo>
                       child: child,
                     ),
                   ),
-                  child: visible
+                  child: pastHero
                       ? KeyedSubtree(
                           key: const ValueKey('read_fab'),
                           child: buildReadFab(),
@@ -688,12 +689,10 @@ class _ComicInfoState extends State<_ComicInfo>
                           onContinueRead: hasHistory ? startRead : null,
                           wideDesktop: isWideDesktop,
                           desktopPrimaryAction: isWideDesktop
-                              ? reveal(
-                                  _ReadActionButton(
-                                    hasHistory: hasHistory,
-                                    expand: true,
-                                    onPressed: startRead,
-                                  ),
+                              ? _ReadActionButton(
+                                  hasHistory: hasHistory,
+                                  expand: true,
+                                  onPressed: startRead,
                                 )
                               : null,
                           desktopLeftExtra: isWideDesktop && creatorCard != null

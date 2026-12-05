@@ -11,8 +11,8 @@ import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart';
 
 void main() {
-  testWidgets('慢加载首帧使用卡片标题、来源和已有信息，图片尚未解码也能预填', (tester) async {
-    final preview = ComicCoverFlight(title: '海岸线', details: ['林木', '12 话']);
+  testWidgets('慢加载首帧显示卡片标题和来源，以占位块预留封面和标签', (tester) async {
+    final preview = ComicCoverFlight(title: '海岸线');
     await tester.pumpWidget(
       MaterialApp(
         home: BlocProvider(
@@ -30,10 +30,7 @@ void main() {
     );
     expect(find.text('海岸线'), findsOneWidget);
     expect(find.text('library'), findsOneWidget);
-    expect(find.text('林木'), findsOneWidget);
-    expect(find.text('12 话'), findsOneWidget);
-    // 只为未解码的封面留占位，已有元数据旁不再补空胶囊。
-    expect(find.byType(CalmSkeletonBox), findsOneWidget);
+    expect(find.byType(CalmSkeletonBox), findsNWidgets(3));
     expect(preview.canFly, isFalse);
   });
 
