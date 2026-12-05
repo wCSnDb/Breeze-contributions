@@ -334,6 +334,7 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
     final m = context.calmMetrics;
     final tabs = controller ?? DefaultTabController.of(context);
     final radius = BorderRadius.circular(999);
+    final horizontalPadding = m.isPhone ? 14.0 : 12.0;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: c.surface2, borderRadius: radius),
@@ -342,6 +343,8 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         dividerHeight: 0,
+        // 胶囊填满整格，不需要 TabBar 为底部下划线预留空间。
+        indicatorWeight: 0,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
           color: c.surface,
@@ -360,7 +363,12 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
           fontWeight: FontWeight.w400,
           height: 1.2,
         ),
-        labelPadding: EdgeInsets.symmetric(horizontal: m.isPhone ? 14 : 12),
+        labelPadding: EdgeInsetsDirectional.fromSTEB(
+          horizontalPadding - 0.5,
+          1,
+          horizontalPadding + 0.5,
+          1,
+        ),
         splashBorderRadius: radius,
         onTap: onChanged == null ? null : (i) => onChanged!(options[i].value),
         tabs: [

@@ -46,7 +46,7 @@ class PluginStoreCubit extends Cubit<PluginStoreState> {
 
   Future<void> loadCloudPlugins() async {
     if (isClosed) return;
-    _emit(state.copyWith(cloudLoading: true, cloudError: ''));
+    _emit(state.copyWith(cloudLoading: true));
 
     try {
       final payload = await fetchCloudPluginListWithCdnFallback();
