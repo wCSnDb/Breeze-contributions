@@ -61,7 +61,7 @@ class ComicInfoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedFrom = from.trim();
-    return MultiBlocProvider(
+    final detail = MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => StringSelectCubit()),
         BlocProvider(
@@ -86,6 +86,7 @@ class ComicInfoPage extends StatelessWidget {
         collectionTargetName: collectionTargetName,
       ),
     );
+    return ComicCoverTransition(flight: coverFlight, child: detail);
   }
 }
 
@@ -325,11 +326,11 @@ class _ComicInfoState extends State<_ComicInfo>
       floatingActionButton: BlocBuilder<EpisodeSelectionCubit, int>(
         bloc: _dlController.selectionCubit,
         builder: (context, _) {
-          final ready = context.select<GetComicInfoBloc, bool>(
-            (bloc) => bloc.state.status == GetComicInfoStatus.success,
+          final status = context.select<GetComicInfoBloc, GetComicInfoStatus>(
+            (bloc) => bloc.state.status,
           );
 
-          if (!ready || _dlController.selectionMode) {
+          if (status == GetComicInfoStatus.failure || _dlController.selectionMode) {
             return const SizedBox.shrink();
           }
           final isWideDesktop = _isWideDesktop(
@@ -340,13 +341,15 @@ class _ComicInfoState extends State<_ComicInfo>
               builder: (context, stringSelectDate) {
                 return _ReadActionButton(
                   hasHistory: stringSelectDate.isNotEmpty,
-                  onPressed: () => goToComicRead(
-                    context,
-                    _comicId,
-                    widget.type,
-                    comicInfoDyn,
-                    widget.from,
-                  ),
+                  onPressed: status == GetComicInfoStatus.success
+                      ? () => goToComicRead(
+                          context,
+                          _comicId,
+                          widget.type,
+                          comicInfoDyn,
+                          widget.from,
+                        )
+                      : null,
                 );
               },
             );
@@ -513,7 +516,10 @@ class _ComicInfoState extends State<_ComicInfo>
                       desktopInlineActions: wide ? actions : null,
                       desktopDetails: wide ? details : null,
                       desktopPrimaryAction: wide
-                          ? const CalmSkeletonBox(height: 44, radius: 22)
+                          ? _ReadActionButton(
+                              hasHistory: context.watch<StringSelectCubit>().state.isNotEmpty,
+                              expand: true,
+                            )
                           : null,
                     ),
                     if (!wide) ...[
@@ -1846,25 +1852,34 @@ class _SelectionActionBar extends StatelessWidget {
 class _ReadActionButton extends StatelessWidget {
   const _ReadActionButton({
     required this.hasHistory,
-    required this.onPressed,
+    this.onPressed,
     this.expand = false,
   });
 
   final bool hasHistory;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool expand;
 
   @override
   Widget build(BuildContext context) {
     // 轻盈浮空胶囊：不用 FloatingActionButton，也就没有 Hero tag 撞车问题
     // （从带 FAB 的页面 push 进来时旧路由共享默认 tag 会抛错）。
-    return CalmButton(
-      label: hasHistory ? t.comicInfo.continueRead : t.comicInfo.startRead,
-      icon: hasHistory ? Icons.history_rounded : Icons.menu_book_rounded,
-      variant: CalmButtonVariant.primary,
-      size: CalmButtonSize.md,
-      expand: expand,
-      onPressed: onPressed,
+    final loading = onPressed == null;
+    final staticLoading = context.select<GlobalSettingCubit, bool>(
+      (cubit) => cubit.state.eInkSetting.shouldRemoveLoadingSpinner,
+    );
+    return TickerMode(
+      enabled: !staticLoading && !MediaQuery.disableAnimationsOf(context),
+      child: CalmButton(
+        label: hasHistory ? t.comicInfo.continueRead : t.comicInfo.startRead,
+        icon: hasHistory ? Icons.history_rounded : Icons.menu_book_rounded,
+        variant: CalmButtonVariant.primary,
+        size: CalmButtonSize.md,
+        expand: expand,
+        loading: loading,
+        animateLoading: true,
+        onPressed: onPressed,
+      ),
     );
   }
 }

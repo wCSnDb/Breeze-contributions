@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/cubit/plugin_registry_cubit.dart';
 import 'package:zephyr/page/comic_info/widgets/particulars.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart';
@@ -34,6 +33,33 @@ void main() {
     expect(preview.canFly, isFalse);
   });
 
+  testWidgets('阅读器进出时详情封面留在原位', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final flight = ComicCoverFlight(start: const Rect.fromLTWH(0, 100, 90, 120));
+    await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const Scaffold()));
+    navigator.currentState!.push(MaterialPageRoute<void>(
+      allowSnapshotting: false,
+      builder: (_) => ComicCoverTransition(
+        flight: flight,
+        child: const Scaffold(body: Text('详情')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    navigator.currentState!.push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('阅读器')),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ComicCoverPreview), findsNothing);
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ComicCoverPreview), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('详情'), findsOneWidget);
+  });
+
   for (final detailOutside in [true, false]) {
     testWidgets('离屏封面沿原方向经过边缘，详情端离屏=$detailOutside', (tester) async {
       final navigator = GlobalKey<NavigatorState>();
@@ -45,16 +71,15 @@ void main() {
       final flight = ComicCoverFlight(start: source, sourceBounds: () => currentSource);
       await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const Scaffold()));
       navigator.currentState!.push(PageRouteBuilder<void>(
-        settings: RouteSettings(arguments: ComicInfoRouteArgs(
-          comicId: 'edge', from: 'test', type: ComicEntryType.normal, coverFlight: flight,
-        )),
         reverseTransitionDuration: const Duration(milliseconds: 320),
-        transitionsBuilder: comicCoverPageTransitions,
-        pageBuilder: (context, _, _) => ValueListenableBuilder<Rect>(
-          valueListenable: destination,
-          builder: (_, rect, _) => Stack(children: [
-            Positioned.fromRect(rect: rect, child: flight.destination(context, const SizedBox.expand())),
-          ]),
+        pageBuilder: (context, _, _) => ComicCoverTransition(
+          flight: flight,
+          child: ValueListenableBuilder<Rect>(
+            valueListenable: destination,
+            builder: (_, rect, _) => Stack(children: [
+              Positioned.fromRect(rect: rect, child: flight.destination(context, const SizedBox.expand())),
+            ]),
+          ),
         ),
       ));
       await tester.pumpAndSettle();
@@ -115,27 +140,21 @@ void main() {
       );
       navigator.currentState!.push(
         PageRouteBuilder<void>(
-          settings: RouteSettings(
-            arguments: ComicInfoRouteArgs(
-              comicId: '1',
-              from: 'test',
-              type: ComicEntryType.normal,
-              coverFlight: flight,
-            ),
-          ),
           transitionDuration: const Duration(milliseconds: 320),
           reverseTransitionDuration: const Duration(milliseconds: 320),
-          transitionsBuilder: comicCoverPageTransitions,
-          pageBuilder: (context, _, _) => Stack(
-            children: [
-              Positioned.fromRect(
-                rect: end,
-                child: flight.destination(
-                  context,
-                  const ColoredBox(color: Colors.blue),
+          pageBuilder: (context, _, _) => ComicCoverTransition(
+            flight: flight,
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: end,
+                  child: flight.destination(
+                    context,
+                    const ColoredBox(color: Colors.blue),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
