@@ -73,24 +73,21 @@ class CalmSectionHeader extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          child: Wrap(
+            spacing: 7,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: m.sectionTitle,
-                    fontWeight: FontWeight.w600,
-                    color: c.text,
-                  ),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: m.sectionTitle,
+                  fontWeight: FontWeight.w600,
+                  color: c.text,
                 ),
               ),
-              if (countText != null) ...[
-                const SizedBox(width: 7),
+              if (countText != null)
                 Text(
                   countText!,
                   style: TextStyle(
@@ -99,7 +96,6 @@ class CalmSectionHeader extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-              ],
             ],
           ),
         ),

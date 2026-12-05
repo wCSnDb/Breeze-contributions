@@ -2,7 +2,7 @@ import 'package:zephyr/database/db.dart';
 import 'package:zephyr/database/migration/objectbox_import.dart';
 import 'package:zephyr/database/schema.dart';
 
-const int currentSchemaVersion = 3;
+const int currentSchemaVersion = 4;
 
 class DatabaseIncompatibleException implements Exception {
   const DatabaseIncompatibleException(this.message);
@@ -68,5 +68,18 @@ PRAGMA user_version = 2;
 ${hasCoverColumn ? '' : 'ALTER TABLE "ComicFolder" ADD COLUMN "coverComicUniqueKey" TEXT;'}
 PRAGMA user_version = 3;
 ''');
+  }
+  if (version < 4) {
+    final columns = await db.query('PRAGMA table_info("ComicReadChapter")');
+    final names = columns.map((row) => row['name']).toSet();
+    await db.transaction((tx) async {
+      if (!names.contains('isRead')) {
+        await tx.execute('ALTER TABLE "ComicReadChapter" ADD COLUMN "isRead" INTEGER NOT NULL DEFAULT 1');
+      }
+      if (!names.contains('readPercent')) {
+        await tx.execute('ALTER TABLE "ComicReadChapter" ADD COLUMN "readPercent" INTEGER');
+      }
+      await tx.execute('PRAGMA user_version = 4');
+    });
   }
 }

@@ -915,13 +915,9 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
       child: CalmBatchActionBar(
         selectedCount: state.selectedCount,
         onClose: () => bloc.add(const FolderShelfExitSelectionMode()),
+        selectAllLabel: t.common.selectAll,
+        onSelectAll: () => bloc.add(const FolderShelfSelectAll()),
         actions: [
-          CalmButton(
-            label: t.common.selectAll,
-            variant: CalmButtonVariant.ghost,
-            size: CalmButtonSize.xs,
-            onPressed: () => bloc.add(const FolderShelfSelectAll()),
-          ),
           if (mode != ShelfPageMode.history)
             CalmIconButton(
               icon: Icons.drive_file_move_outline,

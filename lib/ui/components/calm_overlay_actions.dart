@@ -155,6 +155,9 @@ _computeMenuGeometry({
   );
 }
 
+// 每个根 Overlay 同时只保留一个长按 / 右键菜单。
+final _dismissContextMenu = Expando<VoidCallback>();
+
 /// 在任意全局坐标处弹出轻盈右键/上下文菜单（自动避让屏幕边缘，桌面端右键书架/文件夹/章节必备）。
 Future<T?> showCalmContextMenu<T>(
   BuildContext context, {
@@ -191,6 +194,16 @@ Future<T?> showCalmContextMenu<T>(
     }
   }
 
+  var removed = false;
+  void remove() {
+    if (removed) return;
+    removed = true;
+    _dismissContextMenu[overlay] = null;
+    overlayEntry.remove();
+    overlayEntry.dispose();
+    finish();
+  }
+
   overlayEntry = OverlayEntry(
     builder: (_) => _CalmMenuPopupOverlay<T>(
       left: geo.left,
@@ -205,15 +218,12 @@ Future<T?> showCalmContextMenu<T>(
       metrics: m,
       entries: entries,
       onSelected: (value) => finish(value),
-      onDismissed: () {
-        finish();
-        if (overlayEntry.mounted) {
-          overlayEntry.remove();
-        }
-      },
+      onDismissed: remove,
     ),
   );
 
+  _dismissContextMenu[overlay]?.call();
+  _dismissContextMenu[overlay] = remove;
   overlay.insert(overlayEntry);
   return completer.future;
 }
@@ -715,11 +725,15 @@ class CalmBatchActionBar extends StatelessWidget {
     this.onClose,
     this.selectedLabel,
     this.closeTooltip,
+    this.selectAllLabel,
+    this.onSelectAll,
   });
 
   final int selectedCount;
   final String? selectedLabel;
   final String? closeTooltip;
+  final String? selectAllLabel;
+  final VoidCallback? onSelectAll;
   final List<Widget> actions;
   final VoidCallback? onClose;
 
@@ -741,7 +755,7 @@ class CalmBatchActionBar extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(4, 1, 4, 0),
             child: Text(
               selectedLabel ?? '已选 $selectedCount 项',
               textHeightBehavior: kCalmTextHeightBehavior,
@@ -757,6 +771,16 @@ class CalmBatchActionBar extends StatelessWidget {
             ),
           ),
           Container(width: 1, height: 16, color: c.borderStrong),
+          if (selectAllLabel != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: CalmButton(
+                label: selectAllLabel!,
+                variant: CalmButtonVariant.ghost,
+                size: CalmButtonSize.xs,
+                onPressed: onSelectAll,
+              ),
+            ),
           ...actions,
           if (onClose != null)
             CalmIconButton(
