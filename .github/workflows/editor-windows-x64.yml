@@ -14,7 +14,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
         with:
-          ref: 8d1867f16923004da4897131293ec53c9d53ad32
+          ref: fc55b16c8eade4ac1b7d7a729bb8e578829bee55
           fetch-depth: 0
 
       # - name: 克隆 rquickjs_playground
