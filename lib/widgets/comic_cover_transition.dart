@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
-import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/ui/ui.dart';
 
 /// 转场绑定点中的卡片。即使多处展示同一本漫画，返回也有独立的目标位置。
@@ -204,34 +203,33 @@ class ComicCoverPreview extends StatelessWidget {
   }
 }
 
-/// 页面和导航栏随平台路由过渡，封面单独移动。
-Widget comicCoverPageTransitions(
-  BuildContext context,
-  Animation<double> animation,
-  Animation<double> secondaryAnimation,
-  Widget child,
-) {
-  final route = ModalRoute.of(context)! as PageRoute<dynamic>;
-  if (eInkInstantRoutes || MediaQuery.disableAnimationsOf(context)) {
-    return child;
-  }
-  final args = route.settings.arguments;
-  final preview = args is ComicInfoRouteArgs ? args.coverFlight : null;
-  final flight = preview != null && preview.canFly ? preview : null;
-  final native = Theme.of(context).pageTransitionsTheme.buildTransitions(
-    route,
-    context,
-    animation,
-    secondaryAnimation,
-    flight == null ? child : KeyedSubtree(key: flight._pageKey, child: child),
-  );
-  if (flight == null) return native;
-  flight._attach(route, animation);
-  return Stack(
-    fit: StackFit.expand,
-    children: [
-      native,
-      IgnorePointer(
+/// 仅在详情路由自身进出时绘制封面，阅读器等后续页面仍走平台转场。
+class ComicCoverTransition extends StatefulWidget {
+  const ComicCoverTransition({super.key, required this.flight, required this.child});
+
+  final ComicCoverFlight? flight;
+  final Widget child;
+
+  @override
+  State<ComicCoverTransition> createState() => _ComicCoverTransitionState();
+}
+
+class _ComicCoverTransitionState extends State<ComicCoverTransition> {
+  final _overlay = OverlayPortalController()..show();
+
+  @override
+  Widget build(BuildContext context) {
+    final flight = widget.flight;
+    final route = ModalRoute.of(context);
+    if (flight == null || !flight.canFly || route is! PageRoute ||
+        eInkInstantRoutes || MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    final animation = route.animation!;
+    flight._attach(route, animation);
+    return OverlayPortal(
+      controller: _overlay,
+      overlayChildBuilder: (context) => IgnorePointer(
         child: ExcludeSemantics(
           child: AnimatedBuilder(
             animation: animation,
@@ -310,8 +308,9 @@ Widget comicCoverPageTransitions(
           ),
         ),
       ),
-    ],
-  );
+      child: KeyedSubtree(key: flight._pageKey, child: widget.child),
+    );
+  }
 }
 
 // 截去路径完全不可见的部分。从矩形边缘首次接触视口处起算，

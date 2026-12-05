@@ -97,6 +97,7 @@ class CalmButton extends StatefulWidget {
     this.variant = CalmButtonVariant.secondary,
     this.size = CalmButtonSize.sm,
     this.loading = false,
+    this.animateLoading = false,
     this.expand = false,
   });
 
@@ -107,6 +108,9 @@ class CalmButton extends StatefulWidget {
   final CalmButtonVariant variant;
   final CalmButtonSize size;
   final bool loading;
+
+  /// 原位过渡加载时的中性底色和图标。
+  final bool animateLoading;
   final bool expand;
 
   @override
@@ -118,6 +122,18 @@ class _CalmButtonState extends State<CalmButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.animateLoading) return _buildButton(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: widget.loading ? 0 : 1),
+      duration: MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, _) => _buildButton(context, progress),
+    );
+  }
+
+  Widget _buildButton(BuildContext context, [double? progress]) {
     final c = context.calm;
     final m = context.calmMetrics;
     final enabled = widget.onPressed != null && !widget.loading;
@@ -181,34 +197,52 @@ class _CalmButtonState extends State<CalmButton> {
       ),
     };
 
+    final foreground = progress == null ? fg : Color.lerp(c.text2, fg, progress)!;
+    final background = progress == null
+        ? bg
+        : Color.lerp(Color.alphaBlend(c.text.withValues(alpha: .12), c.surface), bg, progress)!;
+    Widget spinner() => SizedBox.square(
+      dimension: iconSize,
+      child: CircularProgressIndicator(strokeWidth: 1.8, color: foreground),
+    );
+    final icon = widget.icon == null
+        ? null
+        : Icon(widget.icon, size: iconSize, color: foreground);
     final child = CalmPressFeedback(
       enabled: enabled,
       child: AnimatedOpacity(
-        opacity: enabled ? 1.0 : 0.42,
+        opacity: enabled || progress != null ? 1.0 : 0.42,
         duration: const Duration(milliseconds: 140),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: progress == null ? const Duration(milliseconds: 140) : Duration.zero,
           constraints: BoxConstraints(minHeight: height),
           padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 4),
           decoration: BoxDecoration(
-            color: bg,
+            color: background,
             borderRadius: BorderRadius.circular(999),
-            boxShadow: enabled ? shadow : const [],
+            boxShadow: progress == null
+                ? (enabled ? shadow : const [])
+                : BoxShadow.lerpList(null, shadow, progress),
           ),
           child: Row(
             mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (widget.loading) ...[
-                SizedBox(
-                  width: iconSize,
-                  height: iconSize,
-                  child: CircularProgressIndicator(strokeWidth: 1.8, color: fg),
+              if (progress != null && icon != null) ...[
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (progress < 1) Opacity(opacity: 1 - progress, child: spinner()),
+                    if (progress > 0) Opacity(opacity: progress, child: icon),
+                  ],
                 ),
+                const SizedBox(width: 5),
+              ] else if (widget.loading) ...[
+                spinner(),
                 const SizedBox(width: 6),
-              ] else if (widget.icon != null) ...[
-                Icon(widget.icon, size: iconSize, color: fg),
+              ] else if (icon != null) ...[
+                icon,
                 const SizedBox(width: 5),
               ],
               Text(
@@ -218,7 +252,7 @@ class _CalmButtonState extends State<CalmButton> {
                 style: TextStyle(
                   fontSize: fontSize,
                   fontWeight: FontWeight.w500,
-                  color: fg,
+                  color: foreground,
                   height: 1.2,
                   leadingDistribution: TextLeadingDistribution.even,
                 ),

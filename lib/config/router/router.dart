@@ -2,7 +2,6 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
-import 'package:zephyr/widgets/comic_cover_transition.dart';
 
 /// 无动画路由过渡：直接返回页面本身，不消费动画值。
 Widget instantRouteTransition(
@@ -40,17 +39,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: DiscoverRoute.page),
     AutoRoute(page: SearchResultRoute.page),
     AutoRoute(page: SearchAggregateResultRoute.page),
-    if (eInkInstantRoutes)
-      AutoRoute(page: ComicInfoRoute.page)
-    else
-      CustomRoute(
-        page: ComicInfoRoute.page,
-        transitionsBuilder: comicCoverPageTransitions,
-        allowSnapshotting: false,
-        barrierDismissible: false,
-        duration: const Duration(milliseconds: 320),
-        reverseDuration: const Duration(milliseconds: 270),
-      ),
+    AutoRoute(page: ComicInfoRoute.page, allowSnapshotting: false),
     AutoRoute(page: ComicEditRoute.page),
     AutoRoute(page: CommentsRoute.page),
     AutoRoute(page: PluginCommentsScaffoldRoute.page),
