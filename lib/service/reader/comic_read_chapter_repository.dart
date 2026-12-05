@@ -5,12 +5,44 @@ import 'package:zephyr/database/repositories/reader_repository.dart'
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
 
-/// 只有全部读过才显示 100%，极长目录也能区分未读和刚开始阅读。
-String formatReadPercent(int read, int total) {
-  if (read <= 0 || total <= 0) return '0';
-  if (read >= total) return '100';
-  final tenths = (read * 1000 / total).round().clamp(0, 999);
-  return tenths == 0 ? '<0.1' : (tenths / 10).toStringAsFixed(tenths % 10 == 0 ? 0 : 1);
+/// 各章等权。未打开的章节由分母计入，旧版的已读标记没有页数进度。
+class BookReadProgress {
+  BookReadProgress(Iterable<int?> visitedChapters, this.chapterCount) {
+    for (final percent in visitedChapters) {
+      _visited++;
+      if (percent == null) {
+        _unknown++;
+      } else {
+        _sum += percent.clamp(0, 100);
+      }
+    }
+  }
+
+  final int? chapterCount;
+  int _visited = 0;
+  int get visited => _visited;
+  int _unknown = 0;
+  int _sum = 0;
+
+  double? get fraction {
+    final total = chapterCount;
+    if (total == null || total <= 0 || total < visited) return null;
+    return _sum / (100 * total);
+  }
+
+  String? get percentText {
+    final value = fraction;
+    if (value == null || (_unknown > 0 && _sum == 0)) return null;
+    if (value == 0) return visited == 0 ? '0' : '<1';
+    if (value == 1) return '100';
+    // 有未知进度时仅显示下界，向下取整避免高估。
+    final tenths = _unknown > 0
+        ? _sum * 10 ~/ chapterCount!
+        : (_sum * 10 / chapterCount!).round().clamp(0, 999);
+    if (tenths == 0) return _unknown > 0 ? null : '<0.1';
+    final text = (tenths / 10).toStringAsFixed(tenths % 10 == 0 ? 0 : 1);
+    return _unknown > 0 ? '≥$text' : text;
+  }
 }
 
 /// 已读章节仓库。
