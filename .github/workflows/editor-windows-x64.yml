@@ -14,7 +14,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
         with:
-          ref: 8b48df56400ccd3ac6d8e5ef1812b8c51ef66ffd
+          ref: 1c1bdb7af0cb1dd30d6de9b8b9ac076583fdf8d3
           fetch-depth: 0
 
       # - name: 克隆 rquickjs_playground
@@ -73,6 +73,9 @@ jobs:
       - name: 运行 Windows 构建脚本
         run: |
           fvm flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fvm flutter test test/widgets/windows_controls_test.dart test/search/search_query_field_test.dart test/widgets/fluent_dropdown_test.dart --reporter expanded
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           fvm dart ./script/build/build_windows.dart
 
       - name: 核对 x64 主程序及安装包摘要
