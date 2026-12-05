@@ -45,7 +45,8 @@ void main() {
       var available = true;
       final navigator = GlobalKey<NavigatorState>();
       const image = AssetImage('asset/image/assets/default_cover.png');
-      const start = Rect.fromLTWH(12, 362, 90, 120);
+      const start = Rect.fromLTWH(12, 502, 90, 120);
+      const viewport = Rect.fromLTRB(0, 48, 800, 544);
       const end = Rect.fromLTWH(160, 68, 165, 220);
       final pending = Completer<ImageProvider?>();
       final flight = ComicCoverFlight(
@@ -54,7 +55,8 @@ void main() {
         start: start,
         sourceBounds: () => available ? start : null,
         radius: 10,
-        tabBodyBottom: 544,
+        sourceViewport: viewport,
+        foreground: const Text('卡片标题'),
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -65,7 +67,6 @@ void main() {
           ),
         ),
       );
-      final bottom = tester.getCenter(find.text('书架'));
       navigator.currentState!.push(
         PageRouteBuilder<void>(
           settings: RouteSettings(
@@ -93,6 +94,16 @@ void main() {
         ),
       );
       await tester.pump();
+      final caption = find.text('卡片标题');
+      final captionOpacity = find
+          .ancestor(of: caption, matching: find.byType(Opacity))
+          .first;
+      expect(tester.widget<Opacity>(captionOpacity).opacity, 1);
+      final startClip = find
+          .ancestor(of: caption, matching: find.byType(ClipRect))
+          .first;
+      final clipper = tester.widget<ClipRect>(startClip).clipper!;
+      expect(clipper.getClip(tester.getSize(startClip)).bottom, viewport.bottom);
       await tester.pump(const Duration(milliseconds: 160));
       final moving = find.byType(ComicCoverPreview);
       void checkMidpoint({required bool returning}) {
@@ -102,17 +113,11 @@ void main() {
         final expected = Rect.lerp(start, end, progress)!;
         expect(rect.top, closeTo(expected.top, 1));
         expect(rect.width, closeTo(expected.width, 1));
-        final background = tester.element(moving).calm.bg;
-        final shield = find.byWidgetPredicate(
-          (widget) =>
-              widget is ColoredBox &&
-              widget.color == background &&
-              widget.child == null,
+        expect(
+          tester.widget<Opacity>(captionOpacity).opacity,
+          closeTo(1 - progress, .01),
         );
-        final bounds = tester.getRect(shield);
-        expect(bounds.contains(bottom), isTrue);
-        expect(bounds.top, 544);
-        expect(bounds.contains(start.center), isFalse);
+        expect(find.text('书架'), findsOneWidget);
       }
 
       checkMidpoint(returning: false);
