@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:zephyr/widgets/comic_cover_transition.dart';
+import 'package:zephyr/page/comic_info/widgets/mark_unread_icon.dart';
 
 import 'dart:io';
 
@@ -1830,7 +1831,7 @@ class _SelectionActionBar extends StatelessWidget {
                 },
           actions: [
             CalmIconButton(
-              icon: Icons.visibility_off_outlined,
+              glyph: const MarkUnreadIcon(),
               tooltip: t.comicInfo.markUnread,
               size: m.isMobile ? 34 : 28,
               iconSize: m.isMobile ? 18 : 15,
