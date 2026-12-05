@@ -47,8 +47,9 @@ class CoverWidget extends StatefulWidget {
         final start = ComicCoverFlight.bounds(element);
         if (image == null ||
             start == null ||
-            state._bloc.state.status != PictureLoadStatus.success)
+            state._bloc.state.status != PictureLoadStatus.success) {
           return;
+        }
         final ref = WeakReference(state);
         result = ComicCoverFlight(
           image: image,
@@ -58,8 +59,9 @@ class CoverWidget extends StatefulWidget {
             final current = ref.target;
             if (current == null ||
                 !current.mounted ||
-                current._imageProvider != image)
+                current._imageProvider != image) {
               return null;
+            }
             return ComicCoverFlight.bounds(current.context);
           },
         );

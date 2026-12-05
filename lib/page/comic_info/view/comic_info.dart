@@ -220,8 +220,9 @@ class _ComicInfoState extends State<_ComicInfo>
                       switch (state.status) {
                         case GetComicInfoStatus.initial:
                           final flight = widget.coverFlight;
-                          if (flight == null)
+                          if (flight == null) {
                             return const Center(child: CalmLoading());
+                          }
                           return LayoutBuilder(
                             builder: (context, constraints) {
                               final padding = _constrainedHorizontalPadding(
