@@ -485,7 +485,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
               isEmpty ? (widget.hintText ?? t.search.searchHint) : widget.query,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              textHeightBehavior: calmLabelHeightBehavior,
+              textHeightBehavior: isCalmWindows ? calmLabelHeightBehavior : null,
               strutStyle: calmStrut(m.sectionTitle),
               style: _queryStyle(context)
                   .copyWith(color: isEmpty ? c.text3 : c.text),

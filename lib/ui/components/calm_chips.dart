@@ -369,6 +369,10 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
         ),
         labelPadding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 1),
         splashBorderRadius: radius,
+        overlayColor: isCalmWindows
+            ? WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.hovered) ? c.accentSoft : null)
+            : null,
         onTap: onChanged == null ? null : (i) => onChanged!(options[i].value),
         tabs: [
           for (final (i, option) in options.indexed)
