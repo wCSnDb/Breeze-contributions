@@ -5,6 +5,14 @@ import 'package:zephyr/database/repositories/reader_repository.dart'
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
 
+/// 只有全部读过才显示 100%，极长目录也能区分未读和刚开始阅读。
+String formatReadPercent(int read, int total) {
+  if (read <= 0 || total <= 0) return '0';
+  if (read >= total) return '100';
+  final tenths = (read * 1000 / total).round().clamp(0, 999);
+  return tenths == 0 ? '<0.1' : (tenths / 10).toStringAsFixed(tenths % 10 == 0 ? 0 : 1);
+}
+
 /// 已读章节仓库。
 ///
 /// 详情页按 `source + comicId` 批量查询已读章节 id；阅读器打开章节时写入。

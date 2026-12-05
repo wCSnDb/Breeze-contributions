@@ -543,6 +543,7 @@ class UnifiedComicHistory {
   String chapterId;
   String chapterTitle;
   int chapterOrder;
+  int? chapterCount;
   int pageIndex;
   DateTime createdAt;
   DateTime lastReadAt;
@@ -564,6 +565,7 @@ class UnifiedComicHistory {
     required this.chapterId,
     required this.chapterTitle,
     required this.chapterOrder,
+    this.chapterCount,
     required this.pageIndex,
     required this.createdAt,
     required this.lastReadAt,

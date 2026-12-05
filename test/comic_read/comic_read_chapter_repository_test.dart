@@ -173,7 +173,7 @@ void main() {
           cover: ComicImage(id: 'cover', url: 'url', name: 'cover'),
           metadata: [],
         ),
-        eps: [],
+        eps: [Ep(name: 'One', order: 1), Ep(name: 'Two', order: 2)],
         recommend: [],
       ),
     );
@@ -194,6 +194,7 @@ void main() {
       }
       expect(history, isNotNull);
       expect(history?.pageIndex, 4);
+      expect(history?.chapterCount, 2);
     } finally {
       service.stop();
     }
