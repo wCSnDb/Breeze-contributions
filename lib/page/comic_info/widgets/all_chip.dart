@@ -22,19 +22,6 @@ class AllChipWidget extends StatefulWidget {
     required this.from,
   });
 
-  static Widget pending(BuildContext context, String label) {
-    final height = _chipMinHeight(context.calmMetrics);
-    return Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      children: [
-        _LabelChip(label: label),
-        CalmSkeletonBox(width: 62, height: height, radius: height / 2),
-        CalmSkeletonBox(width: 48, height: height, radius: height / 2),
-      ],
-    );
-  }
-
   @override
   State<AllChipWidget> createState() => _AllChipWidgetState();
 }

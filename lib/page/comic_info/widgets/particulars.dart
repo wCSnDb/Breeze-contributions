@@ -189,10 +189,7 @@ class ComicParticularsWidget extends StatelessWidget {
   /// 封面外框：柔和弥散投影，让封面从画布上“浮”起来一格。
   Widget _framedCover(BuildContext context, Widget cover) {
     final framed = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: context.calm.shadowMd,
-      ),
+      decoration: comicCoverFrame(context),
       child: cover,
     );
     return coverFlight?.destination(context, framed) ?? framed;
@@ -442,6 +439,7 @@ class _PendingInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final details = preview?.details.where((line) => line.trim().isNotEmpty);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -452,18 +450,17 @@ class _PendingInfo extends StatelessWidget {
               : null,
           largeTitle: largeTitle,
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final line in preview?.details ?? const <String>[])
-              if (line.trim().isNotEmpty)
+        if (details != null && details.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final line in details)
                 _MetaPill(item: ComicInfoActionItem(name: line)),
-            const CalmSkeletonBox(width: 94, height: 32, radius: 16),
-            const CalmSkeletonBox(width: 68, height: 32, radius: 16),
-          ],
-        ),
+            ],
+          ),
+        ],
         if (inlineActions != null) ...[
           const SizedBox(height: 14),
           inlineActions!,
