@@ -88,12 +88,15 @@ class CalmSectionHeader extends StatelessWidget {
                 ),
               ),
               if (countText != null)
-                Text(
-                  countText!,
-                  style: TextStyle(
-                    fontSize: m.caption,
-                    color: c.text3,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                Transform.translate(
+                  offset: const Offset(0, 1),
+                  child: Text(
+                    countText!,
+                    style: TextStyle(
+                      fontSize: m.caption,
+                      color: c.text3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
             ],

@@ -122,7 +122,7 @@ class _ShelfReadingPreviewState extends State<ShelfReadingPreview> {
                                 '${t.comicFollow.lastRead}\n${locale.formatShortDate(lastRead)} ${locale.formatTimeOfDay(TimeOfDay.fromDateTime(lastRead))}'
                               else
                                 t.bookshelf.noHistory,
-                              if (data.chapter.isNotEmpty) t.comicFollow.lastReadChapter(chapter: data.chapter),
+                              if (data.chapter.isNotEmpty) data.chapter,
                             ].join('\n'),
                             maxLines: 6,
                             overflow: TextOverflow.ellipsis,
