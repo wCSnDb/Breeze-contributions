@@ -166,7 +166,7 @@ class SqliteDatabase implements SqlDatabase {
     String? titleOverride,
     ComicImage? coverOverride,
   }) => transaction((_) async {
-    if (await this.hasIncompleteDownload(original.source, original.comicId)) {
+    if (await hasIncompleteDownload(original.source, original.comicId)) {
       throw const ComicEditLockedException();
     }
     final latest = await downloads.getByKey(original.uniqueKey);

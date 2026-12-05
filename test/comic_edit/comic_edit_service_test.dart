@@ -752,6 +752,36 @@ void main() {
     expect(await store.findCanonicalDownload(), isNotNull);
   });
 
+  test('同目录两章已有同一张图，移动后两个页面都有独立路径', () async {
+    final record = await _insertRecord();
+    final chapters = _chapters();
+    for (final chapter in chapters) {
+      chapter['storageChapterId'] = 's1';
+      chapter['images'] = [
+        {'path': 'shared-move.png'},
+      ];
+    }
+    record.chapters = jsonEncode(chapters);
+    await database.downloads.put(record);
+    final store = DownloadAssetStore(
+      from: 'test',
+      cartoonId: 'c1',
+      chapterId: '',
+      storageChapterId: 's1',
+      pictureType: PictureType.page,
+      path: 'shared-move.png',
+    );
+    final original = await _writePng(await store.canonicalDownloadPath());
+    final draft = ComicEditDraft(record);
+    await draft.moveImages('ch1', 'ch2', ['shared-move.png']);
+    await draft.save();
+    final saved = (jsonDecode((await _readRecord()).chapters) as List).last;
+    final paths = [for (final image in saved['images']) image['path']];
+    expect(paths, ['shared-move.png', 'shared-move_2.png']);
+    final duplicate = File(await draft.resolvePage('s1', paths.last as String));
+    expect(await duplicate.readAsBytes(), await original.readAsBytes());
+  });
+
   test('moveImages 搬文件并更新两章元数据', () async {
     await _insertRecord();
     final sourceStore = DownloadAssetStore(
