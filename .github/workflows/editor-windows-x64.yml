@@ -14,7 +14,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
         with:
-          ref: 1c1bdb7af0cb1dd30d6de9b8b9ac076583fdf8d3
+          ref: 8d1867f16923004da4897131293ec53c9d53ad32
           fetch-depth: 0
 
       # - name: 克隆 rquickjs_playground
@@ -74,6 +74,12 @@ jobs:
         run: |
           fvm flutter pub get --enforce-lockfile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $font = Join-Path $env:WINDIR 'Fonts/NotoSansSC-VF.ttf'
+          if (-not (Test-Path -LiteralPath $font)) {
+            $font = Join-Path $env:RUNNER_TEMP 'NotoSansSC.ttf'
+            Invoke-WebRequest 'https://raw.githubusercontent.com/google/fonts/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf' -OutFile $font
+          }
+          $env:BREEZE_TEST_CJK_FONT = $font
           fvm flutter test test/widgets/windows_controls_test.dart test/search/search_query_field_test.dart test/widgets/fluent_dropdown_test.dart --reporter expanded
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           fvm dart ./script/build/build_windows.dart
