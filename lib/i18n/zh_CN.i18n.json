@@ -587,6 +587,8 @@
     "noChapters": "暂无章节信息",
     "chapterList": "章节目录",
     "preview": "预览",
+    "chapterReadPercent": "本章已读 $percent%",
+    "readChapterCount": "已读 $count 话",
     "markUnread": "标为未读",
     "readPercent": "已读 $percent%",
     "episodeCount": "$count 话",
