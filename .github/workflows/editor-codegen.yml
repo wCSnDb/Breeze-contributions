@@ -1,4 +1,4 @@
-name: Generate comic detail routes
+name: Generate chapter state and translations
 on:
   push:
     branches: [test/editor-exit-codegen]
@@ -22,5 +22,8 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: cover-routes
-          path: lib/config/router/router.gr.dart
+          name: chapter-bindings
+          path: |
+            lib/i18n/strings*.g.dart
+            lib/object_box/model.g.dart
+            lib/page/comic_info/bloc/get_comic_info_state.freezed.dart
