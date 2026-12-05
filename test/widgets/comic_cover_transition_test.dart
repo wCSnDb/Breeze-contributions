@@ -32,7 +32,8 @@ void main() {
     expect(find.text('library'), findsOneWidget);
     expect(find.text('林木'), findsOneWidget);
     expect(find.text('12 话'), findsOneWidget);
-    expect(find.byType(CalmSkeletonBox), findsWidgets);
+    // 只为未解码的封面留占位，已有元数据旁不再补空胶囊。
+    expect(find.byType(CalmSkeletonBox), findsOneWidget);
     expect(preview.canFly, isFalse);
   });
 
@@ -171,6 +172,16 @@ void main() {
           tester.widget<Opacity>(captionOpacity).opacity,
           closeTo(1 - progress, .01),
         );
+        final frame = tester.widget<DecoratedBox>(
+          find.ancestor(of: moving, matching: find.byType(DecoratedBox)).first,
+        );
+        final shadows = (frame.decoration as BoxDecoration).boxShadow!;
+        final resting = tester.element(moving).calm.shadowMd;
+        expect(shadows.length, resting.length);
+        for (var i = 0; i < shadows.length; i++) {
+          expect(shadows[i].color.a, closeTo(resting[i].color.a * progress, .001));
+          expect(shadows[i].blurRadius, resting[i].blurRadius);
+        }
         expect(
           currentClip().clipBehavior,
           rect.bottom > viewport.bottom ? Clip.hardEdge : Clip.none,

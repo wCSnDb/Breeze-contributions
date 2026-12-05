@@ -482,13 +482,6 @@ class _ComicInfoState extends State<_ComicInfo>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AllChipWidget.pending(context, t.comicInfo.author),
-          const SizedBox(height: 8),
-          AllChipWidget.pending(context, t.comicInfo.tags),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: CalmDivider(),
-          ),
           CalmSectionHeader(title: t.comicInfo.description),
           const SizedBox(height: 8),
           const FractionallySizedBox(
@@ -527,22 +520,6 @@ class _ComicInfoState extends State<_ComicInfo>
                       _buildDivider(),
                       details,
                     ],
-                    _buildDivider(),
-                    _EpisodeHeader(
-                      title: t.comicInfo.chapterList,
-                      countText: '',
-                      reversed: _isReversed,
-                      onToggleOrder: null,
-                    ),
-                    const SizedBox(height: 12),
-                    const Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        CalmSkeletonBox(width: 104, height: 36),
-                        CalmSkeletonBox(width: 104, height: 36),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -1632,7 +1609,7 @@ class _EpisodeHeader extends StatelessWidget {
   final String title;
   final String countText;
   final bool reversed;
-  final VoidCallback? onToggleOrder;
+  final VoidCallback onToggleOrder;
 
   @override
   Widget build(BuildContext context) {

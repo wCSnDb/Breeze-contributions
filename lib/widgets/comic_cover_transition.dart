@@ -149,6 +149,26 @@ class ComicCoverFlight {
   }
 }
 
+/// 转场和详情共用封面外框，只随位移进度改变阴影的不透明度。
+BoxDecoration comicCoverFrame(
+  BuildContext context, {
+  double radius = 16,
+  double shadowOpacity = 1,
+}) {
+  final shadows = context.calm.shadowMd;
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    boxShadow: shadowOpacity == 1
+        ? shadows
+        : [
+            for (final shadow in shadows)
+              shadow.copyWith(
+                color: shadow.color.withValues(alpha: shadow.color.a * shadowOpacity),
+              ),
+          ],
+  );
+}
+
 /// 卡片、飞行途中和详情预览共用同一占位。下载和解码均不阻塞导航。
 class ComicCoverPreview extends StatelessWidget {
   const ComicCoverPreview({super.key, this.image, this.pendingImage});
@@ -249,6 +269,7 @@ Widget comicCoverPageTransitions(
               final clip = sourceViewport == null
                   ? null
                   : _FlightClip.at(sourceViewport, start, rect, viewport);
+              final radius = flight.radius + (16 - flight.radius) * progress;
               return ClipRect(
                 clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
                 clipper: clip,
@@ -256,26 +277,31 @@ Widget comicCoverPageTransitions(
                   children: [
                     Positioned.fromRect(
                       rect: rect,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          flight.radius + (16 - flight.radius) * progress,
+                      child: DecoratedBox(
+                        decoration: comicCoverFrame(
+                          context,
+                          radius: radius,
+                          shadowOpacity: progress,
                         ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            thumbnail!,
-                            if (flight.foreground case final foreground?)
-                              Opacity(
-                                opacity: 1 - progress,
-                                child: FittedBox(
-                                  fit: BoxFit.fill,
-                                  child: SizedBox.fromSize(
-                                    size: source.size,
-                                    child: foreground,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(radius),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              thumbnail!,
+                              if (flight.foreground case final foreground?)
+                                Opacity(
+                                  opacity: 1 - progress,
+                                  child: FittedBox(
+                                    fit: BoxFit.fill,
+                                    child: SizedBox.fromSize(
+                                      size: source.size,
+                                      child: foreground,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
