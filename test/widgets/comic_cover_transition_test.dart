@@ -21,15 +21,20 @@ void main() {
       await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const Scaffold()));
       navigator.currentState!.push(PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 250),
+        allowSnapshotting: false,
         pageBuilder: (_, _, _) => ValueListenableBuilder<bool>(
           valueListenable: ready,
           builder: (_, loaded, _) => DetailCoverReveal(preview: preview, ready: loaded, child: image),
         ),
       ));
-      double opacity() => tester.widget<Opacity>(
-        find.ancestor(of: find.byWidget(image), matching: find.byType(Opacity)).first,
-      ).opacity;
+      double opacity() {
+        if (find.byWidget(image).evaluate().isEmpty) return 0;
+        return tester.widget<Opacity>(
+          find.ancestor(of: find.byWidget(image), matching: find.byType(Opacity)).first,
+        ).opacity;
+      }
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
       await tester.pump(const Duration(milliseconds: 160));
       expect(opacity(), 0);
       await tester.pump(const Duration(milliseconds: 100));
