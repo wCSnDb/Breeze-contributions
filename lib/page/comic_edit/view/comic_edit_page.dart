@@ -52,10 +52,85 @@ class _ComicEditView extends StatefulWidget {
 class _ComicEditViewState extends State<_ComicEditView> {
   final TextEditingController _titleController = TextEditingController();
 
+  LocalHistoryEntry? _exitGuard;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController.addListener(_updateExitGuard);
+  }
+
   @override
   void dispose() {
+    _clearExitGuard();
     _titleController.dispose();
     super.dispose();
+  }
+
+  void _clearExitGuard() {
+    final entry = _exitGuard;
+    _exitGuard = null;
+    entry?.remove();
+  }
+
+  bool _hasEdits(ComicEditCubit cubit) =>
+      cubit.hasChanges ||
+      (cubit.state.document != null &&
+          _titleController.text.trim() != cubit.state.title);
+
+  // 让下拉选框和文本选择先处理返回。真正离开编辑页时才询问是否丢弃草稿。
+  void _updateExitGuard() {
+    final cubit = context.read<ComicEditCubit>();
+    if (!_hasEdits(cubit) && !cubit.state.busy) {
+      _clearExitGuard();
+      return;
+    }
+    if (_exitGuard != null) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    final entry = LocalHistoryEntry(
+      impliesAppBarDismissal: false,
+      onRemove: () {
+        if (_exitGuard == null) return;
+        _exitGuard = null;
+        Future.microtask(_confirmExit);
+      },
+    );
+    route.addLocalHistoryEntry(_exitGuard = entry);
+  }
+
+  Future<void> _confirmExit() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final cubit = context.read<ComicEditCubit>();
+    if (cubit.state.busy) {
+      _updateExitGuard();
+      return;
+    }
+    final discard = await showCalmDialog<bool>(
+      context,
+      title: t.comicEdit.discardChanges,
+      icon: Icons.edit_outlined,
+      bodyBuilder: (_) => const SizedBox.shrink(),
+      actionsBuilder: (ctx) => [
+        CalmButton(
+          label: t.comicEdit.keepEditing,
+          variant: CalmButtonVariant.secondary,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+        CalmButton(
+          label: t.comicEdit.discardAndExit,
+          variant: CalmButtonVariant.danger,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (discard == true) {
+      _clearExitGuard();
+      await Navigator.of(context).maybePop();
+    } else {
+      _updateExitGuard();
+    }
   }
 
   /// 文档里的标题变化时同步输入框，但不覆盖用户正在输入的相同内容。
@@ -69,8 +144,13 @@ class _ComicEditViewState extends State<_ComicEditView> {
   Widget build(BuildContext context) {
     return BlocListener<ComicEditCubit, ComicEditState>(
       listenWhen: (previous, next) =>
-          next.error.isNotEmpty && previous.error != next.error,
-      listener: (context, state) => showErrorToast(state.error),
+          previous.busy != next.busy ||
+          previous.document != next.document ||
+          previous.error != next.error,
+      listener: (context, state) {
+        if (state.error.isNotEmpty) showErrorToast(state.error);
+        _updateExitGuard();
+      },
       child: BlocListener<ComicEditCubit, ComicEditState>(
         listenWhen: (previous, next) =>
             previous.title != next.title &&
@@ -227,14 +307,12 @@ class _CompactEditLayoutState extends State<_CompactEditLayout> {
   Widget build(BuildContext context) {
     final state = widget.state;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: OverflowBar(
-            alignment: MainAxisAlignment.spaceBetween,
-            overflowAlignment: OverflowBarAlignment.end,
-            spacing: 8,
-            overflowSpacing: 6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CalmSegmentedControl<int>(
                 value: _index,
@@ -258,12 +336,14 @@ class _CompactEditLayoutState extends State<_CompactEditLayout> {
                 onChanged: (value) => setState(() => _index = value),
               ),
               if (_index == 2)
-                if (state.selectedChapter case final chapter?)
+                if (state.selectedChapter case final chapter?) ...[
+                  const SizedBox(height: 6),
                   _ChapterSelector(
                     chapters: state.chapters,
                     chapter: chapter,
                     onChanged: context.read<ComicEditCubit>().selectChapter,
                   ),
+                ],
             ],
           ),
         ),

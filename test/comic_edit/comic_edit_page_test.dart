@@ -204,6 +204,96 @@ void main() {
     expect(records!.single.title, 'Original');
   });
 
+  testWidgets('三个标签左边距固定，章节选择另起一行靠左', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ComicEditPage(from: 'test', comicId: 'c1'),
+      ),
+    );
+    await settleImages(tester);
+    final tabs = find.byType(CalmSegmentedControl<int>);
+    final origin = tester.getTopLeft(tabs);
+    for (final label in ['章节', '图片', '基本信息']) {
+      await tester.tap(find.descendant(of: tabs, matching: find.text(label)));
+      await settleImages(tester);
+      expect(tester.getTopLeft(tabs), origin);
+      if (label == '图片') {
+        final chapter = find.text('章节').last;
+        expect(tester.getTopLeft(chapter).dx, origin.dx);
+        expect(
+          tester.getTopLeft(chapter).dy,
+          greaterThan(tester.getBottomLeft(tabs).dy),
+        );
+      }
+    }
+  });
+
+  Future<void> openEditor(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        initialRoute: '/edit',
+        routes: {
+          '/': (_) => const Scaffold(body: Text('书架')),
+          '/edit': (_) => const ComicEditPage(from: 'test', comicId: 'c1'),
+        },
+      ),
+    );
+    await settleImages(tester);
+  }
+
+  testWidgets('未保存时确认退出，取消和关闭章节菜单都保留草稿', (tester) async {
+    await openEditor(tester);
+    await tester.enterText(find.byType(TextField), 'Draft');
+    await tester.tap(find.text('图片'));
+    await settleImages(tester);
+    await tester.tap(find.text('第1话'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('放弃未保存的修改？'), findsNothing);
+    expect(find.text('第2话'), findsNothing);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('放弃未保存的修改？'), findsOneWidget);
+    await tester.tap(find.text('继续编辑'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('基本信息'));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('放弃并退出'));
+    await tester.pumpAndSettle();
+    expect(find.text('书架'), findsOneWidget);
+    final records = await tester.runAsync(() => database.downloads.getAll());
+    expect(records!.single.title, 'Original');
+  });
+
+  testWidgets('只切换标签或已经保存时可直接退出', (tester) async {
+    await openEditor(tester);
+    await tester.tap(find.text('图片'));
+    await settleImages(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('书架'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('书架'))).pushNamed('/edit');
+    await settleImages(tester);
+    await tester.enterText(find.byType(TextField), 'Saved');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(CalmButton, '保存'));
+    await settleImages(tester);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('书架'), findsOneWidget);
+    expect(find.text('放弃未保存的修改？'), findsNothing);
+  });
+
   testWidgets('手机图片只允许从手柄拖动，选中操作在同一行', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
