@@ -341,18 +341,20 @@ class _ComicInfoState extends State<_ComicInfo>
           Widget buildReadFab() {
             return BlocBuilder<StringSelectCubit, String>(
               builder: (context, stringSelectDate) {
-                return _ReadActionButton(
-                  hasHistory: stringSelectDate.isNotEmpty,
-                  activation: _contentOpacity,
-                  onPressed: status == GetComicInfoStatus.success
-                      ? () => goToComicRead(
-                          context,
-                          _comicId,
-                          widget.type,
-                          comicInfoDyn,
-                          widget.from,
-                        )
-                      : null,
+                return ComicCoverObstacle(
+                  child: _ReadActionButton(
+                    hasHistory: stringSelectDate.isNotEmpty,
+                    activation: _contentOpacity,
+                    onPressed: status == GetComicInfoStatus.success
+                        ? () => goToComicRead(
+                            context,
+                            _comicId,
+                            widget.type,
+                            comicInfoDyn,
+                            widget.from,
+                          )
+                        : null,
+                  ),
                 );
               },
             );
@@ -1828,7 +1830,7 @@ class _SelectionActionBar extends StatelessWidget {
                 },
           actions: [
             CalmIconButton(
-              icon: Icons.mark_email_unread_outlined,
+              icon: Icons.visibility_off_outlined,
               tooltip: t.comicInfo.markUnread,
               size: m.isMobile ? 34 : 28,
               iconSize: m.isMobile ? 18 : 15,

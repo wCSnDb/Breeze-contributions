@@ -755,7 +755,7 @@ class CalmBatchActionBar extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 1, 4, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               selectedLabel ?? '已选 $selectedCount 项',
               textHeightBehavior: kCalmTextHeightBehavior,
@@ -772,14 +772,11 @@ class CalmBatchActionBar extends StatelessWidget {
           ),
           Container(width: 1, height: 16, color: c.borderStrong),
           if (selectAllLabel != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: CalmButton(
-                label: selectAllLabel!,
-                variant: CalmButtonVariant.ghost,
-                size: CalmButtonSize.xs,
-                onPressed: onSelectAll,
-              ),
+            CalmButton(
+              label: selectAllLabel!,
+              variant: CalmButtonVariant.ghost,
+              size: CalmButtonSize.xs,
+              onPressed: onSelectAll,
             ),
           ...actions,
           if (onClose != null)

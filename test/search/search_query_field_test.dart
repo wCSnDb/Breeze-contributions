@@ -36,9 +36,11 @@ void main() {
     for (final query in ['', '测试']) {
       await tester.enterText(field, query);
       await tester.pump();
-      expect(tester.getCenter(field).dy, closeTo(tester.getCenter(icon).dy - 1.5, 0.01));
+      expect(tester.getCenter(field).dy, closeTo(tester.getCenter(icon).dy, 0.01));
     }
-  });
+  }, variant: const TargetPlatformVariant({
+    TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.windows,
+  }));
 
   for (final scale in [1.0, 2.5]) {
     testWidgets('手机结果栏在字号倍率 $scale 下保留完整的搜索点击区域', (tester) async {

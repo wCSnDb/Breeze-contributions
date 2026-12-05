@@ -68,6 +68,7 @@ class CoverWidget extends StatefulWidget {
               ? null
               : InheritedTheme.captureAll(element, state.widget.foreground!),
           sourceViewport: viewport,
+          sourceObstacles: ComicCoverObstacle.visibleBounds(element),
           onDepart: (route) => ref.target?._hideThumbnail(route, picture),
           sourceBounds: () {
             final current = ref.target;
