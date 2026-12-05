@@ -27,7 +27,7 @@
 | 桌面端且显示器逻辑短边 `>= 600px` | 桌面 Desktop | `desktop`（正文 `12.5px`，窗口任意缩放均保持紧致） | 可折叠侧栏 + 分栏 | 弹窗居中卡片；抽屉右侧滑出；Toast 右上角 |
 
 ### 4. 跨平台 CJK 字体与光学居中
-- `CalmTheme.build` 按平台自动注入中文字体与回退链（Windows `Microsoft YaHei UI`、macOS/iOS `PingFang SC`、Linux `Noto Sans CJK SC`），避免 Windows 下汉字回退到日文字体导致粗细不一。
+- `CalmTheme.build` 按平台自动注入中文字体与回退链（Windows 优先 `Noto Sans SC`、回退到 `Microsoft YaHei UI`、macOS/iOS `PingFang SC`、Linux `Noto Sans CJK SC`），避免 Windows 下汉字回退到日文字体导致粗细不一。
 - 胶囊按钮、徽章与标签统一使用 `kCalmTextHeightBehavior` 与 `calmStrut(fontSize)`（`height: 1.2` + `TextLeadingDistribution.even`），彻底解决微软雅黑在胶囊内偏下及中英数基线错位的问题。
 
 ---

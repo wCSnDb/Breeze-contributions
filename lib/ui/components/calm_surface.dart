@@ -56,40 +56,46 @@ class CalmSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
+    final marker = Container(
+      width: 4,
+      height: m.isPhone ? 17 : 15,
+      decoration: BoxDecoration(
+        color: accentColor ?? c.accent,
+        borderRadius: BorderRadius.circular(999),
+      ),
+    );
+    final label = Text(
+      title,
+      textHeightBehavior: calmLabelHeightBehavior,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: m.sectionTitle,
+        height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
+        fontWeight: FontWeight.w600,
+        color: c.text,
+      ),
+    );
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 4,
-          height: m.isPhone ? 17 : 15,
-          decoration: BoxDecoration(
-            color: accentColor ?? c.accent,
-            borderRadius: BorderRadius.circular(999),
-          ),
-        ),
-        const SizedBox(width: 8),
+        if (!isCalmWindows) ...[marker, const SizedBox(width: 8)],
         Expanded(
           child: Wrap(
             spacing: 7,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                title,
-                textHeightBehavior: kCalmTextHeightBehavior,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: m.sectionTitle,
-                  height: 1.2,
-                  leadingDistribution: TextLeadingDistribution.even,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
-                ),
-              ),
+              if (isCalmWindows)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [marker, const SizedBox(width: 8), Flexible(child: label)],
+                )
+              else
+                label,
               if (countText != null)
                 Text(
                   countText!,
-                  textHeightBehavior: kCalmTextHeightBehavior,
+                  textHeightBehavior: calmLabelHeightBehavior,
                   style: TextStyle(
                     fontSize: m.caption,
                     color: c.text3,
@@ -127,7 +133,7 @@ class CalmSectionHeader extends StatelessWidget {
                   children: [
                     Text(
                       actionLabel!,
-                      textHeightBehavior: kCalmTextHeightBehavior,
+                      textHeightBehavior: calmLabelHeightBehavior,
                       strutStyle: calmStrut(m.caption),
                       style: TextStyle(
                         fontSize: m.caption,
@@ -193,7 +199,7 @@ class _CalmListTileState extends State<CalmListTile> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: calmHoverDuration(const Duration(milliseconds: 120)),
           padding: EdgeInsets.symmetric(
             horizontal: m.isPhone ? 14 : 12,
             vertical: m.rowVPadding(c),
@@ -201,7 +207,7 @@ class _CalmListTileState extends State<CalmListTile> {
           decoration: BoxDecoration(
             color: _hovered && clickable
                 ? c.surface2.withValues(alpha: 0.7)
-                : Colors.transparent,
+                : c.hoverStart(c.surface2),
             borderRadius: BorderRadius.circular(widget.borderRadius),
           ),
           child: Row(

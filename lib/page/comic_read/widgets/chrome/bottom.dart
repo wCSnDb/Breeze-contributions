@@ -411,11 +411,11 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
     // 全局注册 + 阻碍复用；现在只给当前章节留 1 个。
     if (_initialRow >= 0) {
       _targetKey = GlobalKey();
-      _scrollController = ScrollController(
+      _scrollController = CalmScrollController(
         initialScrollOffset: _estimatedOffsetForRow(_initialRow),
       );
     } else {
-      _scrollController = ScrollController();
+      _scrollController = CalmScrollController();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _revealInitial());
   }
