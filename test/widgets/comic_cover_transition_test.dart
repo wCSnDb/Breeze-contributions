@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/cubit/plugin_registry_cubit.dart';
+import 'package:zephyr/page/comic_info/widgets/particulars.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/type/enum.dart';
@@ -6,6 +9,31 @@ import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart';
 
 void main() {
+  testWidgets('慢加载首帧使用卡片标题、来源和已有信息，图片尚未解码也能预填', (tester) async {
+    final preview = ComicCoverFlight(title: '海岸线', details: ['林木', '12 话']);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider(
+          create: (_) => PluginRegistryCubit(),
+          child: Scaffold(
+            body: ComicParticularsWidget(
+              comicInfo: null,
+              from: 'library',
+              type: ComicEntryType.normal,
+              coverFlight: preview,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('海岸线'), findsOneWidget);
+    expect(find.text('library'), findsOneWidget);
+    expect(find.text('林木'), findsOneWidget);
+    expect(find.text('12 话'), findsOneWidget);
+    expect(find.byType(CalmSkeletonBox), findsWidgets);
+    expect(preview.canFly, isFalse);
+  });
+
   for (final sourceSurvives in [true, false]) {
     testWidgets('封面直线移动并遮住底栏，返回时来源仍在=$sourceSurvives', (tester) async {
       var available = true;
@@ -18,6 +46,7 @@ void main() {
         start: start,
         sourceBounds: () => available ? start : null,
         radius: 10,
+        tabBodyBottom: 544,
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -65,19 +94,22 @@ void main() {
         final expected = Rect.lerp(
           start,
           end,
-          Curves.easeInOutCubic.transform(.5),
+          Curves.easeInOutSine.transform(.5),
         )!;
         expect(rect.left, closeTo(expected.left, 1));
         expect(rect.top, closeTo(expected.top, 1));
         expect(rect.width, closeTo(expected.width, 1));
         final background = tester.element(moving).calm.bg;
-        final shield = find.ancestor(
-          of: moving,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is ColoredBox && widget.color == background,
-          ),
+        final shield = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox &&
+              widget.color == background &&
+              widget.child == null,
         );
-        expect(tester.getRect(shield.first).contains(bottom), isTrue);
+        final bounds = tester.getRect(shield);
+        expect(bounds.contains(bottom), isTrue);
+        expect(bounds.top, 544);
+        expect(bounds.contains(start.center), isFalse);
       }
 
       checkMidpoint();

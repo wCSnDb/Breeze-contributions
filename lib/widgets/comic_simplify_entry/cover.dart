@@ -14,6 +14,7 @@ import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 
 class CoverWidget extends StatefulWidget {
+  final String? title;
   final String fileServer;
   final String path;
   final String id;
@@ -25,6 +26,7 @@ class CoverWidget extends StatefulWidget {
 
   const CoverWidget({
     super.key,
+    this.title,
     required this.fileServer,
     required this.path,
     required this.id,
@@ -36,8 +38,11 @@ class CoverWidget extends StatefulWidget {
   });
 
   /// 点击时只查当前卡片的封面，避免与其它列表中相同漫画的缩略图混淆。
-  static ComicCoverFlight? flightFrom(BuildContext card) {
-    if (MediaQuery.disableAnimationsOf(card)) return null;
+  static ComicCoverFlight flightFrom(
+    BuildContext card, {
+    String title = '',
+    List<String> details = const [],
+  }) {
     ComicCoverFlight? result;
     void visit(Element element) {
       if (result != null) return;
@@ -45,21 +50,24 @@ class CoverWidget extends StatefulWidget {
         final state = element.state as _CoverWidgetState;
         final image = state._imageProvider;
         final start = ComicCoverFlight.bounds(element);
-        if (image == null ||
-            start == null ||
-            state._bloc.state.status != PictureLoadStatus.success) {
-          return;
-        }
+        final ready =
+            image != null &&
+            state._bloc.state.status == PictureLoadStatus.success;
         final ref = WeakReference(state);
+        final label = title.isEmpty ? state.widget.title ?? '' : title;
         result = ComicCoverFlight(
-          image: image,
-          start: start,
+          title: label,
+          details: details,
+          image: ready ? image : null,
+          start: ready ? start : null,
           radius: state._radius,
+          tabBodyBottom: ComicCoverTabBody.bottomOf(card),
+          onDepart: (route) => ref.target?._hideThumbnail(route, image),
           sourceBounds: () {
             final current = ref.target;
             if (current == null ||
                 !current.mounted ||
-                current._imageProvider != image) {
+                !identical(current._imageProvider, image)) {
               return null;
             }
             return ComicCoverFlight.bounds(current.context);
@@ -71,7 +79,7 @@ class CoverWidget extends StatefulWidget {
     }
 
     card.visitChildElements(visit);
-    return result;
+    return result ?? ComicCoverFlight(title: title, details: details);
   }
 
   @override
@@ -83,6 +91,20 @@ class _CoverWidgetState extends State<CoverWidget> {
   late PictureBloc _bloc;
   ImageProvider? _imageProvider;
   String? _imageProviderPath;
+
+  ModalRoute<dynamic>? _coverRoute;
+
+  void _hideThumbnail(ModalRoute<dynamic> route, ImageProvider? image) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !route.isActive || !identical(_imageProvider, image)) {
+        return;
+      }
+      setState(() => _coverRoute = route);
+      route.completed.then((_) {
+        if (mounted && _coverRoute == route) setState(() => _coverRoute = null);
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -107,6 +129,7 @@ class _CoverWidgetState extends State<CoverWidget> {
       _pictureInfo = _buildPictureInfo();
       // 尺寸/图源变了，旧的解码图失效，重新拉图。
       _imageProvider = null;
+      _coverRoute = null;
       _bloc.add(GetPicture(_pictureInfo));
     }
   }
@@ -185,6 +208,7 @@ class _CoverWidgetState extends State<CoverWidget> {
                     policy: ResizeImagePolicy.fit,
                   );
                 }
+                if (_coverRoute != null) return const SizedBox.expand();
                 return RepaintBoundary(
                   // 用解析后的绝对文件路径做 key：路径一变，图片元素强制
                   // 重建，不依赖 Flutter 复用旧 State。

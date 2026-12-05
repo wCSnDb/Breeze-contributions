@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
+import 'package:zephyr/widgets/comic_cover_transition.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/i18n/strings.g.dart';
@@ -206,7 +207,7 @@ class _NavigationBarState extends State<NavigationBar> {
             builder: (context) => MediaQuery.removePadding(
               context: context,
               removeBottom: true,
-              child: RepaintBoundary(child: page),
+              child: ComicCoverTabBody(child: RepaintBoundary(child: page)),
             ),
           ),
       ],
