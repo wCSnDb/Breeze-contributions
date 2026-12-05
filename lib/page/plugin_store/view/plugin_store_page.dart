@@ -143,18 +143,17 @@ class _PluginStorePageContentState extends State<PluginStorePageContent> {
         CalmSectionHeader(
           title: t.plugin.cloudPlugins,
           countText: hasData ? '${displayPlugins.length}' : null,
-          trailing: state.cloudLoading
-              ? const CalmLoading(size: 14)
-              : CalmIconButton(
-                  icon: Icons.refresh_rounded,
-                  size: m.isMobile ? 32 : 26,
-                  iconSize: m.isMobile ? 18 : 14,
-                  tooltip: t.common.refresh,
-                  onPressed: cubit.loadCloudPlugins,
-                ),
+          trailing: CalmIconButton(
+            icon: Icons.refresh_rounded,
+            size: m.isMobile ? 32 : 26,
+            iconSize: m.isMobile ? 18 : 14,
+            tooltip: state.cloudLoading ? t.common.loading : t.common.refresh,
+            loading: state.cloudLoading,
+            onPressed: cubit.loadCloudPlugins,
+          ),
         ),
         const SizedBox(height: 10),
-        if (state.cloudLoading && !hasData)
+        if (state.cloudLoading && !hasData && !hasError)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),
             child: Center(child: CalmLoading(label: t.common.loading)),
@@ -164,6 +163,7 @@ class _PluginStorePageContentState extends State<PluginStorePageContent> {
             title: t.plugin.cloudPlugins,
             errorDetail: state.cloudError,
             retryLabel: t.common.retry,
+            retrying: state.cloudLoading,
             onRetry: cubit.loadCloudPlugins,
           )
         else if (!hasData)

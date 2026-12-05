@@ -107,7 +107,24 @@ void main() {
           )
           .turns
           .value;
-      await tester.tap(button);
+      final press = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester
+            .widget<ScaleTransition>(
+              find.descendant(
+                of: button,
+                matching: find.byType(ScaleTransition),
+              ),
+            )
+            .scale
+            .value,
+        closeTo(0.90, 0.001),
+      );
+      expect(turns(), 0);
+      expect(calls, 0);
+      await press.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       final midway = turns();
@@ -122,6 +139,85 @@ void main() {
       expect(turns(), 0);
       await tester.pumpAndSettle();
       expect(turns(), 1);
+    },
+  );
+
+  testWidgets(
+    'conditional toolbar action scales while the trailing action stays put',
+    (tester) async {
+      var visible = false;
+      late StateSetter update;
+      const fixed = SizedBox(key: ValueKey('fixed'), width: 40, height: 40);
+      await tester.pumpWidget(
+        _page(
+          StatefulBuilder(
+            builder: (_, setState) {
+              update = setState;
+              return Row(
+                children: [
+                  const Spacer(),
+                  CalmAnimatedAction(
+                    child: visible
+                        ? const SizedBox.square(dimension: 40)
+                        : null,
+                  ),
+                  fixed,
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      final slot = find.byType(CalmAnimatedAction);
+      final trailing = find.byKey(fixed.key!);
+      final origin = tester.getTopLeft(trailing);
+      expect(tester.getSize(slot).width, 0);
+      update(() => visible = true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getSize(slot).width, inExclusiveRange(0, 40));
+      expect(
+        tester
+            .widget<ScaleTransition>(
+              find.descendant(of: slot, matching: find.byType(ScaleTransition)),
+            )
+            .scale
+            .value,
+        inExclusiveRange(0, 1),
+      );
+      expect(tester.getTopLeft(trailing), origin);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(slot).width, 40);
+      update(() => visible = false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 45));
+      expect(tester.getSize(slot).width, inExclusiveRange(0, 40));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(slot).width, 0);
+      expect(tester.getTopLeft(trailing), origin);
+    },
+  );
+
+  testWidgets(
+    'segmented controls center both labels vertically within the pill',
+    (tester) async {
+      await tester.pumpWidget(
+        _page(
+          const DefaultTabController(
+            length: 2,
+            child: CalmSegmentedTabBar<int>(
+              options: [
+                (value: 0, label: '下载队列', icon: Icons.download),
+                (value: 1, label: '已完成', icon: Icons.history),
+              ],
+            ),
+          ),
+        ),
+      );
+      final center = tester.getCenter(find.byType(CalmSegmentedTabBar<int>)).dy;
+      for (final icon in [Icons.download, Icons.history]) {
+        expect(tester.getCenter(find.byIcon(icon)).dy, closeTo(center, 0.01));
+      }
     },
   );
 

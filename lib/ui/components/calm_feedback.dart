@@ -1298,6 +1298,7 @@ class CalmErrorState extends StatelessWidget {
     this.primaryLabel,
     this.onPrimary,
     this.onRetry,
+    this.retrying = false,
     this.onCopied,
     this.retryLabel = '刷新重试',
     this.errorDetailMaxLines = 1,
@@ -1309,6 +1310,7 @@ class CalmErrorState extends StatelessWidget {
   final String? primaryLabel;
   final VoidCallback? onPrimary;
   final VoidCallback? onRetry;
+  final bool retrying;
   final VoidCallback? onCopied;
 
   /// 重试按钮文案；调用方用自己的 i18n 词条覆盖。
@@ -1424,6 +1426,7 @@ class CalmErrorState extends StatelessWidget {
               if (onRetry != null)
                 CalmButton(
                   label: retryLabel,
+                  loading: retrying,
                   icon: Icons.refresh_rounded,
                   variant: CalmButtonVariant.secondary,
                   size: CalmButtonSize.xs,

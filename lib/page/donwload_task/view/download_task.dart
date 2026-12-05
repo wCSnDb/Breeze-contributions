@@ -262,7 +262,7 @@ class _DownloadingTaskTile extends StatelessWidget {
       child: CalmCard(
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
               width: m.isMobile ? 36 : 32,
@@ -412,7 +412,7 @@ class _InactiveTaskTile extends StatelessWidget {
       child: CalmCard(
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
               width: m.isMobile ? 36 : 32,

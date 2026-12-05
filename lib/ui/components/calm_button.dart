@@ -41,10 +41,13 @@ class _CalmPressFeedbackState extends State<CalmPressFeedback>
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.enabled && !MediaQuery.disableAnimationsOf(context);
-    if (!enabled) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final enabled = widget.enabled && !reduceMotion;
+    if (reduceMotion) {
       _pointer = null;
       if (_press.isAnimating || _press.value != 0) _press.reset();
+    } else if (!enabled && _pointer != null) {
+      _cancel();
     }
     return Listener(
       behavior: HitTestBehavior.opaque,
@@ -255,12 +258,14 @@ class CalmIconButton extends StatefulWidget {
     this.size,
     this.iconSize,
     this.turns,
+    this.loading = false,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final bool selected;
   final bool ghost;
+  final bool loading;
   final String? tooltip;
   final double? size;
   final double? iconSize;
@@ -342,7 +347,7 @@ class _CalmIconButtonState extends State<CalmIconButton>
     final m = context.calmMetrics;
     final effectiveSize = widget.size ?? m.iconButtonSize;
     final effectiveIconSize = widget.iconSize ?? m.iconButtonIconSize;
-    final enabled = widget.onPressed != null;
+    final enabled = widget.onPressed != null && !widget.loading;
 
     final bg = widget.selected
         ? c.accentSoft
@@ -366,7 +371,14 @@ class _CalmIconButtonState extends State<CalmIconButton>
         ),
       ),
       alignment: Alignment.center,
-      child: rotates ? RotationTransition(turns: _motion, child: icon) : icon,
+      child: widget.loading
+          ? SizedBox.square(
+              dimension: effectiveIconSize,
+              child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+            )
+          : rotates
+          ? RotationTransition(turns: _motion, child: icon)
+          : icon,
     );
     final btn = MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -375,9 +387,7 @@ class _CalmIconButtonState extends State<CalmIconButton>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? _tap : null,
-        child: rotates
-            ? face
-            : CalmPressFeedback(enabled: enabled, child: face),
+        child: CalmPressFeedback(enabled: enabled, child: face),
       ),
     );
 

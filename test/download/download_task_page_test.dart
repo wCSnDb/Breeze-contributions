@@ -5,6 +5,7 @@ import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/donwload_task/view/download_task.dart';
 import 'package:zephyr/service/download/download_task_repository.dart';
 import 'package:zephyr/service/download/models/download_task_json.dart';
+import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/rust/rust_loader.dart';
 
 import '../test_helper.dart';
@@ -79,6 +80,17 @@ void main() {
     expect(alpha, findsNothing);
     await tester.tap(find.text('已完成').first);
     await waitFor(archive);
+    final card = find
+        .ancestor(of: archive, matching: find.byType(CalmCard))
+        .first;
+    final status = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.check_rounded),
+    );
+    expect(
+      tester.getCenter(status).dy,
+      closeTo(tester.getCenter(card).dy, 0.01),
+    );
     expect(find.text('最新在前'), findsOneWidget);
     expect(zebra, findsNothing);
     await tester.enterText(find.byType(TextField), 'missing');
