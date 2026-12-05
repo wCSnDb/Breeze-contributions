@@ -219,44 +219,7 @@ class _ComicInfoState extends State<_ComicInfo>
                     builder: (context, state) {
                       switch (state.status) {
                         case GetComicInfoStatus.initial:
-                          final flight = widget.coverFlight;
-                          if (flight == null) {
-                            return const Center(child: CalmLoading());
-                          }
-                          return LayoutBuilder(
-                            builder: (context, constraints) {
-                              final padding = _constrainedHorizontalPadding(
-                                constraints.maxWidth,
-                              );
-                              final width = constraints.maxWidth - 2 * padding;
-                              final wide = _isWideDesktop(constraints.maxWidth);
-                              final height = ComicParticularsWidget.coverHeight(
-                                width,
-                                wideDesktop: wide,
-                              );
-                              return Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  padding,
-                                  wide ? 14 : 8,
-                                  padding,
-                                  0,
-                                ),
-                                child: Align(
-                                  alignment: width < 520
-                                      ? Alignment.topCenter
-                                      : AlignmentDirectional.topStart,
-                                  child: SizedBox(
-                                    width: height * .75,
-                                    height: height,
-                                    child: flight.destination(
-                                      context,
-                                      flight.preview(),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          );
+                          return _loadingDetail(context);
                         case GetComicInfoStatus.failure:
                           if (state.result.contains("under review") &&
                               state.result.contains("1014")) {
@@ -400,7 +363,9 @@ class _ComicInfoState extends State<_ComicInfo>
   /// 轻盈顶栏：返回 / 回首页 / 追更 / 更多菜单，黑边框与阴影全部去掉。
   Widget _buildTopBar() {
     return CalmAppBar(
-      title: _title,
+      title: _title.isEmpty
+          ? (widget.coverFlight?.title ?? '').let(convertChineseForDisplay)
+          : _title,
       onBack: () => context.pop(),
       actions: [
         CalmIconButton(
@@ -472,6 +437,51 @@ class _ComicInfoState extends State<_ComicInfo>
         ),
       ],
     ];
+  }
+
+  Widget _loadingDetail(BuildContext context) {
+    final wide = _isWideDesktop(MediaQuery.sizeOf(context).width);
+    final staticLoading = context.select<GlobalSettingCubit, bool>(
+      (cubit) => cubit.state.eInkSetting.shouldRemoveLoadingSpinner,
+    );
+    return TickerMode(
+      enabled: !staticLoading && !MediaQuery.disableAnimationsOf(context),
+      child: CustomScrollView(
+        primary: false,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.only(top: wide ? 14 : 8),
+            sliver: _constrainedSliver(
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ComicParticularsWidget(
+                      comicInfo: null,
+                      from: widget.from,
+                      type: _type,
+                      coverFlight: widget.coverFlight,
+                      wideDesktop: wide,
+                    ),
+                    _buildDivider(),
+                    CalmSectionHeader(title: t.comicInfo.chapterList),
+                    const SizedBox(height: 12),
+                    const Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        CalmSkeletonBox(width: 104, height: 36),
+                        CalmSkeletonBox(width: 104, height: 36),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _infoView(

@@ -213,6 +213,7 @@ class DiscoverSchemeRenderer {
                     borderRadius: BorderRadius.circular(12),
                     child: LayoutBuilder(
                       builder: (context, constraints) => CoverWidget(
+                        title: title,
                         fileServer: coverUrl,
                         path: coverPath,
                         id: title,

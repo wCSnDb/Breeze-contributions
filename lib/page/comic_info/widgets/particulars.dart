@@ -25,7 +25,7 @@ import 'package:zephyr/widgets/toast.dart';
 
 class ComicParticularsWidget extends StatelessWidget {
   final ComicCoverFlight? coverFlight;
-  final ComicInfo comicInfo;
+  final ComicInfo? comicInfo;
   final String from;
   final ComicEntryType type;
   final VoidCallback? onContinueRead;
@@ -60,14 +60,17 @@ class ComicParticularsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pictureInfo = PictureInfo(
-      from: from,
-      url: comicInfo.cover.url,
-      path: comicInfo.cover.path,
-      chapterId: '',
-      pictureType: PictureType.cover,
-      cartoonId: comicInfo.id,
-    );
+    final comic = comicInfo;
+    final pictureInfo = comic == null
+        ? null
+        : PictureInfo(
+            from: from,
+            url: comic.cover.url,
+            path: comic.cover.path,
+            chapterId: '',
+            pictureType: PictureType.cover,
+            cartoonId: comic.id,
+          );
 
     return SizedBox(
       width: double.infinity,
@@ -80,13 +83,41 @@ class ComicParticularsWidget extends StatelessWidget {
           );
           final framedCover = _framedCover(
             context,
-            Cover(
-              pictureInfo: pictureInfo,
-              preview: coverFlight?.image,
-              height: height,
-              onTap: onCoverTap,
-            ),
+            pictureInfo == null
+                ? SizedBox(
+                    width: height * .75,
+                    height: height,
+                    child: coverFlight?.image == null
+                        ? CalmSkeletonBox(height: height, radius: 16)
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image(
+                              image: coverFlight!.image!,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                  )
+                : Cover(
+                    pictureInfo: pictureInfo,
+                    preview: coverFlight?.image,
+                    height: height,
+                    onTap: onCoverTap,
+                  ),
           );
+          final info = comic == null
+              ? _PendingInfo(
+                  preview: coverFlight,
+                  from: from,
+                  largeTitle: isWide,
+                )
+              : _InfoColumn(
+                  comicInfo: comic,
+                  from: from,
+                  type: type,
+                  onContinueRead: onContinueRead,
+                  inlineActions: isWide ? desktopInlineActions : null,
+                  largeTitle: isWide,
+                );
           if (isWide) {
             // 320 * 3 / 4 = 240，确保封面、主阅读按钮与左侧创作者卡片严格等宽。
             final coverWidth = height / 4 * 3;
@@ -115,14 +146,7 @@ class ComicParticularsWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _InfoColumn(
-                        comicInfo: comicInfo,
-                        from: from,
-                        type: type,
-                        onContinueRead: onContinueRead,
-                        inlineActions: desktopInlineActions,
-                        largeTitle: true,
-                      ),
+                      info,
                       if (desktopDetails != null) ...[
                         const SizedBox(height: 14),
                         desktopDetails!,
@@ -135,13 +159,6 @@ class ComicParticularsWidget extends StatelessWidget {
           }
 
           final compact = constraints.maxWidth < 520;
-          final info = _InfoColumn(
-            comicInfo: comicInfo,
-            from: from,
-            type: type,
-            onContinueRead: onContinueRead,
-          );
-
           if (compact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,39 +330,16 @@ class _InfoColumnState extends State<_InfoColumn> {
 
   @override
   Widget build(BuildContext context) {
-    final displaySource = context.select<PluginRegistryCubit, String>(
-      (cubit) => cubit.state.pluginName(_normalizePluginId(widget.from)),
-    );
-    final c = context.calm;
-    final m = context.calmMetrics;
-    final titleStyle = TextStyle(
-      fontSize: m.isMobile ? m.titleLarge : (widget.largeTitle ? 21 : 19),
-      fontWeight: widget.largeTitle ? FontWeight.w700 : FontWeight.w600,
-      height: widget.largeTitle ? 1.28 : 1.25,
-      letterSpacing: -0.2,
-      color: c.text,
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _InfoPill(icon: Icons.extension_outlined, label: displaySource),
-            if (_storageSize != null)
-              _InfoPill(
-                icon: Icons.storage_rounded,
-                label: _formatFileSize(_storageSize!),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SelectableText(
-          widget.comicInfo.title.let(convertChineseForDisplay),
-          style: titleStyle,
+        _InfoHeading(
+          from: widget.from,
+          title: widget.comicInfo.title,
+          largeTitle: widget.largeTitle,
+          storageLabel: _storageSize == null
+              ? null
+              : _formatFileSize(_storageSize!),
         ),
         if (widget.comicInfo.titleMeta.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -365,6 +359,56 @@ class _InfoColumnState extends State<_InfoColumn> {
       ],
     );
   }
+}
+
+class _InfoHeading extends StatelessWidget {
+  const _InfoHeading({
+    required this.from,
+    required this.title,
+    required this.largeTitle,
+    this.storageLabel,
+  });
+  final String from;
+  final String? title;
+  final bool largeTitle;
+  final String? storageLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final displaySource = context.select<PluginRegistryCubit, String>(
+      (cubit) => cubit.state.pluginName(_normalizePluginId(from)),
+    );
+    final c = context.calm;
+    final m = context.calmMetrics;
+    final titleStyle = TextStyle(
+      fontSize: m.isMobile ? m.titleLarge : (largeTitle ? 21 : 19),
+      fontWeight: largeTitle ? FontWeight.w700 : FontWeight.w600,
+      height: largeTitle ? 1.28 : 1.25,
+      letterSpacing: -0.2,
+      color: c.text,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _InfoPill(icon: Icons.extension_outlined, label: displaySource),
+            if (storageLabel != null)
+              _InfoPill(icon: Icons.storage_rounded, label: storageLabel!),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (title case final value?)
+          SelectableText(value.let(convertChineseForDisplay), style: titleStyle)
+        else
+          const CalmSkeletonBox(width: 152, height: 20),
+      ],
+    );
+  }
 
   String _normalizePluginId(String raw) {
     var value = raw.trim();
@@ -372,6 +416,64 @@ class _InfoColumnState extends State<_InfoColumn> {
       value = value.substring(1, value.length - 1).trim();
     }
     return value;
+  }
+}
+
+class _PendingInfo extends StatelessWidget {
+  const _PendingInfo({
+    required this.preview,
+    required this.from,
+    required this.largeTitle,
+  });
+  final ComicCoverFlight? preview;
+  final String from;
+  final bool largeTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InfoHeading(
+          from: from,
+          title: preview?.title.trim().isNotEmpty == true
+              ? preview!.title
+              : null,
+          largeTitle: largeTitle,
+        ),
+        for (final line in preview?.details ?? const <String>[])
+          if (line.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                convertChineseForDisplay(line),
+                style: TextStyle(
+                  fontSize: context.calmMetrics.body,
+                  color: context.calm.text2,
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
+        const FractionallySizedBox(
+          widthFactor: .78,
+          child: CalmSkeletonBox(height: 10),
+        ),
+        const SizedBox(height: 8),
+        const FractionallySizedBox(
+          widthFactor: .56,
+          child: CalmSkeletonBox(height: 10),
+        ),
+        const SizedBox(height: 12),
+        const Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            CalmSkeletonBox(width: 90, height: 28, radius: 14),
+            CalmSkeletonBox(width: 64, height: 28, radius: 14),
+          ],
+        ),
+      ],
+    );
   }
 }
 
