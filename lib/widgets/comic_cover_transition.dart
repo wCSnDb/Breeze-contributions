@@ -1,19 +1,8 @@
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/ui/ui.dart';
-
-/// 手机标签页的可用区域以外才是底栏；普通详情和桌面页面没有这个遮挡区。
-class ComicCoverTabBody extends InheritedWidget {
-  const ComicCoverTabBody({super.key, required super.child});
-
-  static double? bottomOf(BuildContext context) => ComicCoverFlight.bounds(
-    context.getElementForInheritedWidgetOfExactType<ComicCoverTabBody>(),
-  )?.bottom;
-
-  @override
-  bool updateShouldNotify(ComicCoverTabBody oldWidget) => false;
-}
 
 /// 转场绑定点中的卡片。即使多处展示同一本漫画，返回也有独立的目标位置。
 class ComicCoverFlight {
@@ -25,7 +14,8 @@ class ComicCoverFlight {
     this.start,
     this.sourceBounds,
     this.radius = 0,
-    this.tabBodyBottom,
+    this.sourceViewport,
+    this.foreground,
     this.onDepart,
   });
 
@@ -35,7 +25,8 @@ class ComicCoverFlight {
   final Future<ImageProvider?>? pendingImage;
   final Rect? start;
   final Rect? Function()? sourceBounds;
-  final double? tabBodyBottom;
+  final Rect? sourceViewport;
+  final Widget? foreground;
   final ValueChanged<ModalRoute<dynamic>>? onDepart;
   ModalRoute<dynamic>? _route;
 
@@ -75,10 +66,29 @@ class ComicCoverFlight {
     return rect.isFinite && !rect.isEmpty ? rect : null;
   }
 
+  /// 横向书单可能嵌在纵向列表里，两层可视区域都影响卡片的首帧。
+  static Rect? viewportOf(BuildContext context) {
+    Rect? viewport;
+    RenderObject? node = context.findRenderObject();
+    while (node != null) {
+      if (node is RenderAbstractViewport) {
+        final bounds = MatrixUtils.transformRect(
+          node.getTransformTo(null),
+          node.paintBounds,
+        );
+        viewport = viewport?.intersect(bounds) ?? bounds;
+      }
+      node = node.parent;
+    }
+    return viewport;
+  }
+
   Rect? _visibleSource(BuildContext context) {
     final rect = sourceBounds?.call();
     final viewport = Offset.zero & MediaQuery.sizeOf(context);
-    return rect != null && viewport.overlaps(rect) ? rect : null;
+    return rect != null && (sourceViewport ?? viewport).overlaps(rect)
+        ? rect
+        : null;
   }
 
   Widget destination(BuildContext context, Widget child) {
@@ -142,7 +152,7 @@ class ComicCoverPreview extends StatelessWidget {
   }
 }
 
-/// 封面单独在原生页面过渡上层移动，底色一直遮住旧页底栏。
+/// 页面和导航栏随平台路由过渡，封面单独移动。
 Widget comicCoverPageTransitions(
   BuildContext context,
   Animation<double> animation,
@@ -168,14 +178,6 @@ Widget comicCoverPageTransitions(
   return Stack(
     fit: StackFit.expand,
     children: [
-      if (flight.tabBodyBottom case final bottom?)
-        Positioned(
-          left: 0,
-          right: 0,
-          top: bottom.clamp(0.0, MediaQuery.sizeOf(context).height).toDouble(),
-          bottom: 0,
-          child: IgnorePointer(child: ColoredBox(color: context.calm.bg)),
-        ),
       native,
       IgnorePointer(
         child: ExcludeSemantics(
@@ -199,9 +201,8 @@ Widget comicCoverPageTransitions(
               final overlay =
                   Navigator.of(context).overlay?.context.findRenderObject()
                       as RenderBox?;
-              final start = source.shift(
-                -(overlay?.localToGlobal(Offset.zero) ?? Offset.zero),
-              );
+              final origin = overlay?.localToGlobal(Offset.zero) ?? Offset.zero;
+              final start = source.shift(-origin);
               final viewport = Offset.zero & MediaQuery.sizeOf(context);
               if (returning &&
                   (target == null ||
@@ -211,18 +212,45 @@ Widget comicCoverPageTransitions(
               }
               final progress = flight._movement!.value;
               final rect = Rect.lerp(start, target ?? start, progress)!;
-              return Stack(
-                children: [
-                  Positioned.fromRect(
-                    rect: rect,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        flight.radius + (16 - flight.radius) * progress,
+              final sourceClip = flight.sourceViewport?.shift(-origin);
+              final clip = sourceClip == null
+                  ? viewport
+                  : Rect.lerp(
+                      sourceClip,
+                      sourceClip.expandToInclude(target ?? start),
+                      progress,
+                    )!;
+              return ClipRect(
+                clipper: _FlightClip(clip),
+                child: Stack(
+                  children: [
+                    Positioned.fromRect(
+                      rect: rect,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          flight.radius + (16 - flight.radius) * progress,
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            thumbnail!,
+                            if (flight.foreground case final foreground?)
+                              Opacity(
+                                opacity: 1 - progress,
+                                child: FittedBox(
+                                  fit: BoxFit.fill,
+                                  child: SizedBox.fromSize(
+                                    size: source.size,
+                                    child: foreground,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                      child: thumbnail,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -230,4 +258,16 @@ Widget comicCoverPageTransitions(
       ),
     ],
   );
+}
+
+class _FlightClip extends CustomClipper<Rect> {
+  const _FlightClip(this.bounds);
+
+  final Rect bounds;
+
+  @override
+  Rect getClip(Size size) => bounds;
+
+  @override
+  bool shouldReclip(_FlightClip oldClipper) => oldClipper.bounds != bounds;
 }

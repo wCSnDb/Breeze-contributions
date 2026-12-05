@@ -184,13 +184,14 @@ class ComicParticularsWidget extends StatelessWidget {
 
   /// 封面外框：柔和弥散投影，让封面从画布上“浮”起来一格。
   Widget _framedCover(BuildContext context, Widget cover) {
-    return Container(
+    final framed = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: context.calm.shadowMd,
       ),
-      child: coverFlight?.destination(context, cover) ?? cover,
+      child: cover,
     );
+    return coverFlight?.destination(context, framed) ?? framed;
   }
 }
 

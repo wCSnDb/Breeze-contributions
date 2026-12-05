@@ -363,9 +363,13 @@ class _ComicInfoState extends State<_ComicInfo>
   /// 轻盈顶栏：返回 / 回首页 / 追更 / 更多菜单，黑边框与阴影全部去掉。
   Widget _buildTopBar() {
     return CalmAppBar(
-      title: _title.isEmpty
-          ? (widget.coverFlight?.title ?? '').let(convertChineseForDisplay)
-          : _title,
+      title: convertChineseForDisplay(
+        context.select<GetComicInfoBloc, String?>(
+              (bloc) => bloc.state.allInfo?.comicInfo.title,
+            ) ??
+            widget.coverFlight?.title ??
+            '',
+      ),
       onBack: () => context.pop(),
       actions: [
         CalmIconButton(

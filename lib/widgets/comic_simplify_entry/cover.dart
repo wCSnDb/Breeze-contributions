@@ -16,6 +16,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 
 class CoverWidget extends StatefulWidget {
   final String? title;
+  final Widget? foreground;
   final String fileServer;
   final String path;
   final String id;
@@ -28,6 +29,7 @@ class CoverWidget extends StatefulWidget {
   const CoverWidget({
     super.key,
     this.title,
+    this.foreground,
     required this.fileServer,
     required this.path,
     required this.id,
@@ -61,7 +63,10 @@ class CoverWidget extends StatefulWidget {
           pendingImage: image == null ? state._awaitThumbnail() : null,
           start: start,
           radius: state._radius,
-          tabBodyBottom: ComicCoverTabBody.bottomOf(card),
+          foreground: state.widget.foreground == null
+              ? null
+              : InheritedTheme.captureAll(element, state.widget.foreground!),
+          sourceViewport: ComicCoverFlight.viewportOf(element),
           onDepart: (route) => ref.target?._hideThumbnail(route, picture),
           sourceBounds: () {
             final current = ref.target;
@@ -173,114 +178,127 @@ class _CoverWidgetState extends State<CoverWidget> {
     final c = context.calm;
     final m = context.calmMetrics;
     final radius = _radius;
-    return BlocProvider.value(
+    final image = BlocProvider.value(
       value: _bloc,
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: BlocBuilder<PictureBloc, PictureLoadState>(
-          // 只在图片路径/状态变化时重建，避免无关 rebuild 重新 resolve。
-          buildWhen: (prev, curr) =>
-              prev.status != curr.status ||
-              prev.imagePath != curr.imagePath ||
-              prev.result != curr.result,
-          builder: (context, state) {
-            switch (state.status) {
-              case PictureLoadStatus.initial:
-                // 占位保持静态（不用骨架动画/转圈）：墨水屏模式下反复重绘
-                // 会留下残影，静态微图标在所有平台都不会持续驱动刷新。
-                if (_coverRoute != null) return const SizedBox.expand();
+      child: BlocBuilder<PictureBloc, PictureLoadState>(
+        // 只在图片路径/状态变化时重建，避免无关 rebuild 重新 resolve。
+        buildWhen: (prev, curr) =>
+            prev.status != curr.status ||
+            prev.imagePath != curr.imagePath ||
+            prev.result != curr.result,
+        builder: (context, state) {
+          switch (state.status) {
+            case PictureLoadStatus.initial:
+              // 占位保持静态（不用骨架动画/转圈）：墨水屏模式下反复重绘
+              // 会留下残影，静态微图标在所有平台都不会持续驱动刷新。
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(radius),
+                child: const ComicCoverPreview(),
+              );
+            case PictureLoadStatus.success:
+              // image 对象缓存：选中切换等无关 rebuild 不 new provider，
+              // DecorationImage 相等就不重新 resolve，封面不闪。
+              // 只按目标框等比缩放，保持原图宽高比；再由 BoxFit.cover
+              // 裁切。exact 会把封面强行拉成目标框比例（挤压变形）。
+              if (_imageProvider == null ||
+                  _imageProviderPath != state.imagePath) {
+                _imageProviderPath = state.imagePath;
+                _imageProvider = ResizeImage(
+                  FileImage(File(state.imagePath!)),
+                  width: decodeWidth < 1 ? 1 : decodeWidth,
+                  height: decodeHeight < 1 ? 1 : decodeHeight,
+                  policy: ResizeImagePolicy.fit,
+                );
+              }
+              _resolveThumbnail(_imageProvider);
+              return RepaintBoundary(
+                // 用解析后的绝对文件路径做 key：路径一变，图片元素强制
+                // 重建，不依赖 Flutter 复用旧 State。
+                key: ValueKey(state.imagePath),
+                child: Container(
+                  width: width,
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: c.surface2,
+                    borderRadius: BorderRadius.circular(radius),
+                    image: DecorationImage(
+                      fit: BoxFit.cover,
+                      image: _imageProvider!,
+                      onError: (error, stackTrace) {
+                        logger.d(
+                          '图片解码失败: ${state.imagePath}',
+                          error: error,
+                          stackTrace: stackTrace,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            case PictureLoadStatus.failure:
+              if (state.result.toString().contains('404')) {
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(radius),
-                  child: const ComicCoverPreview(),
+                  child: Image.asset(
+                    'asset/image/error_image/404.png',
+                    fit: BoxFit.cover,
+                  ),
                 );
-              case PictureLoadStatus.success:
-                // image 对象缓存：选中切换等无关 rebuild 不 new provider，
-                // DecorationImage 相等就不重新 resolve，封面不闪。
-                // 只按目标框等比缩放，保持原图宽高比；再由 BoxFit.cover
-                // 裁切。exact 会把封面强行拉成目标框比例（挤压变形）。
-                if (_imageProvider == null ||
-                    _imageProviderPath != state.imagePath) {
-                  _imageProviderPath = state.imagePath;
-                  _imageProvider = ResizeImage(
-                    FileImage(File(state.imagePath!)),
-                    width: decodeWidth < 1 ? 1 : decodeWidth,
-                    height: decodeHeight < 1 ? 1 : decodeHeight,
-                    policy: ResizeImagePolicy.fit,
-                  );
-                }
-                _resolveThumbnail(_imageProvider);
-                if (_coverRoute != null) return const SizedBox.expand();
-                return RepaintBoundary(
-                  // 用解析后的绝对文件路径做 key：路径一变，图片元素强制
-                  // 重建，不依赖 Flutter 复用旧 State。
-                  key: ValueKey(state.imagePath),
+              }
+              return MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () {
+                    context.read<PictureBloc>().add(GetPicture(_pictureInfo));
+                  },
                   child: Container(
                     width: width,
                     height: height,
                     decoration: BoxDecoration(
                       color: c.surface2,
                       borderRadius: BorderRadius.circular(radius),
-                      image: DecorationImage(
-                        fit: BoxFit.cover,
-                        image: _imageProvider!,
-                        onError: (error, stackTrace) {
-                          logger.d(
-                            '图片解码失败: ${state.imagePath}',
-                            error: error,
-                            stackTrace: stackTrace,
-                          );
-                        },
-                      ),
                     ),
-                  ),
-                );
-              case PictureLoadStatus.failure:
-                if (_coverRoute != null) return const SizedBox.expand();
-                if (state.result.toString().contains('404')) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(radius),
-                    child: Image.asset(
-                      'asset/image/error_image/404.png',
-                      fit: BoxFit.cover,
-                    ),
-                  );
-                }
-                return MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () {
-                      context.read<PictureBloc>().add(GetPicture(_pictureInfo));
-                    },
+                    alignment: Alignment.center,
                     child: Container(
-                      width: width,
-                      height: height,
+                      width: m.isMobile ? 34 : 30,
+                      height: m.isMobile ? 34 : 30,
                       decoration: BoxDecoration(
-                        color: c.surface2,
-                        borderRadius: BorderRadius.circular(radius),
+                        color: c.surface,
+                        shape: BoxShape.circle,
+                        boxShadow: c.shadowSm,
                       ),
                       alignment: Alignment.center,
-                      child: Container(
-                        width: m.isMobile ? 34 : 30,
-                        height: m.isMobile ? 34 : 30,
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          shape: BoxShape.circle,
-                          boxShadow: c.shadowSm,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.refresh_rounded,
-                          size: m.isMobile ? 18 : 16,
-                          color: c.text2,
-                        ),
+                      child: Icon(
+                        Icons.refresh_rounded,
+                        size: m.isMobile ? 18 : 16,
+                        color: c.text2,
                       ),
                     ),
                   ),
-                );
-            }
-          },
-        ),
+                ),
+              );
+          }
+        },
+      ),
+    );
+
+    final animation = _coverRoute?.animation ?? kAlwaysDismissedAnimation;
+    return SizedBox(
+      width: width,
+      height: height,
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (_, child) =>
+            Opacity(opacity: animation.isDismissed ? 1 : 0, child: child),
+        child: widget.foreground == null
+            ? image
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(radius),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [image, widget.foreground!],
+                ),
+              ),
       ),
     );
   }
