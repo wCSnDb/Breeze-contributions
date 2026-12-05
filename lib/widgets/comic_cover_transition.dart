@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
@@ -83,17 +85,49 @@ class ComicCoverFlight {
     return viewport;
   }
 
-  Rect? _visibleSource(BuildContext context) {
-    final rect = sourceBounds?.call();
-    final viewport = Offset.zero & MediaQuery.sizeOf(context);
-    return rect != null && (sourceViewport ?? viewport).overlaps(rect)
-        ? rect
-        : null;
+  // Sliver 离屏后可能回收子元素，仍可用滚动位移推回封面的真实位置。
+  static Rect Function() scrollAnchor(BuildContext context, Rect rect) {
+    final positions = <(WeakReference<ScrollPosition>, double)>[];
+    context.visitAncestorElements((element) {
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final position = (element.state as ScrollableState).position;
+        if (position.hasPixels) {
+          positions.add((WeakReference(position), position.pixels));
+        }
+      }
+      return true;
+    });
+    return () {
+      var offset = Offset.zero;
+      for (final (ref, initial) in positions) {
+        final position = ref.target;
+        if (position == null || !position.hasPixels) continue;
+        final delta = initial - position.pixels;
+        offset += switch (position.axisDirection) {
+          AxisDirection.down => Offset(0, delta),
+          AxisDirection.up => Offset(0, -delta),
+          AxisDirection.right => Offset(delta, 0),
+          AxisDirection.left => Offset(-delta, 0),
+        };
+      }
+      return rect.shift(offset);
+    };
+  }
+
+  Rect Function()? _targetAnchor;
+
+  void _rememberTarget() {
+    final element = _targetKey.currentContext;
+    final page = _pageKey.currentContext?.findRenderObject();
+    if (element == null || page == null) return;
+    final rect = bounds(element, ancestor: page);
+    if (rect != null) _targetAnchor = scrollAnchor(element, rect);
   }
 
   Widget destination(BuildContext context, Widget child) {
     final animation = ModalRoute.of(context)?.animation;
     if (animation == null || !canFly) return child;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rememberTarget());
     return KeyedSubtree(
       key: _targetKey,
       child: AnimatedBuilder(
@@ -105,7 +139,7 @@ class ComicCoverFlight {
                   MediaQuery.disableAnimationsOf(context) ||
                   eInkInstantRoutes ||
                   (animation.status == AnimationStatus.reverse &&
-                      _visibleSource(context) == null)
+                      sourceBounds?.call() == null)
               ? 1
               : 0,
           child: child,
@@ -188,31 +222,30 @@ Widget comicCoverPageTransitions(
               if (animation.isCompleted) return const SizedBox.shrink();
               final returning = animation.status == AnimationStatus.reverse;
               final source = returning
-                  ? flight._visibleSource(context)
+                  ? flight.sourceBounds?.call()
                   : flight.start;
               if (source == null) return const SizedBox.shrink();
               final page = flight._pageKey.currentContext?.findRenderObject();
-              final target = page == null
+              final measured = page == null
                   ? null
                   : ComicCoverFlight.bounds(
                       flight._targetKey.currentContext,
                       ancestor: page,
                     );
+              final target = measured ?? flight._targetAnchor?.call();
               final overlay =
                   Navigator.of(context).overlay?.context.findRenderObject()
                       as RenderBox?;
               final origin = overlay?.localToGlobal(Offset.zero) ?? Offset.zero;
               final start = source.shift(-origin);
               final viewport = Offset.zero & MediaQuery.sizeOf(context);
-              if (returning &&
-                  (target == null ||
-                      !viewport.overlaps(start) ||
-                      !viewport.overlaps(target))) {
-                return const SizedBox.shrink();
-              }
-              final progress = flight._movement!.value;
-              final rect = Rect.lerp(start, target ?? start, progress)!;
+              if (returning && target == null) return const SizedBox.shrink();
               final sourceViewport = flight.sourceViewport?.shift(-origin);
+              final end = target ?? start;
+              final first = _edgeContact(start, end, sourceViewport ?? viewport);
+              final last = _edgeContact(end, start, viewport);
+              final progress = flight._movement!.value;
+              final rect = Rect.lerp(first, last, progress)!;
               final clip = sourceViewport == null
                   ? null
                   : _FlightClip.at(sourceViewport, start, rect, viewport);
@@ -255,6 +288,21 @@ Widget comicCoverPageTransitions(
       ),
     ],
   );
+}
+
+// 截去路径完全不可见的部分。从矩形边缘首次接触视口处起算，
+// 横纵方向共用同一进度，斜向进入时不会改变轨迹或宽高变化。
+Rect _edgeContact(Rect from, Rect to, Rect view) {
+  if (view.overlaps(from)) return from;
+  var t = 0.0;
+  void enter(double distance, double travel) {
+    if (distance > 0 && travel > 0) t = math.max(t, distance / travel);
+  }
+  enter(view.left - from.right, to.right - from.right);
+  enter(from.left - view.right, from.left - to.left);
+  enter(view.top - from.bottom, to.bottom - from.bottom);
+  enter(from.top - view.bottom, from.top - to.top);
+  return Rect.lerp(from, to, t.clamp(0.0, 1.0))!;
 }
 
 class _FlightClip extends CustomClipper<Rect> {

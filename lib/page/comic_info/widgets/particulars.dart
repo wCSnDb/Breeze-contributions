@@ -33,6 +33,7 @@ class ComicParticularsWidget extends StatelessWidget {
   final bool wideDesktop;
   final Widget? desktopPrimaryAction;
   final Widget? desktopLeftExtra;
+  final Animation<double> reveal;
   final Widget? desktopInlineActions;
   final Widget? desktopDetails;
 
@@ -47,6 +48,7 @@ class ComicParticularsWidget extends StatelessWidget {
     this.wideDesktop = false,
     this.desktopPrimaryAction,
     this.desktopLeftExtra,
+    this.reveal = kAlwaysCompleteAnimation,
     this.desktopInlineActions,
     this.desktopDetails,
   });
@@ -106,11 +108,13 @@ class ComicParticularsWidget extends StatelessWidget {
           final info = comic == null
               ? _PendingInfo(
                   preview: coverFlight,
+                  inlineActions: isWide ? desktopInlineActions : null,
                   from: from,
                   largeTitle: isWide,
                 )
               : _InfoColumn(
                   comicInfo: comic,
+                  reveal: reveal,
                   from: from,
                   type: type,
                   onContinueRead: onContinueRead,
@@ -198,6 +202,7 @@ class ComicParticularsWidget extends StatelessWidget {
 class _InfoColumn extends StatefulWidget {
   const _InfoColumn({
     required this.comicInfo,
+    required this.reveal,
     required this.from,
     required this.type,
     required this.onContinueRead,
@@ -206,6 +211,7 @@ class _InfoColumn extends StatefulWidget {
   });
 
   final ComicInfo comicInfo;
+  final Animation<double> reveal;
   final String from;
   final ComicEntryType type;
   final VoidCallback? onContinueRead;
@@ -343,12 +349,15 @@ class _InfoColumnState extends State<_InfoColumn> {
         ),
         if (widget.comicInfo.titleMeta.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: widget.comicInfo.titleMeta
-                .map((item) => _MetaPill(item: item))
-                .toList(),
+          FadeTransition(
+            opacity: widget.reveal,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: widget.comicInfo.titleMeta
+                  .map((item) => _MetaPill(item: item))
+                  .toList(),
+            ),
           ),
         ],
         if (widget.inlineActions != null) ...[
@@ -424,10 +433,12 @@ class _PendingInfo extends StatelessWidget {
     required this.preview,
     required this.from,
     required this.largeTitle,
+    this.inlineActions,
   });
   final ComicCoverFlight? preview;
   final String from;
   final bool largeTitle;
+  final Widget? inlineActions;
 
   @override
   Widget build(BuildContext context) {
@@ -441,37 +452,22 @@ class _PendingInfo extends StatelessWidget {
               : null,
           largeTitle: largeTitle,
         ),
-        for (final line in preview?.details ?? const <String>[])
-          if (line.trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                convertChineseForDisplay(line),
-                style: TextStyle(
-                  fontSize: context.calmMetrics.body,
-                  color: context.calm.text2,
-                ),
-              ),
-            ),
-        const SizedBox(height: 16),
-        const FractionallySizedBox(
-          widthFactor: .78,
-          child: CalmSkeletonBox(height: 10),
-        ),
-        const SizedBox(height: 8),
-        const FractionallySizedBox(
-          widthFactor: .56,
-          child: CalmSkeletonBox(height: 10),
-        ),
         const SizedBox(height: 12),
-        const Wrap(
+        Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            CalmSkeletonBox(width: 90, height: 28, radius: 14),
-            CalmSkeletonBox(width: 64, height: 28, radius: 14),
+            for (final line in preview?.details ?? const <String>[])
+              if (line.trim().isNotEmpty)
+                _MetaPill(item: ComicInfoActionItem(name: line)),
+            const CalmSkeletonBox(width: 94, height: 32, radius: 16),
+            const CalmSkeletonBox(width: 68, height: 32, radius: 16),
           ],
         ),
+        if (inlineActions != null) ...[
+          const SizedBox(height: 14),
+          inlineActions!,
+        ],
       ],
     );
   }

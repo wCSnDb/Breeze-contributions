@@ -36,6 +36,54 @@ void main() {
     expect(preview.canFly, isFalse);
   });
 
+  for (final detailOutside in [true, false]) {
+    testWidgets('离屏封面沿原方向经过边缘，详情端离屏=$detailOutside', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      const source = Rect.fromLTWH(50, 300, 90, 120);
+      const detail = Rect.fromLTWH(280, 60, 160, 210);
+      const outside = Offset(2000, -2400);
+      final destination = ValueNotifier(detail);
+      var currentSource = source;
+      final flight = ComicCoverFlight(start: source, sourceBounds: () => currentSource);
+      await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const Scaffold()));
+      navigator.currentState!.push(PageRouteBuilder<void>(
+        settings: RouteSettings(arguments: ComicInfoRouteArgs(
+          comicId: 'edge', from: 'test', type: ComicEntryType.normal, coverFlight: flight,
+        )),
+        reverseTransitionDuration: const Duration(milliseconds: 320),
+        transitionsBuilder: comicCoverPageTransitions,
+        pageBuilder: (context, _, _) => ValueListenableBuilder<Rect>(
+          valueListenable: destination,
+          builder: (_, rect, _) => Stack(children: [
+            Positioned.fromRect(rect: rect, child: flight.destination(context, const SizedBox.expand())),
+          ]),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      if (detailOutside) {
+        destination.value = detail.shift(outside);
+      } else {
+        currentSource = source.shift(outside);
+      }
+      await tester.pump();
+      navigator.currentState!.pop();
+      await tester.pump();
+      final moving = find.byType(ComicCoverPreview);
+      final screen = Offset.zero & tester.getSize(find.byType(Navigator));
+      await tester.pump(const Duration(milliseconds: 16));
+      final first = tester.getRect(moving);
+      await tester.pump(const Duration(milliseconds: 144));
+      final middle = tester.getRect(moving);
+      expect(screen.overlaps(middle), isTrue);
+      expect(middle.center.dy, detailOutside ? greaterThan(first.center.dy) : lessThan(first.center.dy));
+      await tester.pump(const Duration(milliseconds: 150));
+      final edge = detailOutside ? first : tester.getRect(moving);
+      expect(edge.bottom.abs() < 45 || (edge.left - screen.right).abs() < 45, isTrue);
+      await tester.pumpAndSettle();
+      destination.dispose();
+    });
+  }
+
   for (final (sourceSurvives, imageReady) in [
     (true, true),
     (true, false),
