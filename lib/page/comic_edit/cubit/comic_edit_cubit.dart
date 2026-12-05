@@ -11,6 +11,7 @@ class ComicEditState {
   const ComicEditState({
     this.loading = true,
     this.busy = false,
+    this.imageRevision = 0,
     this.locked = false,
     this.error = '',
     this.record,
@@ -21,6 +22,7 @@ class ComicEditState {
 
   final bool loading;
   final bool busy;
+  final Object imageRevision;
   final bool locked;
   final String error;
   final UnifiedComicDownload? record;
@@ -56,6 +58,7 @@ class ComicEditState {
   ComicEditState copyWith({
     bool? loading,
     bool? busy,
+    Object? imageRevision,
     bool? locked,
     String? error,
     UnifiedComicDownload? record,
@@ -66,6 +69,7 @@ class ComicEditState {
     return ComicEditState(
       loading: loading ?? this.loading,
       busy: busy ?? this.busy,
+      imageRevision: imageRevision ?? this.imageRevision,
       locked: locked ?? this.locked,
       error: error ?? this.error,
       record: record ?? this.record,
@@ -90,7 +94,7 @@ class ComicEditCubit extends Cubit<ComicEditState> {
     try {
       final record = await _service.findRecord(from, comicId);
       if (record == null) {
-        emit(state.copyWith(loading: false, error: t.comicEdit.notFound));
+        emit(ComicEditState(loading: false, error: t.comicEdit.notFound));
         return;
       }
       if (await _service.hasIncompleteDownload(from, comicId)) {
@@ -102,6 +106,7 @@ class ComicEditCubit extends Cubit<ComicEditState> {
         state.copyWith(
           loading: false,
           locked: false,
+          imageRevision: Object(),
           record: record,
           document: document,
           selectedChapterId: _resolveSelectedChapter(

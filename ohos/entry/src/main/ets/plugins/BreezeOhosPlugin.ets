@@ -66,6 +66,8 @@ export default class BreezeOhosPlugin implements FlutterPlugin {
           this.openFile(call, result);
         } else if (call.method === 'saveImage') {
           this.saveImage(call, result);
+        } else if (call.method === 'pickPhotos') {
+          this.pickPhotos(call, result);
         } else if (call.method === 'pickFile') {
           this.pickDocuments(call, result, false);
         } else if (call.method === 'pickFiles') {
@@ -224,6 +226,19 @@ export default class BreezeOhosPlugin implements FlutterPlugin {
       fs.closeSync(dst);
     }
     return cachePath;
+  }
+
+  private async pickPhotos(call: MethodCall, result: MethodResult): Promise<void> {
+    try {
+      const options = new photoAccessHelper.PhotoSelectOptions();
+      options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      options.maxSelectNumber = (call.argument('multiple') as boolean) ? 50 : 1;
+      const selected = await new photoAccessHelper.PhotoViewPicker().select(options);
+      result.success(selected.photoUris.map((uri: string) =>
+        this.copyUriToCache(uri, this.fileNameFromUri(uri))));
+    } catch (error) {
+      result.error('pick_failed', `${error}`, null);
+    }
   }
 
   private async pickDocuments(

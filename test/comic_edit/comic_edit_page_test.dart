@@ -182,8 +182,20 @@ void main() {
 
     await tester.tap(find.text('图片'));
     await settleImages(tester);
-    expect(find.text('章节 · 第1话'), findsOneWidget);
-    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p1'))));
+    await tester.tap(find.text('第1话'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第2话'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('p2')), findsOneWidget);
+    await tester.tap(find.byTooltip('重新加载'));
+    await settleImages(tester);
+    expect(find.byKey(const ValueKey('p2')), findsOneWidget);
+    await tester.tap(find.text('基本信息'));
+    await tester.pumpAndSettle();
+    expect(find.text('Changed'), findsOneWidget);
+    await tester.tap(find.text('图片'));
+    await settleImages(tester);
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p2'))));
     await tester.pumpAndSettle();
     expect(find.text('已选 1 张'), findsOneWidget);
     expect(find.byIcon(Icons.drive_file_move_outline), findsOneWidget);
@@ -219,7 +231,11 @@ void main() {
     expect(tester.getCenter(page), center);
     await tester.tapAt(center);
     await tester.pumpAndSettle();
-    final select = tester.getCenter(find.byTooltip('全选'));
+    final select = tester.getCenter(find.widgetWithText(CalmButton, '全选'));
+    expect(
+      tester.getRect(find.byType(GridView)).bottom,
+      greaterThan(tester.getRect(find.byType(CalmBatchActionBar)).bottom),
+    );
     final close = tester.getCenter(find.byTooltip('取消选择'));
     expect(select.dy, closeTo(close.dy, 1));
 
