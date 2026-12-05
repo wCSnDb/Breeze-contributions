@@ -337,6 +337,7 @@ class ComicEditDocument {
     required String targetChapterId,
     required List<String> imagePaths,
     int? targetIndex,
+    Map<String, String> pathOverrides = const {},
   }) {
     final sourceIndex = _findChapterIndex(chapters, sourceChapterId.trim());
     final targetListIndex = _findChapterIndex(chapters, targetChapterId.trim());
@@ -375,6 +376,10 @@ class ComicEditDocument {
       0,
       targetImages.length,
     );
+    for (final image in moved) {
+      final name = pathOverrides[image['path']];
+      if (name != null) image['path'] = name;
+    }
     targetImages.insertAll(insertAt, moved);
     nextChapters[sourceIndex]['images'] = sourceImages;
     nextChapters[targetListIndex]['images'] = targetImages;

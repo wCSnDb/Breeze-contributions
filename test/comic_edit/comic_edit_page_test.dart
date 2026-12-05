@@ -174,7 +174,7 @@ void main() {
     await tester.tap(find.text('章节'));
     await tester.pumpAndSettle();
     expect(find.text('第1话'), findsWidgets);
-    expect(save, findsNothing);
+    expect(tester.widget<CalmButton>(save).onPressed, isNotNull);
     expect(find.byTooltip('删除'), findsNWidgets(2));
     expect(find.text('导入章节'), findsOneWidget);
     expect(find.text('导入图片'), findsOneWidget);
@@ -199,6 +199,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已选 1 张'), findsOneWidget);
     expect(find.byIcon(Icons.drive_file_move_outline), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    final records = await tester.runAsync(() => database.downloads.getAll());
+    expect(records!.single.title, 'Original');
   });
 
   testWidgets('手机图片只允许从手柄拖动，选中操作在同一行', (tester) async {
@@ -229,6 +232,21 @@ void main() {
     await tester.dragFrom(center, delta);
     await tester.pumpAndSettle();
     expect(tester.getCenter(page), center);
+    final bar = find.byType(CalmBatchActionBar);
+    final hidden = tester.getTopLeft(bar).dy;
+    await tester.tapAt(center);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final entering = tester.getTopLeft(bar).dy;
+    await tester.pumpAndSettle();
+    expect(entering, lessThan(hidden));
+    expect(entering, greaterThan(tester.getTopLeft(bar).dy));
+    await tester.tap(find.byTooltip('取消选择'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.getTopLeft(bar).dy, lessThan(hidden));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(bar).dy, closeTo(hidden, 1));
     await tester.tapAt(center);
     await tester.pumpAndSettle();
     final select = tester.getCenter(find.widgetWithText(CalmButton, '全选'));
@@ -250,7 +268,12 @@ void main() {
     await gesture.moveTo(start + delta);
     await tester.pumpAndSettle();
     await gesture.up();
-    // 放手后，位移动画由模拟时钟推进，SQLite 的写入和回读走真实事件循环。
+    await settleImages(tester);
+    expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
+    final beforeSave = await tester.runAsync(() => database.downloads.getAll());
+    final unchanged = (jsonDecode(beforeSave!.single.chapters) as List).first;
+    expect(unchanged['images'][0]['path'], 'p1');
+    await tester.tap(find.widgetWithText(CalmButton, '保存'));
     List<dynamic>? savedPaths;
     for (var i = 0; i < 50; i++) {
       await tester.pump(const Duration(milliseconds: 100));

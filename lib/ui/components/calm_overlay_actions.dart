@@ -591,6 +591,47 @@ class _MenuActionRowState extends State<_MenuActionRow> {
   }
 }
 
+/// 放在 Stack 中，始终保留操作栏以便播放进入和退出动画。
+class CalmBatchActionOverlay extends StatelessWidget {
+  const CalmBatchActionOverlay({
+    super.key,
+    required this.visible,
+    required this.child,
+    this.maxWidth = 620,
+  });
+  final bool visible;
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    bottom: 8,
+    left: 8,
+    right: 8,
+    child: IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeFocus(
+        excluding: !visible,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          offset: visible ? Offset.zero : const Offset(0, 1),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 160),
+            opacity: visible ? 1 : 0,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// 多选态底部悬浮批量操作胶囊栏。
 class CalmBatchActionBar extends StatelessWidget {
   const CalmBatchActionBar({
