@@ -1692,83 +1692,62 @@ class _SelectionActionBar extends StatelessWidget {
         chapters.isNotEmpty && selected.length >= chapters.length;
 
     final inSelection = controller.selectionMode;
-    return Positioned(
-      bottom: 8,
-      left: 8,
-      right: 8,
-      child: IgnorePointer(
-        ignoring: !inSelection,
-        child: AnimatedSlide(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          offset: inSelection ? Offset.zero : const Offset(0, 1.0),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 160),
-            opacity: inSelection ? 1 : 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: CalmBatchActionBar(
-                  selectedCount: controller.selectedIds.length,
-                  onClose: controller.exitSelection,
-                  actions: [
-                    CalmButton(
-                      label: allSelected
-                          ? t.bookshelf.deselectAll
-                          : t.common.selectAll,
-                      icon: allSelected
-                          ? Icons.deselect_rounded
-                          : Icons.select_all_rounded,
-                      variant: CalmButtonVariant.ghost,
-                      size: CalmButtonSize.xs,
-                      onPressed: chapters.isEmpty
-                          ? null
-                          : () {
-                              if (allSelected) {
-                                controller.clearSelection();
-                              } else {
-                                controller.selectAll(chapters.map((c) => c.id));
-                              }
-                            },
-                    ),
-                    CalmButton(
-                      label: t.comicInfo.download,
-                      icon: Icons.download_outlined,
-                      variant: CalmButtonVariant.primary,
-                      size: CalmButtonSize.xs,
-                      onPressed: downloadable.isEmpty
-                          ? null
-                          : () async {
-                              await controller.downloadChapters(
-                                context,
-                                selected,
-                              );
-                            },
-                    ),
-                    CalmButton(
-                      label: t.common.delete,
-                      icon: Icons.delete_outline_rounded,
-                      variant: CalmButtonVariant.danger,
-                      size: CalmButtonSize.xs,
-                      onPressed: deletable.isEmpty
-                          ? null
-                          : () async {
-                              final wholeDeleted = await controller
-                                  .deleteChapters(context, selected);
-                              if (wholeDeleted) {
-                                controller.exitSelection();
-                                if (isDownloadType && context.mounted) {
-                                  context.pop();
-                                }
-                              }
-                            },
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return CalmBatchActionOverlay(
+      visible: inSelection,
+      maxWidth: 560,
+      child: CalmBatchActionBar(
+        selectedCount: controller.selectedIds.length,
+        onClose: controller.exitSelection,
+        actions: [
+          CalmButton(
+            label: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
+            icon: allSelected
+                ? Icons.deselect_rounded
+                : Icons.select_all_rounded,
+            variant: CalmButtonVariant.ghost,
+            size: CalmButtonSize.xs,
+            onPressed: chapters.isEmpty
+                ? null
+                : () {
+                    if (allSelected) {
+                      controller.clearSelection();
+                    } else {
+                      controller.selectAll(chapters.map((c) => c.id));
+                    }
+                  },
           ),
-        ),
+          CalmButton(
+            label: t.comicInfo.download,
+            icon: Icons.download_outlined,
+            variant: CalmButtonVariant.primary,
+            size: CalmButtonSize.xs,
+            onPressed: downloadable.isEmpty
+                ? null
+                : () async {
+                    await controller.downloadChapters(context, selected);
+                  },
+          ),
+          CalmButton(
+            label: t.common.delete,
+            icon: Icons.delete_outline_rounded,
+            variant: CalmButtonVariant.danger,
+            size: CalmButtonSize.xs,
+            onPressed: deletable.isEmpty
+                ? null
+                : () async {
+                    final wholeDeleted = await controller.deleteChapters(
+                      context,
+                      selected,
+                    );
+                    if (wholeDeleted) {
+                      controller.exitSelection();
+                      if (isDownloadType && context.mounted) {
+                        context.pop();
+                      }
+                    }
+                  },
+          ),
+        ],
       ),
     );
   }

@@ -910,91 +910,71 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
     final hasSelection = state.hasSelection;
     final mode = state.mode;
     final bloc = context.read<FolderShelfBloc>();
-    return Positioned(
-      bottom: 8,
-      left: 8,
-      right: 8,
-      child: IgnorePointer(
-        ignoring: !selectionMode,
-        child: AnimatedSlide(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          offset: selectionMode ? Offset.zero : const Offset(0, 1.0),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 160),
-            opacity: selectionMode ? 1 : 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                // 浮空胶囊条内部自带 Wrap，窄屏下操作按钮自动换行不溢出。
-                child: CalmBatchActionBar(
-                  selectedCount: state.selectedCount,
-                  onClose: () => bloc.add(const FolderShelfExitSelectionMode()),
-                  actions: [
-                    CalmButton(
-                      label: t.common.selectAll,
-                      variant: CalmButtonVariant.ghost,
-                      size: CalmButtonSize.xs,
-                      onPressed: () => bloc.add(const FolderShelfSelectAll()),
-                    ),
-                    if (mode != ShelfPageMode.history)
-                      CalmIconButton(
-                        icon: Icons.drive_file_move_outline,
-                        tooltip: t.bookshelf.moveTo,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _showTargetFolderDialog(
-                                context,
-                                onConfirmed: (targets) {
-                                  bloc.add(FolderShelfMoveSelected(targets));
-                                },
-                              )
-                            : null,
-                      ),
-                    if (mode != ShelfPageMode.history)
-                      CalmIconButton(
-                        icon: Icons.folder_copy_outlined,
-                        tooltip: t.bookshelf.copyTo,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _showTargetFolderDialog(
-                                context,
-                                onConfirmed: (targets) {
-                                  bloc.add(FolderShelfCopySelected(targets));
-                                },
-                              )
-                            : null,
-                      ),
-                    if (mode == ShelfPageMode.download)
-                      CalmIconButton(
-                        icon: Icons.file_upload_outlined,
-                        tooltip: t.bookshelf.batchExport,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _batchExportSelected(
-                                context,
-                                context.read<FolderShelfBloc>().state,
-                              )
-                            : null,
-                      ),
-                    CalmIconButton(
-                      icon: Icons.delete_outline,
-                      tooltip: t.common.delete,
-                      size: m.isMobile ? 34 : 28,
-                      iconSize: m.isMobile ? 18 : 15,
-                      onPressed: hasSelection
-                          ? () => _confirmDeleteSelected(context)
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return CalmBatchActionOverlay(
+      visible: selectionMode,
+      child: CalmBatchActionBar(
+        selectedCount: state.selectedCount,
+        onClose: () => bloc.add(const FolderShelfExitSelectionMode()),
+        actions: [
+          CalmButton(
+            label: t.common.selectAll,
+            variant: CalmButtonVariant.ghost,
+            size: CalmButtonSize.xs,
+            onPressed: () => bloc.add(const FolderShelfSelectAll()),
           ),
-        ),
+          if (mode != ShelfPageMode.history)
+            CalmIconButton(
+              icon: Icons.drive_file_move_outline,
+              tooltip: t.bookshelf.moveTo,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _showTargetFolderDialog(
+                      context,
+                      onConfirmed: (targets) {
+                        bloc.add(FolderShelfMoveSelected(targets));
+                      },
+                    )
+                  : null,
+            ),
+          if (mode != ShelfPageMode.history)
+            CalmIconButton(
+              icon: Icons.folder_copy_outlined,
+              tooltip: t.bookshelf.copyTo,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _showTargetFolderDialog(
+                      context,
+                      onConfirmed: (targets) {
+                        bloc.add(FolderShelfCopySelected(targets));
+                      },
+                    )
+                  : null,
+            ),
+          if (mode == ShelfPageMode.download)
+            CalmIconButton(
+              icon: Icons.file_upload_outlined,
+              tooltip: t.bookshelf.batchExport,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _batchExportSelected(
+                      context,
+                      context.read<FolderShelfBloc>().state,
+                    )
+                  : null,
+            ),
+          CalmIconButton(
+            icon: Icons.delete_outline,
+            tooltip: t.common.delete,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
+            onPressed: hasSelection
+                ? () => _confirmDeleteSelected(context)
+                : null,
+          ),
+        ],
       ),
     );
   }

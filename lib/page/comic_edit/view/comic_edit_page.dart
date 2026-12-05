@@ -15,7 +15,6 @@ import 'package:zephyr/page/bookshelf/method/local_comic_picker.dart';
 import 'package:zephyr/page/comic_edit/cubit/comic_edit_cubit.dart';
 import 'package:zephyr/page/comic_edit/method/comic_edit_debug.dart';
 import 'package:zephyr/page/comic_edit/method/comic_edit_document.dart';
-import 'package:zephyr/service/download/download_asset_store.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/ohos/file_bridge.dart';
@@ -91,6 +90,24 @@ class _ComicEditViewState extends State<_ComicEditView> {
                   tooltip: t.common.reload,
                   onPressed: state.busy || state.loading ? null : cubit.load,
                 ),
+                if (state.document != null && !state.locked)
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _titleController,
+                    builder: (context, value, _) => CalmButton(
+                      label: t.common.save,
+                      icon: Icons.check_rounded,
+                      size: CalmButtonSize.sm,
+                      variant: CalmButtonVariant.primary,
+                      onPressed:
+                          !state.busy &&
+                              !state.loading &&
+                              value.text.trim().isNotEmpty &&
+                              (cubit.hasChanges ||
+                                  value.text.trim() != state.title)
+                          ? () => cubit.save(value.text)
+                          : null,
+                    ),
+                  ),
               ],
               body: AbsorbPointer(
                 absorbing: state.busy || state.loading,
@@ -212,30 +229,42 @@ class _CompactEditLayoutState extends State<_CompactEditLayout> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: CalmSegmentedControl<int>(
-              value: _index,
-              options: [
-                (
-                  value: 0,
-                  label: t.comicEdit.basicInfo,
-                  icon: Icons.info_outline_rounded,
-                ),
-                (
-                  value: 1,
-                  label: t.comicEdit.chapters,
-                  icon: Icons.list_alt_rounded,
-                ),
-                (
-                  value: 2,
-                  label: t.comicEdit.images,
-                  icon: Icons.photo_library_outlined,
-                ),
-              ],
-              onChanged: (value) => setState(() => _index = value),
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+          child: OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: 8,
+            overflowSpacing: 6,
+            children: [
+              CalmSegmentedControl<int>(
+                value: _index,
+                options: [
+                  (
+                    value: 0,
+                    label: t.comicEdit.basicInfo,
+                    icon: Icons.info_outline_rounded,
+                  ),
+                  (
+                    value: 1,
+                    label: t.comicEdit.chapters,
+                    icon: Icons.list_alt_rounded,
+                  ),
+                  (
+                    value: 2,
+                    label: t.comicEdit.images,
+                    icon: Icons.photo_library_outlined,
+                  ),
+                ],
+                onChanged: (value) => setState(() => _index = value),
+              ),
+              if (_index == 2)
+                if (state.selectedChapter case final chapter?)
+                  _ChapterSelector(
+                    chapters: state.chapters,
+                    chapter: chapter,
+                    onChanged: context.read<ComicEditCubit>().selectChapter,
+                  ),
+            ],
           ),
         ),
         Expanded(
@@ -325,24 +354,7 @@ class _BasicInfoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CalmSectionHeader(
-          title: t.comicEdit.comicTitle,
-          trailing: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: titleController,
-            builder: (context, value, _) => CalmButton(
-              label: t.common.save,
-              icon: Icons.check_rounded,
-              size: CalmButtonSize.sm,
-              variant: CalmButtonVariant.primary,
-              onPressed:
-                  !state.busy &&
-                      value.text.trim().isNotEmpty &&
-                      value.text.trim() != state.title
-                  ? () => cubit.saveTitle(value.text)
-                  : null,
-            ),
-          ),
-        ),
+        CalmSectionHeader(title: t.comicEdit.comicTitle),
         const SizedBox(height: 8),
         CalmCard(
           child: Row(
@@ -437,6 +449,7 @@ class _CoverPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
+    final staged = context.read<ComicEditCubit>().coverPreview;
     final placeholder = Container(
       color: c.surface2,
       alignment: Alignment.center,
@@ -453,12 +466,14 @@ class _CoverPreview extends StatelessWidget {
       child: path.isEmpty
           ? placeholder
           : FutureBuilder<String>(
-              future: findCachedPicturePath(
-                from: from,
-                path: path,
-                cartoonId: comicId,
-                pictureType: PictureType.cover,
-              ),
+              future: staged != null
+                  ? Future.value(staged.path)
+                  : findCachedPicturePath(
+                      from: from,
+                      path: path,
+                      cartoonId: comicId,
+                      pictureType: PictureType.cover,
+                    ),
               builder: (context, snapshot) {
                 final local = snapshot.data ?? '';
                 if (local.isEmpty) {
@@ -814,46 +829,26 @@ class _ChapterSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    final currentId = comicEditChapterId(chapter);
-    return FluentPopupMenuButton<String>(
-      onSelected: onChanged,
-      itemBuilder: (_) => [
-        for (final item in chapters)
-          FluentPopupMenuItem(
-            value: comicEditChapterId(item),
-            title: Text(_chapterDisplayName(item)),
-            trailing: comicEditChapterId(item) == currentId
-                ? Icon(Icons.check_rounded, color: c.accent)
-                : null,
-          ),
-      ],
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: m.inputHeight),
-        child: Row(
-          children: [
-            Text(
-              t.comicEdit.chapters,
-              style: TextStyle(color: c.text2, fontSize: m.bodyCompact),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _chapterDisplayName(chapter),
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: c.text,
-                  fontSize: m.bodyLarge,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.keyboard_arrow_down_rounded, color: c.text3, size: 20),
-          ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          t.comicEdit.chapters,
+          style: TextStyle(color: c.text2, fontSize: m.bodyCompact),
         ),
-      ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: FluentDropdown<String>(
+            value: comicEditChapterId(chapter),
+            displayValue: _chapterDisplayName(chapter),
+            items: {
+              for (final item in chapters)
+                comicEditChapterId(item): _chapterDisplayName(item),
+            },
+            onChanged: onChanged,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -950,6 +945,7 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
     required Map<String, dynamic> chapter,
     required List<Map<String, dynamic>> images,
   }) async {
+    final resolve = context.read<ComicEditCubit>().resolvePage;
     final storageId = comicEditChapterStorageId(chapter);
     final stopwatch = Stopwatch()..start();
     final pool = Pool(8);
@@ -970,16 +966,7 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
                     path: path,
                   );
                 } else {
-                  final store = DownloadAssetStore(
-                    from: from,
-                    path: path,
-                    cartoonId: comicId,
-                    chapterId: '',
-                    storageChapterId: storageId,
-                    pictureType: PictureType.page,
-                  );
-                  final existing = await store.findExistingDownload();
-                  localPath = existing?.path ?? '';
+                  localPath = await resolve(storageId, path);
                 }
               } catch (_) {}
             }
@@ -1047,15 +1034,6 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
                       color: c.text,
                     ),
                   ),
-                ),
-              ),
-            if (!widget.showChapterTitle)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: _ChapterSelector(
-                  chapters: state.chapters,
-                  chapter: chapter,
-                  onChanged: cubit.selectChapter,
                 ),
               ),
             Expanded(
@@ -1151,45 +1129,40 @@ class _ImageGridPaneState extends State<_ImageGridPane> {
             ),
           ],
         ),
-        if (hasSelection)
-          Positioned(
-            bottom: 8,
-            left: 8,
-            right: 8,
-            child: Center(
-              child: CalmBatchActionBar(
-                selectedCount: state.selectedImagePaths.length,
-                selectedLabel: t.comicEdit.selectedCount(
-                  count: state.selectedImagePaths.length,
-                ),
-                onClose: cubit.clearSelection,
-                closeTooltip: t.comicEdit.clearSelection,
-                actions: [
-                  CalmButton(
-                    label: t.common.selectAll,
-                    variant: CalmButtonVariant.ghost,
-                    size: CalmButtonSize.xs,
-                    onPressed: cubit.selectAllImages,
-                  ),
-                  if (state.chapters.length > 1)
-                    CalmIconButton(
-                      icon: Icons.drive_file_move_outline,
-                      tooltip: t.comicEdit.moveToChapter,
-                      size: m.isMobile ? 34 : 28,
-                      iconSize: m.isMobile ? 18 : 15,
-                      onPressed: () => _moveSelected(context, cubit, state),
-                    ),
-                  CalmIconButton(
-                    icon: Icons.delete_outline,
-                    tooltip: t.common.delete,
-                    size: m.isMobile ? 34 : 28,
-                    iconSize: m.isMobile ? 18 : 15,
-                    onPressed: () => _deleteSelected(context, cubit, state),
-                  ),
-                ],
-              ),
+        CalmBatchActionOverlay(
+          visible: hasSelection,
+          child: CalmBatchActionBar(
+            selectedCount: state.selectedImagePaths.length,
+            selectedLabel: t.comicEdit.selectedCount(
+              count: state.selectedImagePaths.length,
             ),
+            onClose: cubit.clearSelection,
+            closeTooltip: t.comicEdit.clearSelection,
+            actions: [
+              CalmButton(
+                label: t.common.selectAll,
+                variant: CalmButtonVariant.ghost,
+                size: CalmButtonSize.xs,
+                onPressed: cubit.selectAllImages,
+              ),
+              if (state.chapters.length > 1)
+                CalmIconButton(
+                  icon: Icons.drive_file_move_outline,
+                  tooltip: t.comicEdit.moveToChapter,
+                  size: m.isMobile ? 34 : 28,
+                  iconSize: m.isMobile ? 18 : 15,
+                  onPressed: () => _moveSelected(context, cubit, state),
+                ),
+              CalmIconButton(
+                icon: Icons.delete_outline,
+                tooltip: t.common.delete,
+                size: m.isMobile ? 34 : 28,
+                iconSize: m.isMobile ? 18 : 15,
+                onPressed: () => _deleteSelected(context, cubit, state),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -1520,6 +1493,7 @@ Future<void> _pickCoverFromComic(
       from: cubit.from,
       comicId: cubit.comicId,
       chapters: state.chapters,
+      resolvePage: cubit.resolvePage,
       imageRevision: state.imageRevision,
       onPick: (value) => Navigator.of(ctx).pop(value),
     ),
@@ -1540,10 +1514,12 @@ class _CoverImagePickerBody extends StatefulWidget {
     required this.from,
     required this.comicId,
     required this.chapters,
+    required this.resolvePage,
     required this.imageRevision,
     required this.onPick,
   });
 
+  final Future<String> Function(String, String) resolvePage;
   final Object imageRevision;
   final String from;
   final String comicId;
@@ -1618,16 +1594,7 @@ class _CoverImagePickerBodyState extends State<_CoverImagePickerBody> {
                     path: path,
                   );
                 } else {
-                  final store = DownloadAssetStore(
-                    from: widget.from,
-                    path: path,
-                    cartoonId: widget.comicId,
-                    chapterId: '',
-                    storageChapterId: storageId,
-                    pictureType: PictureType.page,
-                  );
-                  final existing = await store.findExistingDownload();
-                  local = existing?.path ?? '';
+                  local = await widget.resolvePage(storageId, path);
                 }
               } catch (_) {}
             }

@@ -60,537 +60,6 @@ class ComicEditService {
     );
   }
 
-  Future<ComicEditDocument> updateTitle({
-    required String from,
-    required String comicId,
-    required String title,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final value = title.trim();
-    if (value.isEmpty) {
-      throw ArgumentError('title is empty');
-    }
-    final doc = loadDocument(record).setTitle(value);
-    await _persist(record, doc, titleOverride: value);
-    return doc;
-  }
-
-  Future<ComicEditDocument> updateCover({
-    required String from,
-    required String comicId,
-    required File source,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    if (!await source.exists()) {
-      throw StateError('cover source not found: ${source.path}');
-    }
-    return _saveCoverFromFile(
-      record: record,
-      doc: loadDocument(record),
-      source: source,
-    );
-  }
-
-  /// 把某一章里的任意一张图片复制为封面。
-  Future<ComicEditDocument> updateCoverFromImage({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required String imagePath,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record);
-    final chapter = _findChapter(doc.chapterMaps, chapterId);
-    if (chapter == null) {
-      throw StateError('chapter not found: $chapterId');
-    }
-    final store = DownloadAssetStore(
-      from: from,
-      path: imagePath,
-      cartoonId: comicId,
-      chapterId: '',
-      storageChapterId: comicEditChapterStorageId(chapter),
-      pictureType: PictureType.page,
-    );
-    final existing = await store.findExistingDownload();
-    if (existing == null) {
-      throw StateError('image not found: $imagePath');
-    }
-    return _saveCoverFromFile(
-      record: record,
-      doc: doc,
-      source: File(existing.path),
-    );
-  }
-
-  Future<ComicEditDocument> _saveCoverFromFile({
-    required UnifiedComicDownload record,
-    required ComicEditDocument doc,
-    required File source,
-  }) async {
-    final from = record.source;
-    final comicId = record.comicId;
-    final oldCover = doc.cover;
-    final extension = await detectImageExtension(source);
-    final timestamp = DateTime.now().microsecondsSinceEpoch;
-    final fileName = 'cover_$timestamp$extension';
-    final store = DownloadAssetStore(
-      from: from,
-      path: fileName,
-      cartoonId: comicId,
-      chapterId: '',
-      storageChapterId: '',
-      pictureType: PictureType.cover,
-    );
-    final targetPath = await store.canonicalDownloadPath();
-    await store.copyFileAtomically(
-      sourcePath: source.path,
-      finalPath: targetPath,
-    );
-
-    final oldExtern = Map<String, dynamic>.from(
-      oldCover['extern'] as Map? ?? const <String, dynamic>{},
-    );
-    final cover = <String, dynamic>{
-      'id': 'local_cover_$timestamp',
-      'url': '',
-      'name': fileName,
-      'path': fileName,
-      'extern': <String, dynamic>{
-        ...oldExtern,
-        'path': fileName,
-        'local': true,
-      },
-    };
-
-    final next = doc.setCover(cover);
-    try {
-      await _persist(record, next, coverOverride: comicImageFromField(cover));
-    } catch (_) {
-      await _deleteIfExists(File(targetPath));
-      rethrow;
-    }
-
-    await _deleteOldCover(
-      from: from,
-      comicId: comicId,
-      oldCover: oldCover,
-      keepPath: targetPath,
-    );
-    return next;
-  }
-
-  Future<ComicEditDocument> renameChapter({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required String name,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final value = name.trim();
-    if (value.isEmpty) {
-      throw ArgumentError('chapter name is empty');
-    }
-    final doc = loadDocument(record).renameChapter(chapterId, value);
-    await _persist(record, doc);
-    return doc;
-  }
-
-  Future<ComicEditDocument> addChapter({
-    required String from,
-    required String comicId,
-    required String name,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final value = name.trim();
-    if (value.isEmpty) {
-      throw ArgumentError('chapter name is empty');
-    }
-    final id = 'local:${const Uuid().v4()}';
-    final doc = loadDocument(record).addChapter(id: id, name: value);
-    await _persist(record, doc);
-    return doc;
-  }
-
-  Future<ComicEditDocument> setChapterVolume({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required String groupTitle,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record).setChapterVolume(chapterId, groupTitle);
-    await _persist(record, doc);
-    return doc;
-  }
-
-  /// 把本地图片追加到指定章节。
-  Future<ComicEditDocument> importImagesToChapter({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required List<File> files,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    var doc = loadDocument(record);
-    final chapter = _findChapter(doc.chapterMaps, chapterId);
-    if (chapter == null) {
-      throw StateError('chapter not found: $chapterId');
-    }
-    final storageId = comicEditChapterStorageId(chapter);
-    final usedPaths = <String>{
-      ...((chapter['images'] as List?) ?? const <dynamic>[])
-          .whereType<Map>()
-          .map((image) => image['path']?.toString() ?? '')
-          .where((path) => path.isNotEmpty),
-    };
-    final created = <String>[];
-    final images = <Map<String, dynamic>>[];
-    try {
-      for (final file in files) {
-        if (!LocalComicScanner.isImageFile(file.path)) {
-          throw FormatException('Unsupported image: ${p.basename(file.path)}');
-        }
-        final originalName = p.basename(file.path);
-        final storedName = uniqueLocalImageName(originalName, usedPaths);
-        final store = DownloadAssetStore(
-          from: from,
-          path: storedName,
-          cartoonId: comicId,
-          chapterId: '',
-          storageChapterId: storageId,
-          pictureType: PictureType.page,
-        );
-        final target = await store.canonicalDownloadPath();
-        await store.copyFileAtomically(
-          sourcePath: file.path,
-          finalPath: target,
-        );
-        created.add(target);
-        images.add(<String, dynamic>{
-          'id': 'local:${const Uuid().v4()}',
-          'name': originalName,
-          'path': storedName,
-          'url': '',
-          'extern': <String, dynamic>{'local': true},
-        });
-      }
-      if (images.isEmpty) return doc;
-      doc = doc.appendImages(chapterId, images);
-      await _persist(record, doc);
-      return doc;
-    } catch (_) {
-      for (final path in created) {
-        await _deleteIfExists(File(path));
-      }
-      rethrow;
-    }
-  }
-
-  /// 从文件夹或压缩包向现有漫画追加章节。
-  Future<ComicEditDocument> importChaptersFromPath({
-    required String from,
-    required String comicId,
-    required String sourcePath,
-    required bool isDirectory,
-    String? cleanupRoot,
-    String uncategorizedName = '未分类',
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    // 选中的是卷目录时，卷名要成为章节的 groupTitle；选中的是整个漫画
-    // 目录（目录名与漫画标题一致）时不要多套一层同名分组。
-    final selectedName = isDirectory ? p.basename(sourcePath) : '';
-    final rootGroupTitle =
-        isDirectory &&
-            selectedName.toLowerCase() != record.title.trim().toLowerCase()
-        ? selectedName
-        : '';
-    final session = await prepareLocalComicScan(
-      sourcePath: sourcePath,
-      isDirectory: isDirectory,
-      cleanupRoot: cleanupRoot,
-      uncategorizedName: uncategorizedName,
-      rootGroupTitle: rootGroupTitle,
-    );
-    final created = <String>[];
-    try {
-      final newChapters = <Map<String, dynamic>>[];
-      for (final chapter in session.scan.chapters) {
-        final chapterId = 'local:${const Uuid().v4()}';
-        final storageId = chapterId;
-        final usedNames = <String>{};
-        final images = <Map<String, dynamic>>[];
-        for (final image in chapter.images) {
-          final originalName = p.basename(image.path);
-          final storedName = uniqueLocalImageName(originalName, usedNames);
-          final store = DownloadAssetStore(
-            from: from,
-            path: storedName,
-            cartoonId: comicId,
-            chapterId: '',
-            storageChapterId: storageId,
-            pictureType: PictureType.page,
-          );
-          final target = await store.canonicalDownloadPath();
-          await store.copyFileAtomically(
-            sourcePath: image.path,
-            finalPath: target,
-          );
-          created.add(target);
-          images.add(<String, dynamic>{
-            'id': 'local:${const Uuid().v4()}',
-            'name': originalName,
-            'path': storedName,
-            'url': '',
-            'extern': <String, dynamic>{'local': true},
-          });
-        }
-        newChapters.add(<String, dynamic>{
-          'id': chapterId,
-          'name': chapter.name,
-          'order': 0,
-          'logicalKey': chapterId,
-          'taskChapterId': '',
-          'storageChapterId': storageId,
-          'groupTitle': chapter.groupTitle,
-          'images': images,
-        });
-      }
-
-      if (newChapters.isEmpty) {
-        throw StateError('no comic images found');
-      }
-      final doc = loadDocument(record).addChapters(newChapters);
-      await _persist(record, doc);
-      return doc;
-    } catch (_) {
-      for (final path in created) {
-        await _deleteIfExists(File(path));
-      }
-      rethrow;
-    } finally {
-      await session.dispose();
-    }
-  }
-
-  Future<ComicEditDocument> reorderChapters({
-    required String from,
-    required String comicId,
-    required List<String> orderedChapterIds,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record).reorderChapters(orderedChapterIds);
-    await _persist(record, doc);
-    return doc;
-  }
-
-  Future<ComicEditDocument> deleteChapter({
-    required String from,
-    required String comicId,
-    required String chapterId,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record);
-    final next = doc.removeChapter(chapterId);
-    final chapter = doc.chapters.firstWhere(
-      (chapter) => comicEditChapterId(chapter) == chapterId,
-    );
-    await _persist(record, next);
-    await _deleteUnusedPages(
-      record,
-      next,
-      comicEditChapterStorageId(chapter),
-      _imagePaths(chapter),
-    );
-    return next;
-  }
-
-  Future<ComicEditDocument> deleteImages({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required List<String> imagePaths,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record);
-    final chapter = _findChapter(doc.chapterMaps, chapterId);
-    if (chapter == null) {
-      throw StateError('chapter not found: $chapterId');
-    }
-    final storageId = comicEditChapterStorageId(chapter);
-    final existingPaths = _imagePaths(chapter).toSet();
-    final removed = imagePaths.where(existingPaths.contains).toList();
-    if (removed.isEmpty) return doc;
-
-    final next = doc.removeImages(chapterId, removed);
-    await _persist(record, next);
-
-    await _deleteUnusedPages(record, next, storageId, removed);
-    return next;
-  }
-
-  Iterable<String> _imagePaths(Map<String, dynamic> chapter) =>
-      ((chapter['images'] as List?) ?? const [])
-          .whereType<Map>()
-          .map((image) => image['path']?.toString().trim() ?? '')
-          .where((path) => path.isNotEmpty);
-
-  Future<void> _deleteUnusedPages(
-    UnifiedComicDownload record,
-    ComicEditDocument remaining,
-    String storageId,
-    Iterable<String> removed,
-  ) async {
-    // 历史下载可能把多章写在同一存储目录，并引用同一个文件。
-    final retained = remaining.chapters
-        .where((chapter) => comicEditChapterStorageId(chapter) == storageId)
-        .expand(_imagePaths)
-        .map((path) => normalizeStoredAssetPath(path))
-        .toSet();
-    for (final path in removed) {
-      if (retained.contains(normalizeStoredAssetPath(path))) continue;
-      final store = DownloadAssetStore(
-        from: record.source,
-        path: path,
-        cartoonId: record.comicId,
-        chapterId: '',
-        storageChapterId: storageId,
-        pictureType: PictureType.page,
-      );
-      final existing = await store.findExistingDownload();
-      if (existing != null) await _deleteIfExists(File(existing.path));
-    }
-  }
-
-  Future<ComicEditDocument> reorderImages({
-    required String from,
-    required String comicId,
-    required String chapterId,
-    required List<String> orderedPaths,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    final doc = loadDocument(record).reorderImages(chapterId, orderedPaths);
-    await _persist(record, doc);
-    return doc;
-  }
-
-  Future<ComicEditDocument> moveImages({
-    required String from,
-    required String comicId,
-    required String sourceChapterId,
-    required String targetChapterId,
-    required List<String> imagePaths,
-    int? targetIndex,
-  }) async {
-    final record = await _requireEditable(from, comicId);
-    var doc = loadDocument(record);
-    final chapters = doc.chapterMaps;
-    final source = _findChapter(chapters, sourceChapterId);
-    final target = _findChapter(chapters, targetChapterId);
-    if (source == null) {
-      throw StateError('source chapter not found: $sourceChapterId');
-    }
-    if (target == null) {
-      throw StateError('target chapter not found: $targetChapterId');
-    }
-
-    final sourceStorageId = comicEditChapterStorageId(source);
-    final targetStorageId = comicEditChapterStorageId(target);
-    final sameChapter = sourceStorageId == targetStorageId;
-    final createdTargets = <String>[];
-    final sourceFiles = <String>[];
-    final pathOverrides = <String, String>{};
-    final usedTargetPaths = <String>{
-      ...((target['images'] as List?) ?? const <dynamic>[])
-          .whereType<Map>()
-          .map((image) => image['path']?.toString() ?? '')
-          .where((path) => path.isNotEmpty),
-    };
-
-    try {
-      if (!sameChapter) {
-        for (final path in imagePaths) {
-          if (_findImage(source, path) == null) continue;
-          final sourceStore = DownloadAssetStore(
-            from: from,
-            path: path,
-            cartoonId: comicId,
-            chapterId: '',
-            storageChapterId: sourceStorageId,
-            pictureType: PictureType.page,
-          );
-          final sourceCandidate = await sourceStore.findExistingDownload();
-          if (sourceCandidate == null) continue;
-          final canonicalSource = await sourceStore.migrateDownload(
-            sourceCandidate,
-          );
-
-          var targetPathName = path;
-          if (usedTargetPaths.contains(targetPathName)) {
-            targetPathName = _uniquePath(path, usedTargetPaths);
-            pathOverrides[path] = targetPathName;
-          }
-          usedTargetPaths.add(targetPathName);
-
-          var targetStore = DownloadAssetStore(
-            from: from,
-            path: targetPathName,
-            cartoonId: comicId,
-            chapterId: '',
-            storageChapterId: targetStorageId,
-            pictureType: PictureType.page,
-          );
-          var targetPath = await targetStore.canonicalDownloadPath();
-          while (await File(targetPath).exists()) {
-            targetPathName = _uniquePath(targetPathName, usedTargetPaths);
-            pathOverrides[path] = targetPathName;
-            usedTargetPaths.add(targetPathName);
-            targetStore = DownloadAssetStore(
-              from: from,
-              path: targetPathName,
-              cartoonId: comicId,
-              chapterId: '',
-              storageChapterId: targetStorageId,
-              pictureType: PictureType.page,
-            );
-            targetPath = await targetStore.canonicalDownloadPath();
-          }
-
-          await targetStore.copyFileAtomically(
-            sourcePath: canonicalSource,
-            finalPath: targetPath,
-          );
-          createdTargets.add(targetPath);
-          sourceFiles.add(canonicalSource);
-        }
-      }
-
-      for (final entry in pathOverrides.entries) {
-        doc = doc.replaceImagePath(sourceChapterId, entry.key, entry.value);
-      }
-      final finalPaths = imagePaths
-          .map((path) => pathOverrides[path] ?? path)
-          .toList();
-      doc = doc.moveImages(
-        sourceChapterId: sourceChapterId,
-        targetChapterId: targetChapterId,
-        imagePaths: finalPaths,
-        targetIndex: targetIndex,
-      );
-      await _persist(record, doc);
-    } catch (_) {
-      for (final path in createdTargets) {
-        await _deleteIfExists(File(path));
-      }
-      rethrow;
-    }
-
-    for (final path in sourceFiles) {
-      await _deleteIfExists(File(path));
-    }
-    return doc;
-  }
-
   Future<UnifiedComicDownload> _requireEditable(
     String from,
     String comicId,
@@ -671,84 +140,314 @@ class ComicEditService {
       await database.favorites.put(favorite);
     }
   }
+}
 
-  Future<void> _deleteOldCover({
-    required String from,
-    required String comicId,
-    required Map<String, dynamic> oldCover,
-    required String keepPath,
-  }) async {
-    final path = _coverPathOf(oldCover);
-    if (path.isEmpty) return;
-    final store = DownloadAssetStore(
-      from: from,
-      path: path,
-      cartoonId: comicId,
-      chapterId: '',
-      storageChapterId: '',
-      pictureType: PictureType.cover,
-    );
-    final existing = await store.findCanonicalDownload();
-    if (existing == null || existing.path == keepPath) return;
-    await _deleteIfExists(File(existing.path));
+typedef _Asset = ({PictureType type, String chapter, String path});
+
+/// 一次编辑页面的草稿。下载文件在保存前只读；导入的临时文件随草稿释放。
+class ComicEditDraft {
+  ComicEditDraft(this.record) : original = _service.loadDocument(record) {
+    document = original;
   }
 
-  String _coverPathOf(Map<String, dynamic> cover) {
-    final path = cover['path']?.toString().trim() ?? '';
-    if (path.isNotEmpty) return path;
-    final extern = cover['extern'];
-    if (extern is Map) {
-      return extern['path']?.toString().trim() ?? '';
-    }
-    return '';
-  }
+  static const _service = ComicEditService();
+  UnifiedComicDownload record;
+  ComicEditDocument original;
+  late ComicEditDocument document;
+  bool get dirty => !identical(original, document);
 
-  Map<String, dynamic>? _findChapter(
-    List<Map<String, dynamic>> chapters,
-    String key,
-  ) {
-    final target = key.trim();
-    if (target.isEmpty) return null;
-    for (final chapter in chapters) {
-      final keys = <String>{
-        chapter['logicalKey']?.toString().trim() ?? '',
-        chapter['id']?.toString().trim() ?? '',
-        chapter['taskChapterId']?.toString().trim() ?? '',
-        chapter['requestId']?.toString().trim() ?? '',
-      }..remove('');
-      if (keys.contains(target)) return chapter;
-    }
-    return null;
-  }
+  Directory? _temp;
+  final _sources = <_Asset, File>{};
 
-  Map<String, dynamic>? _findImage(Map<String, dynamic> chapter, String path) {
-    final images = (chapter['images'] as List?) ?? const <dynamic>[];
-    for (final image in images.whereType<Map>()) {
-      if (image['path']?.toString() == path) {
-        return Map<String, dynamic>.from(image);
+  _Asset _page(String storageId, String path) => (
+    type: PictureType.page,
+    chapter: storageId,
+    path: normalizeStoredAssetPath(path),
+  );
+
+  _Asset _cover(String path) => (
+    type: PictureType.cover,
+    chapter: '',
+    path: normalizeStoredAssetPath(path),
+  );
+
+  DownloadAssetStore _store(_Asset key, [String? rawPath]) =>
+      DownloadAssetStore(
+        from: record.source,
+        cartoonId: record.comicId,
+        chapterId: '',
+        path: rawPath ?? key.path,
+        storageChapterId: key.chapter,
+        pictureType: key.type,
+      );
+
+  Map<_Asset, String> _assets(ComicEditDocument doc) {
+    final result = <_Asset, String>{};
+    for (final chapter in doc.chapters) {
+      final storage = comicEditChapterStorageId(chapter);
+      for (final image
+          in (chapter['images'] as List? ?? const []).whereType<Map>()) {
+        final path = image['path']?.toString() ?? '';
+        if (path.trim().isNotEmpty) result[_page(storage, path)] = path;
       }
     }
-    return null;
+    final path = comicImageFromField(doc.cover).path;
+    if (path.isNotEmpty) result[_cover(path)] = path;
+    return result;
   }
 
-  String _uniquePath(String path, Set<String> used) {
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    var candidate = '${path}_m$stamp';
-    var counter = 1;
-    while (used.contains(candidate)) {
-      candidate = '${path}_m${stamp}_$counter';
-      counter++;
+  File? get coverPreview {
+    final path = document.cover['path']?.toString() ?? '';
+    return path.isEmpty ? null : _sources[_cover(path)];
+  }
+
+  Future<String> resolvePage(String storageId, String path) async {
+    final key = _page(storageId, path);
+    return _sources[key]?.path ??
+        (await _store(key, path).findExistingDownload())?.path ??
+        '';
+  }
+
+  Future<File> _stage(File source) async {
+    final dir = _temp ??= await Directory.systemTemp.createTemp(
+      'breeze_comic_edit_',
+    );
+    return source.copy(p.join(dir.path, const Uuid().v4()));
+  }
+
+  Future<void> updateCover(File file) async {
+    final extension = await detectImageExtension(file);
+    final id = const Uuid().v4();
+    final name = 'cover_$id$extension';
+    final staged = await _stage(file);
+    _sources[_cover(name)] = staged;
+    document = document.setCover({
+      'id': 'local_cover_$id',
+      'url': '',
+      'name': name,
+      'path': name,
+      'extern': {
+        ...?document.cover['extern'] as Map?,
+        'path': name,
+        'local': true,
+      },
+    });
+  }
+
+  Map<String, dynamic> _chapter(String id) => document.chapters.firstWhere(
+    (chapter) => comicEditChapterId(chapter) == id,
+  );
+
+  Future<void> updateCoverFromImage(String chapterId, String path) async {
+    final source = await resolvePage(
+      comicEditChapterStorageId(_chapter(chapterId)),
+      path,
+    );
+    if (source.isEmpty) throw StateError('image not found: $path');
+    await updateCover(File(source));
+  }
+
+  Set<String> _usedNames(String storageId) => {
+    for (final doc in {original, document})
+      for (final chapter in doc.chapters)
+        if (comicEditChapterStorageId(chapter) == storageId)
+          for (final image
+              in (chapter['images'] as List? ?? const []).whereType<Map>())
+            if ((image['path']?.toString() ?? '').isNotEmpty)
+              normalizeStoredAssetPath(image['path'].toString()),
+  };
+
+  Future<String> _availableName(
+    String storage,
+    String name,
+    Set<String> used,
+  ) async {
+    var candidate = uniqueLocalImageName(name, used);
+    while (await _store(_page(storage, candidate)).findExistingDownload() !=
+        null) {
+      candidate = uniqueLocalImageName(name, used);
     }
     return candidate;
   }
 
-  Future<void> _deleteIfExists(File file) async {
-    try {
-      if (await file.exists()) {
-        await file.delete();
-      }
-    } catch (e) {
-      logger.w('删除文件失败: ${file.path}', error: e);
+  Future<List<Map<String, dynamic>>> _importImages(
+    String storage,
+    Iterable<File> files,
+    Set<String> used,
+  ) async {
+    final images = <Map<String, dynamic>>[];
+    for (final file in files) {
+      final name = p.basename(file.path);
+      if (!LocalComicScanner.isImageFile(name))
+        throw FormatException('Unsupported image: $name');
+      final path = await _availableName(storage, name, used);
+      _sources[_page(storage, path)] = await _stage(file);
+      images.add({
+        'id': 'local:${const Uuid().v4()}',
+        'name': name,
+        'path': path,
+        'url': '',
+        'extern': {'local': true},
+      });
     }
+    return images;
+  }
+
+  Future<void> importImagesToChapter(String chapterId, List<File> files) async {
+    final storage = comicEditChapterStorageId(_chapter(chapterId));
+    final images = await _importImages(storage, files, _usedNames(storage));
+    if (images.isNotEmpty) document = document.appendImages(chapterId, images);
+  }
+
+  Future<void> importChaptersFromPath({
+    required String sourcePath,
+    required bool isDirectory,
+    String? cleanupRoot,
+    String uncategorizedName = '未分类',
+  }) async {
+    final name = isDirectory ? p.basename(sourcePath) : '';
+    final scan = await prepareLocalComicScan(
+      sourcePath: sourcePath,
+      isDirectory: isDirectory,
+      cleanupRoot: cleanupRoot,
+      uncategorizedName: uncategorizedName,
+      rootGroupTitle: name.toLowerCase() == document.title.toLowerCase()
+          ? ''
+          : name,
+    );
+    try {
+      final chapters = <Map<String, dynamic>>[];
+      for (final chapter in scan.scan.chapters) {
+        final id = 'local:${const Uuid().v4()}';
+        chapters.add({
+          'id': id,
+          'name': chapter.name,
+          'order': 0,
+          'logicalKey': id,
+          'taskChapterId': '',
+          'storageChapterId': id,
+          'groupTitle': chapter.groupTitle,
+          'images': await _importImages(
+            id,
+            chapter.images.map((image) => File(image.path)),
+            {},
+          ),
+        });
+      }
+      if (chapters.isEmpty) throw StateError('no comic images found');
+      document = document.addChapters(chapters);
+    } finally {
+      await scan.dispose();
+    }
+  }
+
+  Future<void> moveImages(
+    String sourceId,
+    String targetId,
+    List<String> paths,
+  ) async {
+    final storage = comicEditChapterStorageId(_chapter(sourceId));
+    final target = comicEditChapterStorageId(_chapter(targetId));
+    final used = _usedNames(target);
+    final names = <String, String>{};
+    if (storage != target) {
+      for (final path in paths) {
+        final source = await resolvePage(storage, path);
+        if (source.isEmpty) throw StateError('image not found: $path');
+        final name = await _availableName(
+          target,
+          normalizeStoredAssetPath(path),
+          used,
+        );
+        names[path] = name;
+        _sources[_page(target, name)] = File(source);
+      }
+    }
+    document = document.moveImages(
+      sourceChapterId: sourceId,
+      targetChapterId: targetId,
+      imagePaths: paths,
+      pathOverrides: names,
+    );
+  }
+
+  Future<void> save() async {
+    if (!dirty) return;
+    final before = _assets(original);
+    final after = _assets(document);
+    final created = <File>[];
+    final titleChanged = document.title != original.title;
+    final coverChanged = coverPreview != null;
+    try {
+      for (final entry in _sources.entries) {
+        if (!after.containsKey(entry.key)) continue;
+        final store = _store(entry.key);
+        final dest = File(await store.canonicalDownloadPath());
+        await dest.parent.create(recursive: true);
+        // 独占预留新路径，失败时只清理本次保存创建的文件。
+        await dest.create(exclusive: true);
+        created.add(dest);
+        await store.copyFileAtomically(
+          sourcePath: entry.value.path,
+          finalPath: dest.path,
+        );
+      }
+      record = await database.transaction((_) async {
+        final latest = await _service._requireEditable(
+          record.source,
+          record.comicId,
+        );
+        if (latest.id != record.id ||
+            latest.deleted ||
+            latest.chapters != record.chapters ||
+            latest.detailJson != record.detailJson) {
+          throw StateError('Comic changed since opening the editor');
+        }
+        await _service._persist(
+          latest,
+          document,
+          titleOverride: titleChanged ? document.title : null,
+          coverOverride: coverChanged
+              ? comicImageFromField(document.cover)
+              : null,
+        );
+        return latest;
+      });
+    } catch (_) {
+      for (final file in created) {
+        await _remove(file);
+      }
+      rethrow;
+    }
+    original = document;
+    for (final entry in before.entries.where(
+      (e) => !after.containsKey(e.key),
+    )) {
+      try {
+        final store = _store(entry.key, entry.value);
+        final old = entry.key.type == PictureType.cover
+            ? await store.findCanonicalDownload()
+            : await store.findExistingDownload();
+        if (old != null) await _remove(File(old.path));
+      } catch (e) {
+        logger.w('清理已移除的漫画图片失败', error: e);
+      }
+    }
+    await dispose();
+  }
+
+  Future<void> _remove(FileSystemEntity entity) async {
+    try {
+      await entity.delete(recursive: entity is Directory);
+    } on FileSystemException catch (e) {
+      logger.w('清理漫画编辑文件失败: ${entity.path}', error: e);
+    }
+  }
+
+  Future<void> dispose() async {
+    _sources.clear();
+    final dir = _temp;
+    _temp = null;
+    if (dir != null) await _remove(dir);
   }
 }
