@@ -85,14 +85,18 @@ class ComicEditDraft {
         pictureType: key.type,
       );
 
+  Iterable<String> _paths(Map<String, dynamic> chapter) =>
+      (chapter['images'] as List? ?? const [])
+          .whereType<Map>()
+          .map((image) => image['path']?.toString() ?? '')
+          .where((path) => path.trim().isNotEmpty);
+
   Map<_Asset, String> _assets(ComicEditDocument doc) {
     final result = <_Asset, String>{};
     for (final chapter in doc.chapters) {
       final storage = comicEditChapterStorageId(chapter);
-      for (final image
-          in (chapter['images'] as List? ?? const []).whereType<Map>()) {
-        final path = image['path']?.toString() ?? '';
-        if (path.trim().isNotEmpty) result[_page(storage, path)] = path;
+      for (final path in _paths(chapter)) {
+        result[_page(storage, path)] = path;
       }
     }
     final path = comicImageFromField(doc.cover).path;
@@ -155,10 +159,7 @@ class ComicEditDraft {
     for (final doc in {original, document})
       for (final chapter in doc.chapters)
         if (comicEditChapterStorageId(chapter) == storageId)
-          for (final image
-              in (chapter['images'] as List? ?? const []).whereType<Map>())
-            if ((image['path']?.toString() ?? '').isNotEmpty)
-              normalizeStoredAssetPath(image['path'].toString()),
+          for (final path in _paths(chapter)) normalizeStoredAssetPath(path),
   };
 
   Future<String> _availableName(
@@ -251,22 +252,23 @@ class ComicEditDraft {
     String targetId,
     List<String> paths,
   ) async {
+    if (sourceId == targetId) return;
     final storage = comicEditChapterStorageId(_chapter(sourceId));
-    final target = comicEditChapterStorageId(_chapter(targetId));
+    final targetChapter = _chapter(targetId);
+    final target = comicEditChapterStorageId(targetChapter);
     final used = _usedNames(target);
+    final targetPaths = _paths(targetChapter)
+        .map((path) => normalizeStoredAssetPath(path))
+        .toSet();
     final names = <String, String>{};
-    if (storage != target) {
-      for (final path in paths) {
-        final source = await resolvePage(storage, path);
-        if (source.isEmpty) throw StateError('image not found: $path');
-        final name = await _availableName(
-          target,
-          normalizeStoredAssetPath(path),
-          used,
-        );
-        names[path] = name;
-        _sources[_page(target, name)] = File(source);
-      }
+    for (final path in paths) {
+      final normalized = normalizeStoredAssetPath(path);
+      if (storage == target && !targetPaths.contains(normalized)) continue;
+      final source = await resolvePage(storage, path);
+      if (source.isEmpty) throw StateError('image not found: $path');
+      final name = await _availableName(target, normalized, used);
+      names[path] = name;
+      _sources[_page(target, name)] = File(source);
     }
     document = document.moveImages(
       sourceChapterId: sourceId,
