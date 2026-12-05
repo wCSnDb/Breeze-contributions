@@ -88,19 +88,32 @@ class _ComicFollowPageContent extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ComicFollowState state) {
-    final visibleItems = state.visibleItems;
-    // 页面外壳已按 768 限宽居中，这里只做纵向三段式布局。
-    return Column(
-      children: [
-        _SummaryBar(state: state),
-        _FilterRow(state: state),
-        Expanded(
-          child:
-              visibleItems.isEmpty && state.filter == ComicFollowFilter.unread
-              ? _buildFilteredEmptyView(context)
-              : _FollowList(items: visibleItems),
-        ),
-      ],
+    return CalmControlledTabs(
+      index: state.filter.index,
+      length: ComicFollowFilter.values.length,
+      builder: (context, controller) => Column(
+        children: [
+          _SummaryBar(state: state),
+          _FilterRow(state: state, controller: controller),
+          Expanded(
+            child: TabBarView(
+              controller: controller,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (final filter in ComicFollowFilter.values)
+                  Builder(
+                    builder: (context) {
+                      final items = state.copyWith(filter: filter).visibleItems;
+                      return items.isEmpty && filter == ComicFollowFilter.unread
+                          ? _buildFilteredEmptyView(context)
+                          : _FollowList(items: items);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -252,7 +265,8 @@ class _SummaryBar extends StatelessWidget {
 
 /// 筛选行：全部 / 未读 胶囊分段控件 + 排序菜单。
 class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.state});
+  const _FilterRow({required this.state, required this.controller});
+  final TabController controller;
 
   final ComicFollowState state;
 
@@ -269,8 +283,8 @@ class _FilterRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Row(
         children: [
-          CalmSegmentedControl<ComicFollowFilter>(
-            value: state.filter,
+          CalmSegmentedTabBar<ComicFollowFilter>(
+            controller: controller,
             options: [
               (
                 value: ComicFollowFilter.all,

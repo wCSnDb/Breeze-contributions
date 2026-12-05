@@ -683,16 +683,12 @@ class _PluginSwitcherPill extends StatefulWidget {
 
 class _PluginSwitcherPillState extends State<_PluginSwitcherPill> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    final pill = AnimatedScale(
-      scale: _pressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOut,
+    final pill = CalmPressFeedback(
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         constraints: BoxConstraints(
@@ -745,15 +741,9 @@ class _PluginSwitcherPillState extends State<_PluginSwitcherPill> {
     final content = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         child: pill,
       ),
@@ -795,7 +785,6 @@ class _FloatingPluginSwitcherPill extends StatefulWidget {
 class _FloatingPluginSwitcherPillState
     extends State<_FloatingPluginSwitcherPill> {
   bool _hovered = false;
-  bool _pressed = false;
   double _dragDx = 0;
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -839,10 +828,7 @@ class _FloatingPluginSwitcherPillState
           : Duration.zero,
       curve: Curves.easeOutCubic,
       transform: Matrix4.translationValues(visualShiftX, 0, 0),
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
+      child: CalmPressFeedback(
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           constraints: BoxConstraints(
@@ -907,15 +893,9 @@ class _FloatingPluginSwitcherPillState
     final interactive = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
         onHorizontalDragUpdate: widget.canQuickSwitch
             ? _handleDragUpdate

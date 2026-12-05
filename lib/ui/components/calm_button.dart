@@ -1,9 +1,86 @@
+import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
 enum CalmButtonVariant { primary, tonal, secondary, ghost, danger }
 
 enum CalmButtonSize { xs, sm, md }
+
+/// 在手指落下时收缩；短点也走完按下阶段，长按则停留到释放。
+/// 只观察指针，不与按钮、滚动或拖拽的手势识别器竞争。
+class CalmPressFeedback extends StatefulWidget {
+  const CalmPressFeedback({
+    super.key,
+    required this.child,
+    this.enabled = true,
+  });
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<CalmPressFeedback> createState() => _CalmPressFeedbackState();
+}
+
+class _CalmPressFeedbackState extends State<CalmPressFeedback>
+    with SingleTickerProviderStateMixin {
+  late final _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 75),
+    reverseDuration: const Duration(milliseconds: 140),
+  );
+  late final _scale = _press.drive(
+    Tween<double>(begin: 1, end: 0.90).chain(CurveTween(curve: Curves.easeOut)),
+  );
+  int? _pointer;
+  Offset _origin = Offset.zero;
+
+  void _cancel() {
+    _pointer = null;
+    _press.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.enabled && !MediaQuery.disableAnimationsOf(context);
+    if (!enabled) {
+      _pointer = null;
+      if (_press.isAnimating || _press.value != 0) _press.reset();
+    }
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) {
+        if (!enabled || _pointer != null || event.buttons != kPrimaryButton)
+          return;
+        _pointer = event.pointer;
+        _origin = event.position;
+        _press.forward();
+      },
+      onPointerMove: (event) {
+        if (event.pointer == _pointer &&
+            (event.position - _origin).distance > kTouchSlop) {
+          _cancel();
+        }
+      },
+      onPointerCancel: (event) {
+        if (event.pointer == _pointer) _cancel();
+      },
+      onPointerUp: (event) {
+        if (event.pointer != _pointer) return;
+        _pointer = null;
+        _press.forward().then((_) {
+          if (mounted && _pointer == null) _press.reverse();
+        });
+      },
+      child: ScaleTransition(scale: _scale, child: widget.child),
+    );
+  }
+
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
+  }
+}
 
 /// 轻盈胶囊按钮：5 种语义层级 × 3 种尺寸，带轻微按压回弹与加载态。
 class CalmButton extends StatefulWidget {
@@ -34,7 +111,6 @@ class CalmButton extends StatefulWidget {
 
 class _CalmButtonState extends State<CalmButton> {
   bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -101,10 +177,8 @@ class _CalmButtonState extends State<CalmButton> {
       ),
     };
 
-    final child = AnimatedScale(
-      scale: _pressed && enabled ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOut,
+    final child = CalmPressFeedback(
+      enabled: enabled,
       child: AnimatedOpacity(
         opacity: enabled ? 1.0 : 0.42,
         duration: const Duration(milliseconds: 140),
@@ -158,15 +232,9 @@ class _CalmButtonState extends State<CalmButton> {
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
-      }),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: () => setState(() => _pressed = false),
         onTap: enabled ? widget.onPressed : null,
         child: child,
       ),
@@ -210,7 +278,6 @@ class _CalmIconButtonState extends State<CalmIconButton>
     vsync: this,
     value: widget.turns ?? 0,
   );
-  late final _scale = _motion.drive(Tween<double>(begin: 1, end: 0.90));
 
   bool get _spins => widget.icon == Icons.refresh_rounded;
 
@@ -248,31 +315,16 @@ class _CalmIconButtonState extends State<CalmIconButton>
   }
 
   void _tap() {
-    if (widget.turns == null && !MediaQuery.disableAnimationsOf(context)) {
-      if (_spins) {
-        if (!_motion.isAnimating) {
-          _motion.value = 0;
-          _motion.animateTo(
-            1,
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeInOutCubic,
-          );
-        }
-      } else {
-        _motion
-            .animateTo(
-              1,
-              duration: const Duration(milliseconds: 75),
-              curve: Curves.easeOut,
-            )
-            .then(
-              (_) => _motion.animateBack(
-                0,
-                duration: const Duration(milliseconds: 140),
-                curve: Curves.easeOutCubic,
-              ),
-            );
-      }
+    if (_spins &&
+        widget.turns == null &&
+        !_motion.isAnimating &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = 0;
+      _motion.animateTo(
+        1,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOutCubic,
+      );
     }
     widget.onPressed?.call();
   }
@@ -322,7 +374,9 @@ class _CalmIconButtonState extends State<CalmIconButton>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? _tap : null,
-        child: rotates ? face : ScaleTransition(scale: _scale, child: face),
+        child: rotates
+            ? face
+            : CalmPressFeedback(enabled: enabled, child: face),
       ),
     );
 

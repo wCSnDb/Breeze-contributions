@@ -61,7 +61,7 @@ class CalmSectionHeader extends StatelessWidget {
       children: [
         Transform.translate(
           // 中文字面略低于行框中心，微调装饰条以对齐标题，同时保留计数的基线。
-          offset: const Offset(0, 1.5),
+          offset: const Offset(0, 1),
           child: Container(
             width: 4,
             height: m.isPhone ? 17 : 15,
