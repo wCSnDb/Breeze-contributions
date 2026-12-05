@@ -1868,6 +1868,12 @@ class Translations$comicInfo$zh_CN {
 	/// zh-CN: '预览'
 	String get preview => '预览';
 
+	/// zh-CN: '本章已读 $percent%'
+	String chapterReadPercent({required Object percent}) => '本章已读 ${percent}%';
+
+	/// zh-CN: '已读 $count 话'
+	String readChapterCount({required Object count}) => '已读 ${count} 话';
+
 	/// zh-CN: '标为未读'
 	String get markUnread => '标为未读';
 
@@ -5133,6 +5139,8 @@ extension on Translations {
 			'comicInfo.noChapters' => '暂无章节信息',
 			'comicInfo.chapterList' => '章节目录',
 			'comicInfo.preview' => '预览',
+			'comicInfo.chapterReadPercent' => ({required Object percent}) => '本章已读 ${percent}%',
+			'comicInfo.readChapterCount' => ({required Object count}) => '已读 ${count} 话',
 			'comicInfo.markUnread' => '标为未读',
 			'comicInfo.readPercent' => ({required Object percent}) => '已读 ${percent}%',
 			'comicInfo.episodeCount' => ({required Object count}) => '${count} 话',
@@ -5583,10 +5591,10 @@ extension on Translations {
 			'realSr.downloadModel' => '下载模型',
 			'realSr.manualDownload' => '手动下载模型',
 			'realSr.manualDownloadUnsupported' => '当前平台不支持手动下载超分模型',
-			'realSr.openDownloadUrl' => '打开链接',
-			'realSr.openDownloadUrlFailed' => '打开链接失败',
 			_ => null,
 		} ?? switch (path) {
+			'realSr.openDownloadUrl' => '打开链接',
+			'realSr.openDownloadUrlFailed' => '打开链接失败',
 			'realSr.importModel' => '导入模型压缩包',
 			'realSr.importModelSubtitle' => '选择手动下载的 7z 压缩包，导入时会校验格式与模型内容',
 			'realSr.importModelAction' => '选择文件',

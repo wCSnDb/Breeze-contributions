@@ -304,14 +304,14 @@ const _historyInsert =
     '("uniqueKey","source","comicId","title","description","chapterId",'
     '"chapterTitle","chapterOrder","pageIndex","lastReadAt","deleted",'
     '"schemaVersion","createdAt","updatedAt","cover","creator","titleMeta",'
-    '"metadata") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+    '"metadata","chapterCount") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 
 const _historyUpsert =
     'INSERT INTO "UnifiedComicHistory" '
     '("id","uniqueKey","source","comicId","title","description","chapterId",'
     '"chapterTitle","chapterOrder","pageIndex","lastReadAt","deleted",'
     '"schemaVersion","createdAt","updatedAt","cover","creator","titleMeta",'
-    '"metadata") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) '
+    '"metadata","chapterCount") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) '
     'ON CONFLICT("id") DO UPDATE SET '
     '"uniqueKey"=excluded."uniqueKey","source"=excluded."source",'
     '"comicId"=excluded."comicId","title"=excluded."title",'
@@ -321,7 +321,8 @@ const _historyUpsert =
     '"deleted"=excluded."deleted","schemaVersion"=excluded."schemaVersion",'
     '"createdAt"=excluded."createdAt","updatedAt"=excluded."updatedAt",'
     '"cover"=excluded."cover","creator"=excluded."creator",'
-    '"titleMeta"=excluded."titleMeta","metadata"=excluded."metadata"';
+    '"titleMeta"=excluded."titleMeta","metadata"=excluded."metadata",'
+    '"chapterCount"=excluded."chapterCount"';
 
 /// 历史软删除：同一份 SQL 供单条与批量使用。
 ///
@@ -602,6 +603,7 @@ class SqliteUnifiedComicHistoryRepository
       creatorToField(v.creator),
       comicTitleMetaToField(v.titleMeta),
       comicMetadataToField(v.metadata),
+      v.chapterCount,
     ];
   }
 

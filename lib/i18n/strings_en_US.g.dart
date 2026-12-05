@@ -720,6 +720,8 @@ class _Translations$comicInfo$en_US extends Translations$comicInfo$zh_CN {
 	@override String get noChapters => 'No chapter information';
 	@override String get chapterList => 'Chapters';
 	@override String get preview => 'Preview';
+	@override String chapterReadPercent({required Object percent}) => 'Chapter ${percent}% read';
+	@override String readChapterCount({required Object count}) => '${count} chapters read';
 	@override String get markUnread => 'Mark as unread';
 	@override String readPercent({required Object percent}) => '${percent}% read';
 	@override String episodeCount({required Object count}) => '${count} Episodes';
@@ -2371,6 +2373,8 @@ extension on TranslationsEnUs {
 			'comicInfo.noChapters' => 'No chapter information',
 			'comicInfo.chapterList' => 'Chapters',
 			'comicInfo.preview' => 'Preview',
+			'comicInfo.chapterReadPercent' => ({required Object percent}) => 'Chapter ${percent}% read',
+			'comicInfo.readChapterCount' => ({required Object count}) => '${count} chapters read',
 			'comicInfo.markUnread' => 'Mark as unread',
 			'comicInfo.readPercent' => ({required Object percent}) => '${percent}% read',
 			'comicInfo.episodeCount' => ({required Object count}) => '${count} Episodes',
@@ -2821,10 +2825,10 @@ extension on TranslationsEnUs {
 			'realSr.manualDownload' => 'Manual model download',
 			'realSr.manualDownloadUnsupported' => 'Manual model download is not supported on this platform',
 			'realSr.openDownloadUrl' => 'Open URL',
-			'realSr.openDownloadUrlFailed' => 'Failed to open URL',
-			'realSr.importModel' => 'Import model archive',
 			_ => null,
 		} ?? switch (path) {
+			'realSr.openDownloadUrlFailed' => 'Failed to open URL',
+			'realSr.importModel' => 'Import model archive',
 			'realSr.importModelSubtitle' => 'Pick a manually downloaded 7z archive; the format and model content are validated before import',
 			'realSr.importModelAction' => 'Pick file',
 			'realSr.modelImportSuccess' => 'Model imported',

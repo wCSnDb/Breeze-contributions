@@ -48,6 +48,7 @@ class ReaderHistoryService {
   String? _comicId;
   normal.ComicInfo? _comicInfo;
   UnifiedComicHistory? _history;
+  int? _onlineChapterCount;
   Timer? _timer;
   DateTime? _lastUpdateTime;
   bool _isInserting = false;
@@ -77,6 +78,11 @@ class ReaderHistoryService {
   }) async {
     _source = source;
     _comicId = comicId;
+    _onlineChapterCount = switch (comicInfo) {
+      PluginComicDetailSource info => info.eps.length,
+      normal.NormalComicAllInfo info => info.eps.length,
+      _ => null,
+    };
     _comicInfo = await _resolveComicInfo(
       source: source,
       comicId: comicId,
@@ -244,6 +250,7 @@ class ReaderHistoryService {
         ..metadata = _cachedMetadata
         ..chapterId = snapshot.epInfo.epId
         ..chapterTitle = snapshot.epInfo.epName
+        ..chapterCount = _onlineChapterCount ?? entity.chapterCount
         ..chapterOrder = snapshot.chapterOrder
         ..pageIndex = snapshot.pageIndex
         ..lastReadAt = timestamp

@@ -29,6 +29,7 @@ import 'package:zephyr/page/bookshelf/widgets/bookshelf_empty_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_grid_shimmer.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_loading_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
+import 'package:zephyr/page/bookshelf/widgets/shelf_reading_preview.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/text/chinese_convert.dart';
@@ -814,8 +815,8 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
                 info: comic,
                 type: comicType,
                 detailed: detailed,
-                onComicAction: (info, position) =>
-                    _showComicActions(context, info, position),
+                onComicAction: (info, position, bounds) =>
+                    _showComicActions(context, info, position, bounds),
               );
             }
 
@@ -1193,41 +1194,40 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
     }
   }
 
-  void _showComicActions(
+  Future<void> _showComicActions(
     BuildContext context,
     ComicSimplifyEntryInfo info,
     Offset position,
-  ) {
-    unawaited(
-      showCalmContextMenu<String>(
-        context,
-        globalPosition: position,
-        entries: [
-          CalmPopupMenuEntry.item(
-            value: 'multi_select',
-            label: t.bookshelf.multiSelect,
-            icon: Icons.checklist_rounded,
-          ),
-          const CalmPopupMenuEntry.divider(),
-          CalmPopupMenuEntry.item(
-            value: 'delete',
-            label: t.common.delete,
-            icon: Icons.delete_outline,
-            danger: true,
-          ),
-        ],
-      ).then((value) {
-        if (!context.mounted) return;
-        switch (value) {
-          case 'multi_select':
-            context.read<FolderShelfBloc>().add(
-              FolderShelfToggleComicSelection('${info.from.trim()}:${info.id}'),
-            );
-          case 'delete':
-            unawaited(_confirmRemoveComic(context, info));
-        }
-      }),
+    Rect? bounds,
+  ) async {
+    final action = await showCalmContextMenu<String>(
+      context,
+      globalPosition: position,
+      avoidBounds: bounds,
+      entries: [
+        CalmPopupMenuEntry.item(
+          value: 'multi_select',
+          label: t.bookshelf.multiSelect,
+          icon: Icons.checklist_rounded,
+        ),
+        const CalmPopupMenuEntry.divider(),
+        CalmPopupMenuEntry.item(
+          value: 'delete',
+          label: t.common.delete,
+          icon: Icons.delete_outline,
+          danger: true,
+        ),
+      ],
     );
+    if (!context.mounted) return;
+    switch (action) {
+      case 'multi_select':
+        context.read<FolderShelfBloc>().add(
+          FolderShelfToggleComicSelection('${info.from.trim()}:${info.id}'),
+        );
+      case 'delete':
+        unawaited(_confirmRemoveComic(context, info));
+    }
   }
 
   Future<void> _confirmRemoveComic(
@@ -1629,7 +1629,7 @@ class _ShelfFolderEntry extends StatelessWidget {
 }
 
 /// 漫画行：只订阅自己的选中态 + 选择模式，同上。
-class _ShelfComicEntry extends StatelessWidget {
+class _ShelfComicEntry extends StatefulWidget {
   const _ShelfComicEntry({
     super.key,
     required this.info,
@@ -1641,24 +1641,46 @@ class _ShelfComicEntry extends StatelessWidget {
   final ComicSimplifyEntryInfo info;
   final ComicEntryType type;
   final bool detailed;
-  final void Function(ComicSimplifyEntryInfo info, Offset position)
-  onComicAction;
+  final Future<void> Function(ComicSimplifyEntryInfo info, Offset position, Rect? bounds)
+      onComicAction;
+
+  @override
+  State<_ShelfComicEntry> createState() => _ShelfComicEntryState();
+}
+
+class _ShelfComicEntryState extends State<_ShelfComicEntry> {
+  Object? _activeMenu;
+
+  Future<void> _showMenu(ComicSimplifyEntryInfo info, Offset position) async {
+    final menu = Object();
+    setState(() => _activeMenu = menu);
+    final box = context.findRenderObject() as RenderBox?;
+    final bounds = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      await widget.onComicAction(info, position, bounds);
+    } finally {
+      if (mounted && identical(_activeMenu, menu)) {
+        setState(() => _activeMenu = null);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final selectionMode = context.select(
       (FolderShelfBloc bloc) => bloc.state.selectionMode,
     );
+    final info = widget.info;
     final comicKey = '${info.from.trim()}:${info.id}';
     final isSelected = context.select(
       (FolderShelfBloc bloc) => bloc.state.selectedComicKeys.contains(comicKey),
     );
-    return ComicSimplifyEntry(
+    final card = ComicSimplifyEntry(
       info: info,
-      type: type,
+      type: widget.type,
       selectionMode: selectionMode,
       isSelected: isSelected,
-      detailed: detailed,
+      detailed: widget.detailed,
       refresh: () =>
           context.read<FolderShelfBloc>().add(const FolderShelfLoadRequested()),
       onTapOverride: selectionMode
@@ -1670,10 +1692,33 @@ class _ShelfComicEntry extends StatelessWidget {
           ? (info, details) => context.read<FolderShelfBloc>().add(
               FolderShelfToggleComicSelection(comicKey),
             )
-          : (info, details) => onComicAction(info, details.globalPosition),
+          : (info, details) => _showMenu(info, details.globalPosition),
       onSecondaryTapDown: selectionMode
           ? null
-          : (info, details) => onComicAction(info, details.globalPosition),
+          : (info, details) => _showMenu(info, details.globalPosition),
+    );
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        card,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              child: _activeMenu == null || selectionMode
+                  ? null
+                  : ShelfReadingPreview(
+                      source: info.from.trim(),
+                      comicId: info.id,
+                      downloaded: widget.type == ComicEntryType.download,
+                      detailed: widget.detailed,
+                    ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
