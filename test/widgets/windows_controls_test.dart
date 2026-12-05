@@ -89,6 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     addTearDown(tester.view.reset);
+    final misaligned = <String>[];
     for (final dpr in [1.0, 1.5, 2.0]) {
       tester.view.devicePixelRatio = dpr;
       tester.view.physicalSize = Size(800 * dpr, 600 * dpr);
@@ -118,9 +119,12 @@ void main() {
         expect(rows, isNotEmpty, reason: label);
         final inkCenter = (rows.first + rows.last + 1) / (2 * dpr);
         final iconCenter = render.globalToLocal(tester.getCenter(find.byIcon(icon))).dy;
-        expect(inkCenter, closeTo(iconCenter, 2.5), reason: '$label at ${dpr}x');
+        if ((inkCenter - iconCenter).abs() > 2.5) {
+          misaligned.add('$label at ${dpr}x: ink=$inkCenter, icon=$iconCenter');
+        }
       }
     }
+    expect(misaligned, isEmpty);
   }, skip: !Platform.isWindows || !fontFile.existsSync(),
       variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
