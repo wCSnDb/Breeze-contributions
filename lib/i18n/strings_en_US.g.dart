@@ -634,6 +634,9 @@ class _Translations$comicEdit$en_US extends Translations$comicEdit$zh_CN {
 	@override String get changeCover => 'Change cover';
 	@override String get chooseFromComic => 'Choose from comic pages';
 	@override String get chooseCoverImage => 'Choose cover page';
+	@override String get discardChanges => 'Discard unsaved changes?';
+	@override String get keepEditing => 'Keep editing';
+	@override String get discardAndExit => 'Discard and exit';
 	@override String get saveTitle => 'Save title';
 	@override String get titleEmpty => 'Title cannot be empty';
 	@override String get chapterName => 'Chapter name';
@@ -2284,6 +2287,9 @@ extension on TranslationsEnUs {
 			'comicEdit.changeCover' => 'Change cover',
 			'comicEdit.chooseFromComic' => 'Choose from comic pages',
 			'comicEdit.chooseCoverImage' => 'Choose cover page',
+			'comicEdit.discardChanges' => 'Discard unsaved changes?',
+			'comicEdit.keepEditing' => 'Keep editing',
+			'comicEdit.discardAndExit' => 'Discard and exit',
 			'comicEdit.saveTitle' => 'Save title',
 			'comicEdit.titleEmpty' => 'Title cannot be empty',
 			'comicEdit.chapterName' => 'Chapter name',
@@ -2298,11 +2304,11 @@ extension on TranslationsEnUs {
 			'comicEdit.noChapters' => 'No chapters yet',
 			'comicEdit.moveToChapter' => 'Move to chapter',
 			'comicEdit.selectedCount' => ({required Object count}) => '${count} selected',
+			_ => null,
+		} ?? switch (path) {
 			'comicEdit.movedCount' => ({required Object count}) => 'Moved ${count} pages',
 			'comicEdit.deleteImagesTitle' => 'Delete pages',
 			'comicEdit.deleteImagesMessage' => ({required Object count}) => 'Delete the selected ${count} pages?',
-			_ => null,
-		} ?? switch (path) {
 			'comicEdit.deletedCount' => ({required Object count}) => 'Deleted ${count} pages',
 			'comicEdit.selectAll' => 'Select all',
 			'comicEdit.clearSelection' => 'Clear selection',
@@ -2812,11 +2818,11 @@ extension on TranslationsEnUs {
 			'realSr.importModel' => 'Import model archive',
 			'realSr.importModelSubtitle' => 'Pick a manually downloaded 7z archive; the format and model content are validated before import',
 			'realSr.importModelAction' => 'Pick file',
+			_ => null,
+		} ?? switch (path) {
 			'realSr.modelImportSuccess' => 'Model imported',
 			'realSr.modelImportFailed' => 'Model import failed',
 			'realSr.modeEfficiency' => 'Efficiency priority',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.modeQuality' => 'Quality priority',
 			'realSr.noiseConservative' => 'Conservative',
 			'realSr.noise0' => 'No denoise',
