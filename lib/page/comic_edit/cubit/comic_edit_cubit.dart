@@ -11,6 +11,7 @@ class ComicEditState {
   const ComicEditState({
     this.loading = true,
     this.busy = false,
+    this.imageRevision = 0,
     this.locked = false,
     this.error = '',
     this.record,
@@ -21,6 +22,7 @@ class ComicEditState {
 
   final bool loading;
   final bool busy;
+  final int imageRevision;
   final bool locked;
   final String error;
   final UnifiedComicDownload? record;
@@ -56,6 +58,7 @@ class ComicEditState {
   ComicEditState copyWith({
     bool? loading,
     bool? busy,
+    int? imageRevision,
     bool? locked,
     String? error,
     UnifiedComicDownload? record,
@@ -66,6 +69,7 @@ class ComicEditState {
     return ComicEditState(
       loading: loading ?? this.loading,
       busy: busy ?? this.busy,
+      imageRevision: imageRevision ?? this.imageRevision,
       locked: locked ?? this.locked,
       error: error ?? this.error,
       record: record ?? this.record,
@@ -86,14 +90,18 @@ class ComicEditCubit extends Cubit<ComicEditState> {
   static const _service = ComicEditService();
 
   Future<void> load() async {
+    if (isClosed || state.busy) return;
     emit(state.copyWith(loading: true, error: ''));
     try {
       final record = await _service.findRecord(from, comicId);
+      if (isClosed) return;
       if (record == null) {
         emit(state.copyWith(loading: false, error: t.comicEdit.notFound));
         return;
       }
-      if (await _service.hasIncompleteDownload(from, comicId)) {
+      final locked = await _service.hasIncompleteDownload(from, comicId);
+      if (isClosed) return;
+      if (locked) {
         emit(state.copyWith(loading: false, locked: true, record: record));
         return;
       }
@@ -101,6 +109,7 @@ class ComicEditCubit extends Cubit<ComicEditState> {
       emit(
         state.copyWith(
           loading: false,
+          imageRevision: state.imageRevision + 1,
           locked: false,
           record: record,
           document: document,
@@ -112,18 +121,21 @@ class ComicEditCubit extends Cubit<ComicEditState> {
         ),
       );
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(loading: false, error: e.toString()));
     }
   }
 
   Future<void> saveTitle(String value) async {
+    if (isClosed || state.locked || state.loading || value.trim() == state.title) {
+      return;
+    }
     if (value.trim().isEmpty) {
       emit(state.copyWith(error: t.comicEdit.titleEmpty));
       return;
     }
     await _run(
       () => _service.updateTitle(from: from, comicId: comicId, title: value),
-      successMessage: t.comicEdit.saveSuccess,
     );
   }
 
@@ -175,6 +187,10 @@ class ComicEditCubit extends Cubit<ComicEditState> {
           : comicEditChapterId(document.chapterMaps.last),
     );
   }
+
+  Future<void> deleteChapter(String id) => _run(
+    () => _service.deleteChapter(from: from, comicId: comicId, chapterId: id),
+  );
 
   Future<void> setChapterVolume(String chapterId, String groupTitle) async {
     await _run(
@@ -337,11 +353,12 @@ class ComicEditCubit extends Cubit<ComicEditState> {
     String? successMessage,
     String Function(ComicEditDocument document)? selectChapter,
   }) async {
-    if (state.busy) return;
+    if (isClosed || state.busy || state.loading || state.locked) return;
     emit(state.copyWith(busy: true, error: ''));
     try {
       final document = await action();
       final record = await _service.findRecord(from, comicId);
+      if (isClosed) return;
       final selectedChapterId =
           selectChapter?.call(document) ??
           _resolveSelectedChapter(document, state.selectedChapterId);
@@ -358,8 +375,10 @@ class ComicEditCubit extends Cubit<ComicEditState> {
         showSuccessToast(successMessage);
       }
     } on ComicEditLockedException {
+      if (isClosed) return;
       emit(state.copyWith(busy: false, locked: true));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(busy: false, error: e.toString()));
     }
   }

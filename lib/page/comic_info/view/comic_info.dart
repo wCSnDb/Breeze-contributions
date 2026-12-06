@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/util/ohos/file_bridge.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.dart';
 import 'package:zephyr/config/router/router.gr.dart' show ComicEditRoute;
@@ -460,11 +461,12 @@ class _ComicInfoState extends State<_ComicInfo>
             : Icons.notifications_active_rounded,
       ),
       if (_type == ComicEntryType.download) ...[
-        CalmPopupMenuEntry<MenuOption>.item(
-          value: MenuOption.edit,
-          label: t.comicEdit.title,
-          icon: Icons.edit_outlined,
-        ),
+        if (AppClientModeStore.isLocalMode)
+          CalmPopupMenuEntry<MenuOption>.item(
+            value: MenuOption.edit,
+            label: t.comicEdit.title,
+            icon: Icons.edit_outlined,
+          ),
         CalmPopupMenuEntry<MenuOption>.item(
           value: MenuOption.export,
           label: t.comicInfo.exportComic,

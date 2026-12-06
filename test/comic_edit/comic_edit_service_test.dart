@@ -115,6 +115,18 @@ Future<UnifiedComicDownload> _insertRecord({
 Future<UnifiedComicDownload> _readRecord() async =>
     (await database.downloads.getAll()).single;
 
+DownloadAssetStore _pageStore(String path) => DownloadAssetStore(
+  from: 'test',
+  cartoonId: 'c1',
+  chapterId: '',
+  storageChapterId: 's1',
+  pictureType: PictureType.page,
+  path: path,
+);
+
+Future<File> _writePage(String path) async =>
+    _writePng(await _pageStore(path).canonicalDownloadPath());
+
 Future<File> _writePng(String path) async {
   final file = File(path);
   await file.parent.create(recursive: true);
@@ -537,6 +549,34 @@ void main() {
     expect(await File(path).exists(), isFalse);
   });
 
+  test('删除章节同步详情与镜像，保留共享图片和最后一章所在的漫画', () async {
+    final record = await _insertRecord();
+    final chapters = _chapters();
+    chapters.last
+      ..['storageChapterId'] = 's1'
+      ..['images'] = [(chapters.first['images'] as List).first];
+    record.chapters = jsonEncode(chapters);
+    await database.downloads.put(record);
+
+    const service = ComicEditService();
+    final shared = await _writePage('p1');
+    final removed = await _writePage('p2');
+    await service.deleteChapter(from: 'test', comicId: 'c1', chapterId: 'ch1');
+    var doc = service.loadDocument(await _readRecord());
+    expect(doc.chapterMaps.single['logicalKey'], 'ch2');
+    expect(doc.eps.single['logicalKey'], 'ch2');
+    expect(doc.detail['extern']['downloadChapters'], doc.chapterMaps);
+    expect(await shared.exists(), isTrue);
+    expect(await removed.exists(), isFalse);
+
+    await service.deleteChapter(from: 'test', comicId: 'c1', chapterId: 'ch2');
+    doc = service.loadDocument(await _readRecord());
+    expect(doc.chapterMaps, isEmpty);
+    expect(doc.eps, isEmpty);
+    expect(doc.title, 'Original');
+    expect(await shared.exists(), isFalse);
+  });
+
   test('标题/封面同步到历史与本地收藏', () async {
     await _insertRecord();
     final history = createTestHistory('test:c1')
@@ -663,6 +703,32 @@ void main() {
       pictureType: PictureType.cover,
     );
     expect(await store.findCanonicalDownload(), isNotNull);
+  });
+
+  test('同目录两章已有同一张图，移动后两个页面都有独立路径', () async {
+    final record = await _insertRecord();
+    final chapters = _chapters();
+    for (final chapter in chapters) {
+      chapter['storageChapterId'] = 's1';
+      chapter['images'] = [
+        {'path': 'shared-move.png'},
+      ];
+    }
+    record.chapters = jsonEncode(chapters);
+    await database.downloads.put(record);
+    final original = await _writePage('shared-move.png');
+    await const ComicEditService().moveImages(
+      from: 'test',
+      comicId: 'c1',
+      sourceChapterId: 'ch1',
+      targetChapterId: 'ch2',
+      imagePaths: ['shared-move.png'],
+    );
+    final saved = (jsonDecode((await _readRecord()).chapters) as List).last;
+    final paths = [for (final image in saved['images']) image['path']];
+    expect(paths, ['shared-move.png', 'shared-move_2.png']);
+    final duplicate = File(await _pageStore(paths.last as String).canonicalDownloadPath());
+    expect(await duplicate.readAsBytes(), await original.readAsBytes());
   });
 
   test('moveImages 搬文件并更新两章元数据', () async {

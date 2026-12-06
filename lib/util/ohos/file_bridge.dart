@@ -25,6 +25,13 @@ Future<void> saveImageToOhosGallery(String path) async {
   await _channel.invokeMethod<void>('saveImage', {'path': path});
 }
 
+/// 从系统相册选择照片，返回应用可以读取的缓存路径。
+Future<List<String>> pickOhosPhotos({required bool multiple}) async =>
+    await _channel.invokeListMethod<String>('pickPhotos', {
+      'multiple': multiple,
+    }) ??
+    const [];
+
 /// 系统文件选择器（OHOS）：选中的文件会复制到应用缓存，返回可直接读取的路径。
 Future<String?> pickOhosFile({List<String> suffixes = const <String>[]}) async {
   if (!isOhos) {
