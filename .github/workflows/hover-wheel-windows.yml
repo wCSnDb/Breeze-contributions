@@ -1,0 +1,95 @@
+name: Breeze hover and wheel · Windows x64
+on:
+  push:
+    branches: [test/hover-wheel-windows-x64]
+permissions:
+  contents: read
+env:
+  BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+jobs:
+  build-windows:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: 关闭 Git CRLF 转换
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # - name: 克隆 rquickjs_playground
+      #   run: git clone https://github.com/deretame/rquickjs_playground.git
+
+      - name: 设置 Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: 设置 Dart SDK
+        uses: dart-lang/setup-dart@v1
+
+      - name: 设置 Flutter (FVM)
+        run: |
+          dart pub global activate fvm
+          fvm install && fvm use --force
+          echo "$((Get-Item .).FullName)\.fvm\flutter_sdk\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+
+      - name: 安装 Inno Setup 7
+        shell: pwsh
+        run: |
+          $isccCandidates = @(
+            "C:\Program Files\Inno Setup 7\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 7\ISCC.exe"
+          )
+          if ($isccCandidates | Where-Object { Test-Path $_ }) {
+            Write-Host "Inno Setup 7 已安装"
+            exit 0
+          }
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup-7.1.1-x64.exe"
+          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe" -OutFile $installer
+          $expected = "8A5A6711C3766A6E5FB74F280BA0E3551E719CE94538D901FDBD1F8F9920B3F0"
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $expected) {
+            throw "Inno Setup 安装包 SHA256 校验失败"
+          }
+          Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          $deadline = (Get-Date).AddSeconds(120)
+          while (-not ($isccCandidates | Where-Object { Test-Path $_ }) -and ((Get-Date) -lt $deadline)) {
+            Start-Sleep -Seconds 2
+          }
+          if (-not ($isccCandidates | Where-Object { Test-Path $_ })) {
+            throw "Inno Setup 7 安装失败"
+          }
+
+      - name: 运行 Windows 构建脚本
+        run: |
+          fvm flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fvm flutter test test/widgets/windows_wheel_test.dart test/widgets/fluent_dropdown_test.dart --reporter expanded
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fvm dart ./script/build/build_windows.dart
+
+      - name: 核对 x64 主程序及安装包摘要
+        shell: pwsh
+        run: |
+          $app = [IO.File]::ReadAllBytes((Resolve-Path 'build/windows/x64/runner/Release/zephyr.exe'))
+          $pe = [BitConverter]::ToInt32($app, 0x3c)
+          if ([BitConverter]::ToUInt32($app, $pe) -ne 0x4550 -or [BitConverter]::ToUInt16($app, $pe + 4) -ne 0x8664) { throw 'Expected an x64 executable' }
+          (Get-FileHash build/windows/installer/windows-installer.exe -Algorithm SHA256).Hash | Set-Content -Encoding ascii build/windows/installer/SHA256.txt
+
+      - name: 上传 Windows 产物
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-exe
+          if-no-files-found: error
+          path: |
+            build/windows/installer/windows-installer.exe
+            build/windows/installer/SHA256.txt
