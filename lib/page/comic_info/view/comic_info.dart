@@ -36,7 +36,6 @@ import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_entry/models/models.dart';
 import 'package:zephyr/widgets/error_view.dart';
 import 'package:zephyr/widgets/toast.dart';
-import 'package:zephyr/util/platform/platform_compat.dart';
 
 enum MenuOption { export, follow, edit }
 
@@ -569,10 +568,6 @@ class _ComicInfoState extends State<_ComicInfo>
       comicId: _comicId,
       comicTitle: comicInfo.title,
       allowDownload: showDownloadUi,
-      // 封面随任务一起入队：批量下载时用户可能还没进过详情页，
-      // 任务卡片与下载记录都能直接拿到封面。
-      coverUrl: comicInfo.cover.url,
-      coverPath: comicInfo.cover.path,
     );
     final comicKey = '${widget.from}:$_comicId';
     if (_collapsedForComic != comicKey) {
@@ -743,49 +738,8 @@ class _ComicInfoState extends State<_ComicInfo>
                   ),
                 ),
               ),
-<<<<<<< HEAD
               ...<Widget>[
                 // 章节头：标题 + 计数/倒序 badge（虚拟化列表的 header sliver）。
-=======
-              // 章节头：标题 + 计数/倒序 badge（虚拟化列表的 header sliver）。
-              _constrainedSliver(
-                SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      _buildDivider(),
-                      _EpisodeHeader(
-                        title: t.comicInfo.chapterList,
-                        countText: _chapterCountLabel(displayEps),
-                        icon: _isReversed
-                            ? Icons.south_rounded
-                            : Icons.north_rounded,
-                        onToggleOrder: _toggleOrder,
-                        // 批量下载入口只在在线漫画且插件允许下载时出现；
-                        // 下载类型本身已是本地记录，没有「再下载整本」的语义。
-                        onDownloadChapters:
-                            _type != ComicEntryType.download &&
-                                normalComicAllInfo.allowDownload &&
-                                displayEps.isNotEmpty
-                            ? () => _openChapterDownloadPicker(displayEps)
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // 章节列表：单组走扁平 Sliver，多组直接展开为多个顶层 sliver
-              // （组头 pinned + 组内容），后组吸顶时自然顶掉前组。
-              ..._buildEpisodeSlivers(
-                context: context,
-                displayEps: displayEps,
-                showDownloadUi: showDownloadUi,
-                allInfo: comicInfoDyn,
-                epsLength: normalComicAllInfo.eps.length,
-                downloadDisabledReason: normalComicAllInfo.allowDownloadReason,
-                readChapterIds: readChapterIds,
-              ),
-              if (recommendItems.isNotEmpty)
->>>>>>> origin/main
                 _constrainedSliver(
                   SliverToBoxAdapter(
                     child: Column(
@@ -900,7 +854,7 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   Future<ExportType?> _pickExportType() async {
-    if (BreezePlatform.isIOS || isOhos) return ExportType.zip;
+    if (Platform.isIOS || isOhos) return ExportType.zip;
 
     return showCalmDialog<ExportType>(
       context,
@@ -934,14 +888,14 @@ class _ComicInfoState extends State<_ComicInfo>
 
   Future<String?> _resolveExportDirectory() async {
     // iOS / OHOS 无可用目录选择器，导出到缓存后再系统保存/分享。
-    if (BreezePlatform.isIOS || isOhos) {
+    if (Platform.isIOS || isOhos) {
       return getCachePath();
     }
     final customPath = globalSetting.customExportPath.trim();
     if (customPath.isNotEmpty) {
       return customPath;
     }
-    if (BreezePlatform.isAndroid) {
+    if (Platform.isAndroid) {
       final granted = await requestExportPermission();
       if (!granted) {
         throw StateError(t.comicInfo.exportPermissionDenied);
@@ -952,14 +906,14 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   void _logExportPath(String path) {
-    if (!(BreezePlatform.isAndroid ||
-        BreezePlatform.isMacOS ||
-        BreezePlatform.isWindows ||
-        BreezePlatform.isLinux)) {
+    if (!(Platform.isAndroid ||
+        Platform.isMacOS ||
+        Platform.isWindows ||
+        Platform.isLinux)) {
       return;
     }
 
-    final displayPath = BreezePlatform.isAndroid
+    final displayPath = Platform.isAndroid
         ? _simplifyAndroidPathForLog(path)
         : path;
     logger.d('Exported comic path: $displayPath');
@@ -975,17 +929,17 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   void _showExportDirectory(String exportedPath, ExportType exportType) {
-    if (!(BreezePlatform.isAndroid ||
-        BreezePlatform.isMacOS ||
-        BreezePlatform.isWindows ||
-        BreezePlatform.isLinux)) {
+    if (!(Platform.isAndroid ||
+        Platform.isMacOS ||
+        Platform.isWindows ||
+        Platform.isLinux)) {
       return;
     }
 
     final exportDirectory = exportType == ExportType.zip
         ? p.dirname(exportedPath)
         : exportedPath;
-    final displayPath = BreezePlatform.isAndroid
+    final displayPath = Platform.isAndroid
         ? _simplifyAndroidPathForLog(exportDirectory)
         : exportDirectory;
     showInfoToast(
@@ -1045,7 +999,7 @@ class _ComicInfoState extends State<_ComicInfo>
         return;
       }
 
-      if (BreezePlatform.isIOS) {
+      if (Platform.isIOS) {
         // 不写入 cacheZipPath：open_file 在分享面板弹出后即返回，
         // finally 里删除会导致用户还没保存文件就被删掉。
         final iosZipPath = targetZipPath;
@@ -1419,20 +1373,6 @@ class _ComicInfoState extends State<_ComicInfo>
     return _dlController.downloadChapters(context, groupChapters);
   }
 
-  /// 打开批量章节下载选择器（章节多选 -> 目标文件夹 -> 入队）。
-  ///
-  /// 选择器内部自带正/倒序切换（`descending == false` 时按传入顺序显示），
-  /// 因此这里始终传入正序章节列表，避免详情页已倒序时发生二次翻转。
-  Future<void> _openChapterDownloadPicker(List<dynamic> displayEps) {
-    final adapted = _dlController.adaptEps(displayEps);
-    final ascending = _isReversed ? adapted.reversed.toList() : adapted;
-    return _dlController.pickChaptersAndDownload(
-      context,
-      ascending,
-      descending: _isReversed,
-    );
-  }
-
   /// 按下标分组：返回与 displayEps 对齐的下标组（组顺序=首次出现顺序）。
   ///
   /// 带引用缓存：displayEps 同引用时直接复用上次切段。下载进度 tick、
@@ -1678,23 +1618,19 @@ bool _isWideDesktop(double viewportWidth) {
   return contentWidth >= 820;
 }
 
-/// 章节列表头：轻盈分组头 + 计数 + 批量下载 + 倒序切换。
+/// 章节列表头：轻盈分组头 + 计数 + 倒序切换。
 class _EpisodeHeader extends StatelessWidget {
   const _EpisodeHeader({
     required this.title,
     required this.countText,
     required this.reversed,
     required this.onToggleOrder,
-    this.onDownloadChapters,
   });
 
   final String title;
   final String countText;
   final bool reversed;
   final VoidCallback onToggleOrder;
-
-  /// 「下载章节」入口；为 null 时不渲染（插件不允许下载 / 下载类型页面）。
-  final VoidCallback? onDownloadChapters;
 
   @override
   Widget build(BuildContext context) {
@@ -1703,33 +1639,11 @@ class _EpisodeHeader extends StatelessWidget {
       child: CalmSectionHeader(
         title: title,
         countText: countText,
-<<<<<<< HEAD
         trailing: CalmIconButton(
           icon: Icons.north_rounded,
           turns: reversed ? 0.5 : 0,
           tooltip: t.bookshelf.sort,
           onPressed: onToggleOrder,
-=======
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (onDownloadChapters != null) ...[
-              CalmButton(
-                label: t.download.downloadChapters,
-                icon: Icons.download_outlined,
-                variant: CalmButtonVariant.tonal,
-                size: CalmButtonSize.xs,
-                onPressed: onDownloadChapters,
-              ),
-              const SizedBox(width: 6),
-            ],
-            CalmIconButton(
-              icon: icon,
-              tooltip: t.bookshelf.sort,
-              onPressed: onToggleOrder,
-            ),
-          ],
->>>>>>> origin/main
         ),
       ),
     );
@@ -1898,7 +1812,6 @@ class _SelectionActionBar extends StatelessWidget {
         chapters.isNotEmpty && selected.length >= chapters.length;
 
     final inSelection = controller.selectionMode;
-<<<<<<< HEAD
     return CalmBatchActionOverlay(
       visible: inSelection,
       child: SafeArea(
@@ -1931,84 +1844,6 @@ class _SelectionActionBar extends StatelessWidget {
                         if (context.mounted) showErrorToast(error.toString());
                       }
                     },
-=======
-    // 悬浮胶囊条跟随系统手势区，避免被底部安全区压住。
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Positioned(
-      bottom: 8 + bottomInset,
-      left: 8,
-      right: 8,
-      child: IgnorePointer(
-        ignoring: !inSelection,
-        child: AnimatedSlide(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          offset: inSelection ? Offset.zero : const Offset(0, 1.0),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 160),
-            opacity: inSelection ? 1 : 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: CalmBatchActionBar(
-                  selectedCount: controller.selectedIds.length,
-                  onClose: controller.exitSelection,
-                  actions: [
-                    CalmButton(
-                      label: allSelected
-                          ? t.bookshelf.deselectAll
-                          : t.common.selectAll,
-                      icon: allSelected
-                          ? Icons.deselect_rounded
-                          : Icons.select_all_rounded,
-                      variant: CalmButtonVariant.ghost,
-                      size: CalmButtonSize.xs,
-                      onPressed: chapters.isEmpty
-                          ? null
-                          : () {
-                              if (allSelected) {
-                                controller.clearSelection();
-                              } else {
-                                controller.selectAll(chapters.map((c) => c.id));
-                              }
-                            },
-                    ),
-                    CalmButton(
-                      label: t.comicInfo.download,
-                      icon: Icons.download_outlined,
-                      variant: CalmButtonVariant.primary,
-                      size: CalmButtonSize.xs,
-                      onPressed: downloadable.isEmpty
-                          ? null
-                          : () async {
-                              await controller.downloadChapters(
-                                context,
-                                selected,
-                              );
-                            },
-                    ),
-                    CalmButton(
-                      label: t.common.delete,
-                      icon: Icons.delete_outline_rounded,
-                      variant: CalmButtonVariant.danger,
-                      size: CalmButtonSize.xs,
-                      onPressed: deletable.isEmpty
-                          ? null
-                          : () async {
-                              final wholeDeleted = await controller
-                                  .deleteChapters(context, selected);
-                              if (wholeDeleted) {
-                                controller.exitSelection();
-                                if (isDownloadType && context.mounted) {
-                                  context.pop();
-                                }
-                              }
-                            },
-                    ),
-                  ],
-                ),
-              ),
->>>>>>> origin/main
             ),
             CalmIconButton(
               tooltip: t.comicInfo.download,
