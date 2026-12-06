@@ -1,0 +1,36 @@
+name: Generate Breeze 3.1.3 bindings
+on:
+  push:
+    branches: [test/compat313-generate]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-expand
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
+      - run: dart ./script/codegen/code_generate.dart
+        env:
+          BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: generated
+          path: |
+            pubspec.lock
+            lib/i18n/strings*.g.dart
+            lib/config/router/router.gr.dart
+            lib/object_box/model.g.dart
+            lib/page/comic_info/bloc/get_comic_info_state.freezed.dart
