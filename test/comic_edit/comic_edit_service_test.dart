@@ -116,6 +116,18 @@ Future<UnifiedComicDownload> _insertRecord({
 Future<UnifiedComicDownload> _readRecord() async =>
     (await database.downloads.getAll()).single;
 
+DownloadAssetStore _pageStore(String path) => DownloadAssetStore(
+  from: 'test',
+  cartoonId: 'c1',
+  chapterId: '',
+  storageChapterId: 's1',
+  pictureType: PictureType.page,
+  path: path,
+);
+
+Future<File> _writePage(String path) async =>
+    _writePng(await _pageStore(path).canonicalDownloadPath());
+
 Future<File> _writePng(String path) async {
   final file = File(path);
   await file.parent.create(recursive: true);
@@ -178,15 +190,7 @@ void main() {
   test('退出混合草稿保留原文件和记录，清理导入的预览', () async {
     final record = await _insertRecord();
     final draft = ComicEditDraft(record);
-    final store = DownloadAssetStore(
-      from: 'test',
-      cartoonId: 'c1',
-      chapterId: '',
-      storageChapterId: 's1',
-      pictureType: PictureType.page,
-      path: 'p1',
-    );
-    final original = await _writePng(await store.canonicalDownloadPath());
+    final original = await _writePage('p1');
     final picked = await _writePng(p.join(downloadRoot.path, 'discard.png'));
     await draft.importImagesToChapter('ch1', [picked]);
     final staged = File(await draft.resolvePage('s1', 'discard.png'));
@@ -219,15 +223,7 @@ void main() {
       await File(await draft.resolvePage('s1', 'conflict.png')).exists(),
       isTrue,
     );
-    final destination = DownloadAssetStore(
-      from: 'test',
-      cartoonId: 'c1',
-      chapterId: '',
-      storageChapterId: 's1',
-      pictureType: PictureType.page,
-      path: 'conflict.png',
-    );
-    expect(await destination.findCanonicalDownload(), isNull);
+    expect(await _pageStore('conflict.png').findCanonicalDownload(), isNull);
   });
 
   test('updateTitle 同时写生效值与 override', () async {
@@ -593,20 +589,8 @@ void main() {
     await database.downloads.put(record);
 
     final draft = ComicEditDraft(await _readRecord());
-    Future<File> createPage(String path) async {
-      final store = DownloadAssetStore(
-        from: 'test',
-        path: path,
-        cartoonId: 'c1',
-        chapterId: '',
-        storageChapterId: 's1',
-        pictureType: PictureType.page,
-      );
-      return _writePng(await store.canonicalDownloadPath());
-    }
-
-    final shared = await createPage('p1');
-    final removed = await createPage('p2');
+    final shared = await _writePage('p1');
+    final removed = await _writePage('p2');
     draft.document = draft.document.removeChapter('ch1');
     await draft.save();
     var doc = const ComicEditService().loadDocument(await _readRecord());
@@ -763,15 +747,7 @@ void main() {
     }
     record.chapters = jsonEncode(chapters);
     await database.downloads.put(record);
-    final store = DownloadAssetStore(
-      from: 'test',
-      cartoonId: 'c1',
-      chapterId: '',
-      storageChapterId: 's1',
-      pictureType: PictureType.page,
-      path: 'shared-move.png',
-    );
-    final original = await _writePng(await store.canonicalDownloadPath());
+    final original = await _writePage('shared-move.png');
     final draft = ComicEditDraft(record);
     await draft.moveImages('ch1', 'ch2', ['shared-move.png']);
     await draft.save();

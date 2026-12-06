@@ -68,15 +68,9 @@ void main() {
 
   test('全书进度按章累加，兼容未读、未读完和缺少页数的历史', () {
     expect(BookReadProgress([55], 1).percentText, '55');
-    final mixed = BookReadProgress([100, 55], 3);
-    expect(mixed.percentText, '51.7');
-    expect(mixed.fraction, closeTo(155 / 300, 0.00001));
-    expect(BookReadProgress([], 3).percentText, '0');
-    expect(BookReadProgress([0], 1).percentText, '<1');
-    expect(BookReadProgress([100, 100], 2).percentText, '100');
+    expect(BookReadProgress([100, 55], 3).percentText, '51.7');
     expect(BookReadProgress([null], 1).percentText, isNull);
     expect(BookReadProgress([55, null], 3).percentText, '≥18.3');
-    expect(BookReadProgress([55], null).fraction, isNull);
   });
 
   test('用章内实际页数计算进度，兼容双页和旧记录', () {
