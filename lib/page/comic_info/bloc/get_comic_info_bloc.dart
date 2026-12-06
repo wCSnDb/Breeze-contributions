@@ -21,8 +21,8 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
     // 编辑返回后的刷新必须生效；最新一次请求覆盖旧结果。
     on<GetComicInfoEvent>(_fetchComicInfo, transformer: restartable());
     // 最新一次表变更对应的查询结果覆盖旧结果。
-    on<_ReadChapterIdsRefreshEvent>(
-      (_, emit) => _refreshReadChapterIds(emit),
+    on<_ReadProgressRefreshEvent>(
+      (_, emit) => _refreshReadProgress(emit),
       transformer: restartable(),
     );
     // 直接订阅 SQLite 表级变更：阅读器、同步、恢复等任何写入都会刷新
@@ -53,21 +53,17 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
   void _onReadChapterTableChanged() {
     _readChapterRevision++;
     if (_readFrom == null || _readComicId == null || isClosed) return;
-    add(const _ReadChapterIdsRefreshEvent());
+    add(const _ReadProgressRefreshEvent());
   }
 
-  Future<void> _refreshReadChapterIds(Emitter<GetComicInfoState> emit) async {
+  Future<void> _refreshReadProgress(Emitter<GetComicInfoState> emit) async {
     final from = _readFrom;
     final comicId = _readComicId;
     if (from == null || comicId == null) return;
-    final ids = await _readReadChapterIds(from, comicId);
+    final progress = await _readProgress(from, comicId);
     // 重查期间漫画键被新详情结果替换时丢弃旧结果。
     if (_readFrom != from || _readComicId != comicId) return;
-    if (ids.length == state.readChapterIds.length &&
-        ids.containsAll(state.readChapterIds)) {
-      return;
-    }
-    emit(state.copyWith(readChapterIds: ids));
+    emit(state.copyWith(readProgress: progress));
   }
 
   Future<void> _fetchComicInfo(
@@ -84,7 +80,7 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
       final readRevisionBeforePrefetch = _readChapterRevision;
       final collectedForInputId = _readLocalCollected(event.from, inputComicId);
       final historyForInputId = _readHistory(event.from, inputComicId);
-      final readIdsForInputId = _readReadChapterIds(event.from, inputComicId);
+      final progressForInputId = _readProgress(event.from, inputComicId);
 
       late normal.NormalComicAllInfo normalComicInfo;
       late String resolvedComicId;
@@ -133,13 +129,13 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
       var readRevision = reusePrefetch
           ? readRevisionBeforePrefetch
           : _readChapterRevision;
-      var readChapterIds = reusePrefetch
-          ? await readIdsForInputId
-          : await _readReadChapterIds(readFrom, resolvedComicId);
+      var readProgress = reusePrefetch
+          ? await progressForInputId
+          : await _readProgress(readFrom, resolvedComicId);
       // 等待预读期间若已读表有写入，循环到读到最新快照为止。
       while (_readChapterRevision != readRevision) {
         readRevision = _readChapterRevision;
-        readChapterIds = await _readReadChapterIds(readFrom, resolvedComicId);
+        readProgress = await _readProgress(readFrom, resolvedComicId);
       }
       final historySummary = _buildHistorySummary(history, normalComicInfo.eps);
 
@@ -155,7 +151,7 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
           comicInfo: comicInfo,
           comicId: resolvedComicId,
           localCollected: localCollected,
-          readChapterIds: readChapterIds,
+          readProgress: readProgress,
         ),
       );
     } catch (e, s) {
@@ -194,15 +190,15 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
   }
 
   /// 已读章节集合同样只是辅助信息，失败按空集合处理。
-  Future<Set<String>> _readReadChapterIds(String from, String comicId) async {
+  Future<Map<String, int?>> _readProgress(String from, String comicId) async {
     try {
-      return await ComicReadChapterRepository.instance.readChapterIds(
+      return await ComicReadChapterRepository.instance.readProgress(
         source: from,
         comicId: comicId,
       );
     } catch (e, s) {
       logger.e(e, stackTrace: s);
-      return const <String>{};
+      return const <String, int?>{};
     }
   }
 
@@ -231,6 +227,6 @@ class GetComicInfoBloc extends Bloc<GetComicInfoBlocEvent, GetComicInfoState> {
 }
 
 /// 已读表变更触发的内部刷新事件，页面不需要感知。
-class _ReadChapterIdsRefreshEvent extends GetComicInfoBlocEvent {
-  const _ReadChapterIdsRefreshEvent();
+class _ReadProgressRefreshEvent extends GetComicInfoBlocEvent {
+  const _ReadProgressRefreshEvent();
 }

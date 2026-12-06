@@ -68,6 +68,7 @@ const HISTORY_COLUMNS: &[&str] = &[
     "chapterId",
     "chapterTitle",
     "chapterOrder",
+    "chapterCount",
     "pageIndex",
     "lastReadAt",
     "deleted",
@@ -142,6 +143,8 @@ const READ_CHAPTER_COLUMNS: &[&str] = &[
     "chapterId",
     "chapterTitle",
     "chapterOrder",
+    "isRead",
+    "readPercent",
     "readAt",
     "updatedAt",
 ];

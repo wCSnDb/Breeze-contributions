@@ -99,8 +99,11 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
-      await tester.pump();
-      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          find.byType(CalmProgressBar).evaluate().isEmpty) {
+        break;
+      }
     }
     await tester.pumpAndSettle();
   }
@@ -172,10 +175,37 @@ void main() {
 
     await tester.tap(find.text('图片'));
     await settleImages(tester);
-    await tester.tap(find.byKey(const ValueKey('p1')));
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p1'))));
     await tester.pumpAndSettle();
     expect(find.text('已选 1 张'), findsOneWidget);
     expect(find.byIcon(Icons.drive_file_move_outline), findsOneWidget);
+  });
+
+  testWidgets('退出时可以继续编辑，也可以放弃草稿并保留原标题', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        initialRoute: '/edit',
+        routes: {
+          '/': (_) => const Scaffold(body: Text('书架')),
+          '/edit': (_) => const ComicEditPage(from: 'test', comicId: 'c1'),
+        },
+      ),
+    );
+    await settleImages(tester);
+    await tester.enterText(find.byType(TextField), 'Draft');
+    await tester.pump();
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('继续编辑'));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('放弃并退出'));
+    await tester.pumpAndSettle();
+    expect(find.text('书架'), findsOneWidget);
+    final records = await tester.runAsync(() => database.downloads.getAll());
+    expect(records!.single.title, 'Original');
   });
 
   testWidgets('导入图片先选择章节并默认当前章节', (tester) async {

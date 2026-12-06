@@ -482,7 +482,7 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_scrollController != null) return;
-    _scrollController = ScrollController(
+    _scrollController = CalmScrollController(
       initialScrollOffset: _initialRow >= 0
           ? _estimatedOffsetForRow(_initialRow)
           : 0.0,
@@ -801,9 +801,8 @@ class _CalmCircleIconButtonState extends State<_CalmCircleIconButton> {
         onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
         onTapUp: (_) => setState(() => _pressed = false),
         onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedScale(
-          scale: _pressed ? 0.92 : 1.0,
-          duration: const Duration(milliseconds: 100),
+        child: CalmPressFeedback(
+          enabled: enabled,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             width: m.isMobile ? 44 : 38,

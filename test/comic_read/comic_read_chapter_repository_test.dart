@@ -43,12 +43,12 @@ void main() {
 
     await _seedReadChapters();
 
-    expect(await repo.readChapterIds(source: 'src', comicId: 'c1'), {
-      'ch1',
-      'ch2',
+    expect(await repo.readProgress(source: 'src', comicId: 'c1'), {
+      'ch1': null,
+      'ch2': null,
     });
-    expect(await repo.readChapterIds(source: 'src', comicId: 'c2'), {'ch1'});
-    expect(await repo.readChapterIds(source: 'other', comicId: 'c1'), isEmpty);
+    expect(await repo.readProgress(source: 'src', comicId: 'c2'), {'ch1': null});
+    expect(await repo.readProgress(source: 'other', comicId: 'c1'), isEmpty);
     expect(await database.readChapters.count(), 3);
 
     await repo.markRead(
@@ -60,10 +60,56 @@ void main() {
     );
 
     expect(await database.readChapters.count(), 3);
-    expect(await repo.readChapterIds(source: 'src', comicId: 'c1'), {
-      'ch1',
-      'ch2',
+    expect(await repo.readProgress(source: 'src', comicId: 'c1'), {
+      'ch1': null,
+      'ch2': null,
     });
+  });
+
+  test('全书进度按章累加，兼容未读、未读完和缺少页数的历史', () {
+    expect(BookReadProgress([55], 1).percentText, '55');
+    final mixed = BookReadProgress([100, 55], 3);
+    expect(mixed.percentText, '51.7');
+    expect(mixed.fraction, closeTo(155 / 300, 0.00001));
+    expect(BookReadProgress([], 3).percentText, '0');
+    expect(BookReadProgress([0], 1).percentText, '<1');
+    expect(BookReadProgress([100, 100], 2).percentText, '100');
+    expect(BookReadProgress([null], 1).percentText, isNull);
+    expect(BookReadProgress([55, null], 3).percentText, '≥18.3');
+    expect(BookReadProgress([55], null).fraction, isNull);
+  });
+
+  test('用章内实际页数计算进度，兼容双页和旧记录', () {
+    int? percent(int total, int stored, {int? visible}) => HistorySnapshot(
+      epInfo: NormalComicEpInfo(length: total),
+      pageIndex: stored,
+      lastVisiblePage: visible,
+      chapterOrder: 1,
+    ).readPercent;
+    expect(percent(24, 2), 4);
+    expect(percent(24, 20, visible: 20), 83);
+    expect(percent(24, 24, visible: 24), 100);
+    expect(percent(1, 2, visible: 2), 100);
+    expect(percent(0, 2), isNull);
+  });
+
+  test('逐章进度保持最远位置，批量未读可以同步并重新开始记录', () async {
+    final repo = ComicReadChapterRepository.instance;
+    await _seedReadChapters();
+    Future<void> record(int percent) => repo.markRead(
+      source: 'src', comicId: 'c1', chapterId: 'ch1',
+      chapterTitle: '第一话', chapterOrder: 1, readPercent: percent,
+    );
+    await record(75);
+    await record(25);
+    expect((await repo.readProgress(source: 'src', comicId: 'c1'))['ch1'], 75);
+    await database.readChapters.markUnread('src', 'c1', ['ch1', 'ch2']);
+    expect(await repo.readProgress(source: 'src', comicId: 'c1'), isEmpty);
+    expect(await repo.readProgress(source: 'src', comicId: 'c2'), {'ch1': null});
+    final row = (await database.readChapters.getByKey('src:c1:ch1'))!;
+    expect(ComicReadChapter.fromJson(row.toJson()).isRead, isFalse);
+    await record(4);
+    expect(await repo.readProgress(source: 'src', comicId: 'c1'), {'ch1': 4});
   });
 
   test('已读表写入后通过数据库变更流通知详情页刷新', () async {
@@ -115,15 +161,15 @@ void main() {
     service.markCurrentChapterRead();
     service.stop();
 
-    Set<String> ids = const {};
+    Map<String, int?> ids = const {};
     for (var i = 0; i < 40 && ids.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      ids = await ComicReadChapterRepository.instance.readChapterIds(
+      ids = await ComicReadChapterRepository.instance.readProgress(
         source: 'src',
         comicId: 'c9',
       );
     }
-    expect(ids, {'ch9'});
+    expect(ids, {'ch9': null});
   });
 
   test('周期保存直接写入历史', () async {
@@ -140,7 +186,7 @@ void main() {
           cover: ComicImage(id: 'cover', url: 'url', name: 'cover'),
           metadata: [],
         ),
-        eps: [],
+        eps: [Ep(name: 'One', order: 1), Ep(name: 'Two', order: 2)],
         recommend: [],
       ),
     );
@@ -161,6 +207,7 @@ void main() {
       }
       expect(history, isNotNull);
       expect(history?.pageIndex, 4);
+      expect(history?.chapterCount, 2);
     } finally {
       service.stop();
     }

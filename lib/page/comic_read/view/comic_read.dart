@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scrollview_observer/scrollview_observer.dart';
+import 'package:zephyr/ui/components/calm_scroll.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/cubit/comic_read_preference_cubit.dart';
 import 'package:zephyr/cubit/string_select.dart';
@@ -23,6 +24,7 @@ import 'package:zephyr/platform/eink/eink_refresh.dart';
 import 'package:zephyr/util/context/context_extensions.dart';
 import 'package:zephyr/util/device/responsive.dart';
 import 'package:zephyr/type/enum.dart';
+import 'package:zephyr/service/reader/reader_history_service.dart' show HistorySnapshot;
 import 'package:zephyr/util/platform/platform_compat.dart';
 
 // 自动阅读相关：计时器、暂停/继续、悬浮按钮。
@@ -171,7 +173,7 @@ class _ComicReadPageState extends State<_ComicReadPage>
   NormalComicEpInfo epInfo = NormalComicEpInfo(); // 通用漫画章节信息
   NormalComicEpInfo _initialEpInfo = NormalComicEpInfo();
   late final ListObserverController observerController; // 列表观察控制器
-  final scrollController = ScrollController(); // 列表滚动控制器
+  final scrollController = CalmScrollController(); // 列表滚动控制器
   BuildContext? _imageSizeContext;
   final TransformationController _transformationController =
       TransformationController();

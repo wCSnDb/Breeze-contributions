@@ -28,6 +28,7 @@ import 'package:zephyr/page/bookshelf/widgets/bookshelf_empty_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_grid_shimmer.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_loading_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
+import 'package:zephyr/page/bookshelf/widgets/shelf_reading_preview.dart';
 import 'package:zephyr/page/comic_info/cubit/episode_download_status_cubit.dart';
 import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
 import 'package:zephyr/page/comic_info/widgets/chapter_download_picker.dart';
@@ -37,6 +38,7 @@ import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/service/download/models/download_task_json.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
+import 'package:zephyr/widgets/comic_cover_transition.dart' show ComicCoverObstacle;
 import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.dart';
@@ -375,7 +377,7 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
   }
 
   ScrollController _scrollControllerFor(String path) {
-    return _scrollControllers.putIfAbsent(path, ScrollController.new);
+    return _scrollControllers.putIfAbsent(path, CalmScrollController.new);
   }
 
   /// [candidateAncestor] 是否 [path] 的严格祖先（根路径 '' 是所有非空路径的祖先）。
@@ -549,7 +551,7 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 160),
               opacity: _navVisible ? 1 : 0,
-              child: _buildNavMenuButton(context, state),
+              child: ComicCoverObstacle(child: _buildNavMenuButton(context, state)),
             ),
           ),
         ),
@@ -567,7 +569,7 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 160),
               opacity: pillHidden ? 0 : 1,
-              child: _buildBreadcrumbPill(context, state),
+              child: ComicCoverObstacle(child: _buildBreadcrumbPill(context, state)),
             ),
           ),
         ),
@@ -922,108 +924,77 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
     final hasSelection = state.hasSelection;
     final mode = state.mode;
     final bloc = context.read<FolderShelfBloc>();
-    // 悬浮胶囊条跟随系统手势区，避免被底部安全区压住。
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Positioned(
-      bottom: 8 + bottomInset,
-      left: 8,
-      right: 8,
-      child: IgnorePointer(
-        ignoring: !selectionMode,
-        child: AnimatedSlide(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          offset: selectionMode ? Offset.zero : const Offset(0, 1.0),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 160),
-            opacity: selectionMode ? 1 : 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                // 浮空胶囊条内部自带 Wrap，窄屏下操作按钮自动换行不溢出。
-                child: CalmBatchActionBar(
-                  selectedCount: state.selectedCount,
-                  onClose: () => bloc.add(const FolderShelfExitSelectionMode()),
-                  actions: [
-                    CalmButton(
-                      label: t.common.selectAll,
-                      variant: CalmButtonVariant.ghost,
-                      size: CalmButtonSize.xs,
-                      onPressed: () => bloc.add(const FolderShelfSelectAll()),
-                    ),
-                    if (mode != ShelfPageMode.history)
-                      CalmIconButton(
-                        icon: Icons.drive_file_move_outline,
-                        tooltip: t.bookshelf.moveTo,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _showTargetFolderDialog(
-                                context,
-                                onConfirmed: (targets) {
-                                  bloc.add(FolderShelfMoveSelected(targets));
-                                },
-                              )
-                            : null,
-                      ),
-                    if (mode != ShelfPageMode.history)
-                      CalmIconButton(
-                        icon: Icons.folder_copy_outlined,
-                        tooltip: t.bookshelf.copyTo,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _showTargetFolderDialog(
-                                context,
-                                onConfirmed: (targets) {
-                                  bloc.add(FolderShelfCopySelected(targets));
-                                },
-                              )
-                            : null,
-                      ),
-                    if (mode == ShelfPageMode.favorite)
-                      CalmIconButton(
-                        icon: Icons.download_outlined,
-                        tooltip: t.download.downloadChapters,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => unawaited(
-                                _downloadSelectedComics(
-                                  context,
-                                  context.read<FolderShelfBloc>().state,
-                                ),
-                              )
-                            : null,
-                      ),
-                    if (mode == ShelfPageMode.download)
-                      CalmIconButton(
-                        icon: Icons.file_upload_outlined,
-                        tooltip: t.bookshelf.batchExport,
-                        size: m.isMobile ? 34 : 28,
-                        iconSize: m.isMobile ? 18 : 15,
-                        onPressed: hasSelection
-                            ? () => _batchExportSelected(
-                                context,
-                                context.read<FolderShelfBloc>().state,
-                              )
-                            : null,
-                      ),
-                    CalmIconButton(
-                      icon: Icons.delete_outline,
-                      tooltip: t.common.delete,
-                      size: m.isMobile ? 34 : 28,
-                      iconSize: m.isMobile ? 18 : 15,
-                      onPressed: hasSelection
-                          ? () => _confirmDeleteSelected(context)
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
+    return CalmBatchActionOverlay(
+      visible: selectionMode,
+      child: CalmBatchActionBar(
+        selectedCount: state.selectedCount,
+        onClose: () => bloc.add(const FolderShelfExitSelectionMode()),
+        selectAllLabel: t.common.selectAll,
+        onSelectAll: () => bloc.add(const FolderShelfSelectAll()),
+        actions: [
+          if (mode != ShelfPageMode.history)
+            CalmIconButton(
+              icon: Icons.drive_file_move_outline,
+              tooltip: t.bookshelf.moveTo,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _showTargetFolderDialog(
+                      context,
+                      onConfirmed: (targets) {
+                        bloc.add(FolderShelfMoveSelected(targets));
+                      },
+                    )
+                  : null,
             ),
+          if (mode != ShelfPageMode.history)
+            CalmIconButton(
+              icon: Icons.folder_copy_outlined,
+              tooltip: t.bookshelf.copyTo,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _showTargetFolderDialog(
+                      context,
+                      onConfirmed: (targets) {
+                        bloc.add(FolderShelfCopySelected(targets));
+                      },
+                    )
+                  : null,
+            ),
+          if (mode == ShelfPageMode.favorite)
+            CalmIconButton(
+              icon: Icons.download_outlined,
+              tooltip: t.download.downloadChapters,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: state.selectedComicKeys.isEmpty
+                  ? null
+                  : () => _downloadSelectedComics(context, bloc.state),
+            ),
+          if (mode == ShelfPageMode.download)
+            CalmIconButton(
+              icon: Icons.file_upload_outlined,
+              tooltip: t.bookshelf.batchExport,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: hasSelection
+                  ? () => _batchExportSelected(
+                      context,
+                      context.read<FolderShelfBloc>().state,
+                    )
+                  : null,
+            ),
+          CalmIconButton(
+            icon: Icons.delete_outline,
+            tooltip: t.common.delete,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
+            onPressed: hasSelection
+                ? () => _confirmDeleteSelected(context)
+                : null,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1246,50 +1217,46 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
     }
   }
 
-  void _showComicActions(
+  Future<void> _showComicActions(
     BuildContext context,
     ComicSimplifyEntryInfo info,
     Offset position,
-  ) {
-    unawaited(
-      showCalmContextMenu<String>(
-        context,
-        globalPosition: position,
-        entries: [
+  ) async {
+    final action = await showCalmContextMenu<String>(
+      context,
+      globalPosition: position,
+      entries: [
+        CalmPopupMenuEntry.item(
+          value: 'multi_select',
+          label: t.bookshelf.multiSelect,
+          icon: Icons.checklist_rounded,
+        ),
+        if (context.read<FolderShelfBloc>().state.mode == ShelfPageMode.favorite)
           CalmPopupMenuEntry.item(
-            value: 'multi_select',
-            label: t.bookshelf.multiSelect,
-            icon: Icons.checklist_rounded,
+            value: 'download',
+            label: t.download.downloadChapters,
+            icon: Icons.download_outlined,
           ),
-          if (context.read<FolderShelfBloc>().state.mode ==
-              ShelfPageMode.favorite)
-            CalmPopupMenuEntry.item(
-              value: 'download',
-              label: t.download.downloadChapters,
-              icon: Icons.download_outlined,
-            ),
-          const CalmPopupMenuEntry.divider(),
-          CalmPopupMenuEntry.item(
-            value: 'delete',
-            label: t.common.delete,
-            icon: Icons.delete_outline,
-            danger: true,
-          ),
-        ],
-      ).then((value) {
-        if (!context.mounted) return;
-        switch (value) {
-          case 'multi_select':
-            context.read<FolderShelfBloc>().add(
-              FolderShelfToggleComicSelection('${info.from.trim()}:${info.id}'),
-            );
-          case 'download':
-            unawaited(_downloadComicChapters(context, info));
-          case 'delete':
-            unawaited(_confirmRemoveComic(context, info));
-        }
-      }),
+        const CalmPopupMenuEntry.divider(),
+        CalmPopupMenuEntry.item(
+          value: 'delete',
+          label: t.common.delete,
+          icon: Icons.delete_outline,
+          danger: true,
+        ),
+      ],
     );
+    if (!context.mounted) return;
+    switch (action) {
+      case 'multi_select':
+        context.read<FolderShelfBloc>().add(
+          FolderShelfToggleComicSelection('${info.from.trim()}:${info.id}'),
+        );
+      case 'download':
+        unawaited(_downloadComicChapters(context, info));
+      case 'delete':
+        unawaited(_confirmRemoveComic(context, info));
+    }
   }
 
   // ==================== 收藏页快捷下载 ====================
@@ -1831,7 +1798,7 @@ class _ShelfFolderEntry extends StatelessWidget {
 }
 
 /// 漫画行：只订阅自己的选中态 + 选择模式，同上。
-class _ShelfComicEntry extends StatelessWidget {
+class _ShelfComicEntry extends StatefulWidget {
   const _ShelfComicEntry({
     super.key,
     required this.info,
@@ -1845,32 +1812,52 @@ class _ShelfComicEntry extends StatelessWidget {
   final ComicSimplifyEntryInfo info;
   final ComicEntryType type;
   final bool detailed;
-  final void Function(ComicSimplifyEntryInfo info, Offset position)
-  onComicAction;
+  final Future<void> Function(ComicSimplifyEntryInfo info, Offset position)
+      onComicAction;
 
   /// 是否提供卡片上的一键下载（收藏页才有）。
   final bool canDownload;
   final ValueChanged<ComicSimplifyEntryInfo>? onDownload;
 
   @override
+  State<_ShelfComicEntry> createState() => _ShelfComicEntryState();
+}
+
+class _ShelfComicEntryState extends State<_ShelfComicEntry> {
+  Object? _activeMenu;
+
+  Future<void> _showMenu(ComicSimplifyEntryInfo info, Offset position) async {
+    final menu = Object();
+    setState(() => _activeMenu = menu);
+    try {
+      await widget.onComicAction(info, position);
+    } finally {
+      if (mounted && identical(_activeMenu, menu)) {
+        setState(() => _activeMenu = null);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final selectionMode = context.select(
       (FolderShelfBloc bloc) => bloc.state.selectionMode,
     );
+    final info = widget.info;
     final comicKey = '${info.from.trim()}:${info.id}';
     final isSelected = context.select(
       (FolderShelfBloc bloc) => bloc.state.selectedComicKeys.contains(comicKey),
     );
-    final downloadHandler = onDownload;
-    return ComicSimplifyEntry(
+    final download = widget.onDownload;
+    final card = ComicSimplifyEntry(
+      onDownload: widget.canDownload && !selectionMode && download != null
+          ? () => download(info)
+          : null,
       info: info,
-      type: type,
+      type: widget.type,
       selectionMode: selectionMode,
       isSelected: isSelected,
-      detailed: detailed,
-      onDownload: canDownload && !selectionMode && downloadHandler != null
-          ? () => downloadHandler(info)
-          : null,
+      detailed: widget.detailed,
       refresh: () =>
           context.read<FolderShelfBloc>().add(const FolderShelfLoadRequested()),
       onTapOverride: selectionMode
@@ -1882,10 +1869,33 @@ class _ShelfComicEntry extends StatelessWidget {
           ? (info, details) => context.read<FolderShelfBloc>().add(
               FolderShelfToggleComicSelection(comicKey),
             )
-          : (info, details) => onComicAction(info, details.globalPosition),
+          : (info, details) => _showMenu(info, details.globalPosition),
       onSecondaryTapDown: selectionMode
           ? null
-          : (info, details) => onComicAction(info, details.globalPosition),
+          : (info, details) => _showMenu(info, details.globalPosition),
+    );
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        card,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              child: _activeMenu == null || selectionMode
+                  ? null
+                  : ShelfReadingPreview(
+                      source: info.from.trim(),
+                      comicId: info.id,
+                      downloaded: widget.type == ComicEntryType.download,
+                      detailed: widget.detailed,
+                    ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

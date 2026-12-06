@@ -33,7 +33,7 @@ class PluginCommentsScaffold extends StatefulWidget {
 }
 
 class _PluginCommentsScaffoldState extends State<PluginCommentsScaffold> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   final TextEditingController _composeController = TextEditingController();
   CommentsCubit? _commentsCubit;
 

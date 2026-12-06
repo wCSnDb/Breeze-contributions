@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
+import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
 import 'package:zephyr/page/donwload_task/bloc/dowload_task_bloc.dart';
 import 'package:zephyr/page/donwload_task/models/download_task_group.dart';
 import 'package:zephyr/service/download/download_task_progress.dart';
@@ -25,14 +26,168 @@ class DownloadTaskPage extends StatelessWidget {
   }
 }
 
+enum _TaskSort {
+  oldest(Icons.arrow_upward_rounded),
+  newest(Icons.arrow_downward_rounded),
+  title(Icons.sort_by_alpha_rounded);
+
+  const _TaskSort(this.icon);
+  final IconData icon;
+}
+
 class _DownloadTaskView extends StatefulWidget {
   const _DownloadTaskView();
-
   @override
   State<_DownloadTaskView> createState() => _DownloadTaskViewState();
 }
 
 class _DownloadTaskViewState extends State<_DownloadTaskView> {
+  _TaskSort _queueSort = _TaskSort.oldest;
+  _TaskSort _historySort = _TaskSort.newest;
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = {
+      _TaskSort.oldest: t.searchBookmark.sortOldest,
+      _TaskSort.newest: t.searchBookmark.sortNewest,
+      _TaskSort.title: t.download.sortComicName,
+    };
+    return SearchableListScaffold(
+      title: t.download.title,
+      builder: (context, query) => CalmControlledTabs(
+        length: 2,
+        index: _tab,
+        builder: (context, controller) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    CalmSegmentedTabBar<int>(
+                      controller: controller,
+                      options: [
+                        (
+                          value: 0,
+                          label: t.download.queue,
+                          icon: Icons.download_rounded,
+                        ),
+                        (
+                          value: 1,
+                          label: t.download.completed,
+                          icon: Icons.history_rounded,
+                        ),
+                      ],
+                      onChanged: (index) => setState(() => _tab = index),
+                    ),
+                    CalmSortMenu<_TaskSort>(
+                      label: labels[_tab == 0 ? _queueSort : _historySort]!,
+                      entries: [
+                        for (final sort in _TaskSort.values)
+                          CalmPopupMenuEntry.item(
+                            value: sort,
+                            label: labels[sort]!,
+                            icon: sort.icon,
+                          ),
+                      ],
+                      onSelected: (sort) => setState(() {
+                        if (_tab == 0) {
+                          _queueSort = sort;
+                        } else {
+                          _historySort = sort;
+                        }
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: controller,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  BlocBuilder<DowloadTaskBloc, DowloadTaskState>(
+                    builder: (context, state) => state.when(
+                      initial: () => const Center(child: CalmLoading()),
+                      loaded: (tasks, _) => _TaskList(
+                        tasks: tasks,
+                        sort: _queueSort,
+                        query: query,
+                      ),
+                    ),
+                  ),
+                  _CompletedTasks(sort: _historySort, query: query),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CompletedTasks extends StatefulWidget {
+  const _CompletedTasks({required this.sort, required this.query});
+  final _TaskSort sort;
+  final String query;
+  @override
+  State<_CompletedTasks> createState() => _CompletedTasksState();
+}
+
+class _CompletedTasksState extends State<_CompletedTasks> {
+  late final _history = database.downloadTasks.watchCompleted();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<DownloadTask>>(
+    stream: _history,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(
+          child: CalmEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: t.common.loadingFailed,
+          ),
+        );
+      }
+      if (!snapshot.hasData) return const Center(child: CalmLoading());
+      // 取消中的任务也会暂时设置 isCompleted，不能作为成功记录展示。
+      return _TaskList(
+        tasks: snapshot.requireData
+            .where((task) => task.taskInfo?.stateCode == 'completed')
+            .toList(),
+        sort: widget.sort,
+        query: widget.query,
+        history: true,
+      );
+    },
+  );
+}
+
+class _TaskList extends StatefulWidget {
+  const _TaskList({
+    required this.tasks,
+    required this.sort,
+    required this.query,
+    this.history = false,
+  });
+  final List<DownloadTask> tasks;
+  final _TaskSort sort;
+  final String query;
+  final bool history;
+
+  @override
+  State<_TaskList> createState() => _TaskListState();
+}
+
+class _TaskListState extends State<_TaskList> {
   /// 展开状态按 groupKey 存，与任务列表刷新解耦：进度 tick 重建卡片时
   /// 用户展开过的组不会被收起。
   final Map<String, bool> _expanded = <String, bool>{};
@@ -48,58 +203,70 @@ class _DownloadTaskViewState extends State<_DownloadTaskView> {
 
   @override
   Widget build(BuildContext context) {
-    return CalmPageScaffold(
-      title: t.download.title,
-      maxContentWidth: 768,
-      body: BlocBuilder<DowloadTaskBloc, DowloadTaskState>(
-        builder: (context, state) {
-          return state.when(
-            initial: () => const Center(child: CalmLoading()),
-            loaded: (tasks, pendingCount) {
-              if (tasks.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: CalmEmptyState(
-                        icon: Icons.download_outlined,
-                        title: t.download.noTasks,
-                      ),
-                    ),
-                  ),
-                );
-              }
-              final groups = groupDownloadTasks(tasks);
-              return CustomScrollView(
-                slivers: [
-                  if (groups.downloadingGroups.isNotEmpty)
-                    ..._buildSection(
-                      context,
-                      title: t.download.downloading,
-                      countText: '${groups.downloadingGroups.length}',
-                      groups: groups.downloadingGroups,
-                      defaultExpanded: true,
-                    ),
-                  if (groups.pendingGroups.isNotEmpty)
-                    ..._buildSection(
-                      context,
-                      title: t.download.pending(
-                        count: groups.pendingGroups.length,
-                      ),
-                      countText: null,
-                      groups: groups.pendingGroups,
-                      defaultExpanded: false,
-                      dimHeader: true,
-                    ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ],
+    final query = widget.query;
+    final sort = widget.sort;
+    final visible =
+        widget.tasks
+            .where(
+              (task) =>
+                  query.isEmpty ||
+                  task.comicName.toLowerCase().contains(query) ||
+                  (readTaskPayload(task)?.chapterRef.title.toLowerCase().contains(query) ?? false),
+            )
+            .toList()
+          ..sort((a, b) {
+            if (a.isDownloading != b.isDownloading) {
+              return a.isDownloading ? -1 : 1;
+            }
+            if (sort == _TaskSort.title) {
+              final byTitle = a.comicName.toLowerCase().compareTo(
+                b.comicName.toLowerCase(),
               );
-            },
-          );
-        },
-      ),
-    );
+              if (byTitle != 0) return byTitle;
+            }
+            return sort == _TaskSort.newest
+                ? b.id.compareTo(a.id)
+                : a.id.compareTo(b.id);
+          });
+    if (visible.isEmpty) {
+      return Center(
+        child: CalmEmptyState(
+          icon: query.isNotEmpty
+              ? Icons.search_off_rounded
+              : Icons.download_outlined,
+          title: query.isNotEmpty
+              ? t.search.noResults
+              : widget.history
+              ? t.download.noCompletedTasks
+              : t.download.noTasks,
+        ),
+      );
+    }
+    final groups = groupDownloadTasks(visible);
+    return CustomScrollView(
+      slivers: [
+        if (groups.downloadingGroups.isNotEmpty)
+          ..._buildSection(
+            context,
+            title: t.download.downloading,
+            countText: '${groups.downloadingGroups.length}',
+            groups: groups.downloadingGroups,
+            defaultExpanded: true,
+          ),
+        if (groups.pendingGroups.isNotEmpty)
+          ..._buildSection(
+            context,
+            title: widget.history ? t.download.completed : t.download.pending(
+              count: groups.pendingGroups.length,
+            ),
+            countText: null,
+            groups: groups.pendingGroups,
+            defaultExpanded: widget.history,
+            dimHeader: true,
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    ).withWindowsWheel();
   }
 
   List<Widget> _buildSection(
@@ -221,7 +388,7 @@ class _ComicDownloadGroupCard extends StatelessWidget {
     final progressMessage = payload == null
         ? ''
         : downloadTaskPayloadProgressMessage(payload);
-    final statusMessage = progressMessage.isNotEmpty
+    final statusMessage = active?.isCompleted == true ? '' : progressMessage.isNotEmpty
         ? progressMessage
         : (active?.status ?? '');
     final (badgeLabel, badgeTone) = _badgeOf();
@@ -287,7 +454,7 @@ class _ComicDownloadGroupCard extends StatelessWidget {
             ),
           ),
         ],
-        if (group.overallProgress != null || group.hasDownloading) ...[
+        if (active?.isCompleted != true && (group.overallProgress != null || group.hasDownloading)) ...[
           const SizedBox(height: 7),
           CalmProgressBar(value: group.overallProgress, height: 4),
         ],
@@ -296,6 +463,7 @@ class _ComicDownloadGroupCard extends StatelessWidget {
   }
 
   (String, CalmBadgeTone) _badgeOf() {
+    if (group.activeTask?.isCompleted == true) return (t.download.completed, CalmBadgeTone.tonal);
     if (group.hasDownloading) {
       return (t.download.downloading, CalmBadgeTone.tonal);
     }
@@ -466,7 +634,7 @@ class _ChapterTaskRow extends StatelessWidget {
         ? (payload?.lastErrorMessage.trim() ?? '')
         : '';
     final chapterTitle = payload?.chapterRef.title.trim() ?? '';
-    final statusMessage = progressMessage.isNotEmpty
+    final statusMessage = task.isCompleted ? t.download.completed : progressMessage.isNotEmpty
         ? progressMessage
         : task.status;
 
@@ -552,7 +720,7 @@ class _ChapterTaskRow extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (progress != null) ...[
+                if (!task.isCompleted && progress != null) ...[
                   const SizedBox(height: 5),
                   CalmProgressBar(value: progress, height: 3),
                 ],
@@ -598,6 +766,7 @@ class _ChapterTaskRow extends StatelessWidget {
   }
 
   IconData _statusIcon() {
+    if (task.isCompleted) return Icons.check_rounded;
     if (task.isDownloading) return Icons.downloading_rounded;
     final payload = readTaskPayload(task);
     if (payload?.stateCode == 'failed') return Icons.error_outline_rounded;
@@ -605,7 +774,7 @@ class _ChapterTaskRow extends StatelessWidget {
   }
 
   Color _statusColor(CalmColors c) {
-    if (task.isDownloading) return c.accent;
+    if (task.isDownloading || task.isCompleted) return c.accent;
     final payload = readTaskPayload(task);
     if (payload?.stateCode == 'failed') return c.danger;
     return c.warning;

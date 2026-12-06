@@ -17,6 +17,7 @@ import 'package:zephyr/database/repositories/search_bookmark_repository.dart';
 import 'package:zephyr/database/repositories/unified_comic_repository.dart';
 import 'package:zephyr/database/repositories/user_setting_repository.dart';
 import 'package:zephyr/object_box/model.dart';
+import 'package:zephyr/model/comic_info_meta.dart';
 import 'package:zephyr/src/rust/api/database.dart' as rust;
 import 'package:zephyr/util/async/worker_pool.dart';
 import 'package:zephyr/util/rust/rust_loader.dart';
@@ -157,6 +158,62 @@ class SqliteDatabase implements SqlDatabase {
 
   @override
   Stream<Set<String>> get changes => _db.changes;
+
+  @override
+  Future<UnifiedComicDownload> saveEditedDownload({
+    required UnifiedComicDownload original,
+    required String chapters,
+    required String detailJson,
+    String? titleOverride,
+    ComicImage? coverOverride,
+  }) => transaction((_) async {
+    if (await hasIncompleteDownload(original.source, original.comicId)) {
+      throw const ComicEditLockedException();
+    }
+    final latest = await downloads.getByKey(original.uniqueKey);
+    if (latest == null ||
+        latest.id != original.id ||
+        latest.deleted ||
+        latest.chapters != original.chapters ||
+        latest.detailJson != original.detailJson) {
+      throw StateError('Comic changed since opening the editor');
+    }
+    final now = DateTime.now().toUtc();
+    latest
+      ..chapters = chapters
+      ..detailJson = detailJson
+      ..updatedAt = now;
+    if (titleOverride != null) {
+      latest
+        ..title = titleOverride
+        ..titleOverride = titleOverride;
+    }
+    if (coverOverride != null) {
+      latest
+        ..cover = coverOverride
+        ..coverOverride = coverOverride;
+    }
+    await downloads.put(latest);
+    if (titleOverride != null || coverOverride != null) {
+      final history = await histories.getByKey(latest.uniqueKey);
+      if (history != null && !history.deleted) {
+        history
+          ..title = latest.title
+          ..cover = latest.cover
+          ..updatedAt = now;
+        await histories.put(history);
+      }
+      final favorite = await favorites.getByKey(latest.uniqueKey);
+      if (favorite != null && !favorite.deleted) {
+        favorite
+          ..title = latest.title
+          ..cover = latest.cover
+          ..updatedAt = now;
+        await favorites.put(favorite);
+      }
+    }
+    return latest;
+  });
 
   @override
   Future<void> replaceSyncedComicData({

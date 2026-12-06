@@ -285,6 +285,7 @@ CREATE TABLE IF NOT EXISTS "UnifiedComicHistory" (
   "chapterId" TEXT NOT NULL DEFAULT '',
   "chapterTitle" TEXT NOT NULL DEFAULT '',
   "chapterOrder" INTEGER NOT NULL DEFAULT 0,
+  "chapterCount" INTEGER,
   "pageIndex" INTEGER NOT NULL DEFAULT 0,
   "lastReadAt" INTEGER NOT NULL DEFAULT 0,
   "deleted" INTEGER NOT NULL DEFAULT 0,
@@ -388,6 +389,8 @@ CREATE TABLE IF NOT EXISTS "ComicReadChapter" (
   "chapterId" TEXT NOT NULL DEFAULT '',
   "chapterTitle" TEXT NOT NULL DEFAULT '',
   "chapterOrder" INTEGER NOT NULL DEFAULT 0,
+  "isRead" INTEGER NOT NULL DEFAULT 1,
+  "readPercent" INTEGER,
   "readAt" INTEGER NOT NULL DEFAULT 0,
   "updatedAt" INTEGER NOT NULL DEFAULT 0
 );
@@ -396,4 +399,4 @@ CREATE INDEX IF NOT EXISTS "ix_ComicReadChapter_source" ON "ComicReadChapter" ("
 CREATE INDEX IF NOT EXISTS "ix_ComicReadChapter_comicId" ON "ComicReadChapter" ("comicId");
 
 -- 所有表/索引创建成功后才标记版本，失败时下次启动会重试。
-PRAGMA user_version = 3;
+PRAGMA user_version = 5;

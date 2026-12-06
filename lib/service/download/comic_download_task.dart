@@ -36,8 +36,9 @@ import 'package:zephyr/util/storage/get_path.dart';
 /// 因此中断恢复不需要章节内 checkpoint。
 Future<void> unifiedDownloadTask(
   DownloadProgressReporter reporter,
-  DownloadTaskJson task,
-) async {
+  DownloadTaskJson task, {
+  required int taskId,
+}) async {
   logger.d('unifiedDownloadTask received taskKey=${task.taskKey}');
   final pluginId = (task.from).trim();
   final from = pluginId;
@@ -61,7 +62,7 @@ Future<void> unifiedDownloadTask(
   DateTime? lastLivenessCheck;
 
   Future<DownloadTask?> findCurrentTask() async {
-    final current = await taskRepository.findByTaskKey(taskKey);
+    final current = await database.downloadTasks.getById(taskId);
     if (current == null || !current.isDownloading) return null;
     return current;
   }
@@ -70,7 +71,7 @@ Future<void> unifiedDownloadTask(
     if (status == lastEnqueuedStatus) return;
     lastEnqueuedStatus = status;
     final dbTask = await findCurrentTask();
-    if (dbTask == null) return;
+    if (dbTask == null || dbTask.isCompleted) return;
     // 高频状态同步走后台写，避免阻塞下载循环。
     await taskRepository.putTaskWriteBackground(
       taskKey: taskKey,
@@ -87,7 +88,7 @@ Future<void> unifiedDownloadTask(
     DownloadTaskJson Function(DownloadTaskJson payload) update, {
     String? status,
   }) async {
-    final dbTask = await taskRepository.findByTaskKey(taskKey);
+    final dbTask = await database.downloadTasks.getById(taskId);
     if (dbTask == null) return;
     // payload 在主线程拼好，写库时只覆盖 payload / status；串行排队保证有序。
     final payload = taskRepository.readPayload(dbTask) ?? task;
@@ -101,7 +102,7 @@ Future<void> unifiedDownloadTask(
   }
 
   Future<DownloadTaskJson> currentPayload() async {
-    final current = await taskRepository.findByTaskKey(taskKey);
+    final current = await database.downloadTasks.getById(taskId);
     return taskRepository.readPayload(current ?? DownloadTask()) ?? task;
   }
 
@@ -412,7 +413,7 @@ Future<void> unifiedDownloadTask(
       ),
     );
     reporter.updateMessage(t.download.statusDownloadProgressComplete);
-    await _markTaskCompleted(taskKey);
+    await _markTaskCompleted(taskId, taskKey);
   } on DownloadTaskCancelledException {
     // 检查点之间的取消同样要清理散图。
     await deleteChapterFiles();
@@ -896,12 +897,12 @@ Map<String, dynamic> _normalizeStoredCreatorMap(Map<String, dynamic> creator) {
   return map;
 }
 
-Future<void> _markTaskCompleted(String taskKey) async {
+Future<void> _markTaskCompleted(int taskId, String taskKey) async {
   const repository = DownloadTaskRepository();
   // 先排空在途的 checkpoint 写，再落完成态，防止旧写覆盖。
   await repository.flushTaskWrites(taskKey);
-  final task = await repository.findByTaskKey(taskKey);
-  if (task == null) return;
+  final task = await database.downloadTasks.getById(taskId);
+  if (task == null || task.isCompleted) return;
   final payload = repository.readPayload(task);
   task
     ..isCompleted = true
@@ -911,6 +912,7 @@ Future<void> _markTaskCompleted(String taskKey) async {
     task.taskInfo = payload.copyWith(
       stateCode: 'completed',
       phaseCode: 'completed',
+      imagePaths: const [],
     );
   }
   await database.downloadTasks.put(task);

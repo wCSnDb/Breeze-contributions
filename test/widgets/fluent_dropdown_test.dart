@@ -5,7 +5,7 @@ import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 
 void main() {
-  testWidgets('手机下拉框微调文字基线，保留原有文字和箭头间距', (tester) async {
+  testWidgets('手机下拉框文字与箭头居中并保留间距', (tester) async {
     for (final scale in [1.0, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -33,7 +33,7 @@ void main() {
         find.byIcon(Icons.keyboard_arrow_down_rounded),
       );
       expect(arrow.center.dy, closeTo(button.center.dy, 0.01));
-      expect(label.center.dy, closeTo(arrow.center.dy + 1, 0.01));
+      expect(label.center.dy, closeTo(arrow.center.dy, 0.01));
       expect(arrow.left - label.right, closeTo(8, 0.01));
       expect(label.top, greaterThan(button.top));
       expect(label.bottom, lessThan(button.bottom));

@@ -197,11 +197,11 @@ class _TitleBarButtonState extends State<_TitleBarButton> {
       child: GestureDetector(
         onTap: widget.onPressed,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: calmHoverDuration(const Duration(milliseconds: 120)),
           curve: Curves.easeOut,
           width: 46,
           height: 40,
-          color: _isHovered ? widget.hoverColor : Colors.transparent,
+          color: _isHovered ? widget.hoverColor : context.calm.hoverStart(widget.hoverColor),
           alignment: Alignment.center,
           child: Icon(
             widget.icon,

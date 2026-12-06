@@ -32,6 +32,7 @@ import 'package:zephyr/network/server/breeze_server_ws.dart';
 import 'package:zephyr/network/server/remote_database_repositories.dart';
 import 'package:zephyr/network/server/server_bootstrap.dart';
 import 'package:zephyr/network/server/server_session.dart';
+import 'package:zephyr/model/comic_info_meta.dart';
 import 'package:zephyr/object_box/model.dart';
 
 /// 远端数据库：把 [Database] 的语义翻译成 `breeze-server` 的 HTTP 调用。
@@ -153,6 +154,17 @@ class RemoteDatabase implements Database {
 
   @override
   Stream<Set<String>> get changes => _changes;
+
+  @override
+  Future<UnifiedComicDownload> saveEditedDownload({
+    required UnifiedComicDownload original,
+    required String chapters,
+    required String detailJson,
+    String? titleOverride,
+    ComicImage? coverOverride,
+  }) async {
+    throw UnsupportedError('服务端下载记录由 breeze-server 管理，无法编辑本地文件');
+  }
 
   @override
   Future<void> replaceSyncedComicData({

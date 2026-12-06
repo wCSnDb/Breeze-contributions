@@ -13,11 +13,11 @@
 import 'dart:async' as _i51;
 
 import 'package:auto_route/auto_route.dart' as _i49;
-import 'package:collection/collection.dart' as _i53;
-import 'package:flutter/foundation.dart' as _i55;
-import 'package:flutter/rendering.dart' as _i60;
+import 'package:collection/collection.dart' as _i54;
+import 'package:flutter/foundation.dart' as _i56;
+import 'package:flutter/rendering.dart' as _i61;
 import 'package:material_ui/material_ui.dart' as _i50;
-import 'package:zephyr/cubit/string_select.dart' as _i57;
+import 'package:zephyr/cubit/string_select.dart' as _i58;
 import 'package:zephyr/debug/coreml_upscale_debug_page.dart' as _i18;
 import 'package:zephyr/debug/qjs_runtime_debug_page.dart' as _i37;
 import 'package:zephyr/debug/show_color.dart' as _i43;
@@ -28,9 +28,9 @@ import 'package:zephyr/page/change_log_page.dart' as _i8;
 import 'package:zephyr/page/comic_edit/view/comic_edit_page.dart' as _i11;
 import 'package:zephyr/page/comic_follow/view/comic_follow_page.dart' as _i12;
 import 'package:zephyr/page/comic_info/view/comic_info.dart' as _i13;
-import 'package:zephyr/page/comic_list/models/comic_list_scene.dart' as _i54;
+import 'package:zephyr/page/comic_list/models/comic_list_scene.dart' as _i55;
 import 'package:zephyr/page/comic_list/view/comic_list_page.dart' as _i14;
-import 'package:zephyr/page/comic_read/type/chapter_extern.dart' as _i56;
+import 'package:zephyr/page/comic_read/type/chapter_extern.dart' as _i57;
 import 'package:zephyr/page/comic_read/view/comic_read.dart' as _i15;
 import 'package:zephyr/page/comments/view/comments.dart' as _i16;
 import 'package:zephyr/page/comments/view/plugin_comments_scaffold.dart'
@@ -49,14 +49,14 @@ import 'package:zephyr/page/plugin_settings/view/plugin_detail_page.dart'
 import 'package:zephyr/page/plugin_settings/view/plugin_settings_page.dart'
     as _i35;
 import 'package:zephyr/page/plugin_store/view/plugin_store_page.dart' as _i36;
-import 'package:zephyr/page/search/cubit/search_cubit.dart' as _i59;
+import 'package:zephyr/page/search/cubit/search_cubit.dart' as _i60;
 import 'package:zephyr/page/search/view/search_page.dart' as _i41;
 import 'package:zephyr/page/search_aggregate/view/search_aggregate_result_page.dart'
     as _i39;
 import 'package:zephyr/page/search_bookmark/view/search_bookmark_page.dart'
     as _i40;
-import 'package:zephyr/page/search_result/bloc/search_bloc.dart' as _i58;
-import 'package:zephyr/page/search_result/search_result.dart' as _i61;
+import 'package:zephyr/page/search_result/bloc/search_bloc.dart' as _i59;
+import 'package:zephyr/page/search_result/search_result.dart' as _i62;
 import 'package:zephyr/page/search_result/view/search_result_page.dart' as _i42;
 import 'package:zephyr/page/setting/bookshelf/bookshelf_setting_page.dart'
     as _i6;
@@ -81,7 +81,8 @@ import 'package:zephyr/page/setting/real_sr/real_sr_setting_page.dart' as _i38;
 import 'package:zephyr/page/theme_color/view/theme_color_page.dart' as _i46;
 import 'package:zephyr/page/webdav_sync/view/webdav_sync_page.dart' as _i47;
 import 'package:zephyr/page/webview_page.dart' as _i48;
-import 'package:zephyr/type/enum.dart' as _i52;
+import 'package:zephyr/type/enum.dart' as _i53;
+import 'package:zephyr/widgets/comic_cover_transition.dart' as _i52;
 import 'package:zephyr/widgets/full_screen_image_view.dart' as _i26;
 
 /// generated route for
@@ -363,9 +364,10 @@ class ComicFollowRoute extends _i49.PageRouteInfo<void> {
 class ComicInfoRoute extends _i49.PageRouteInfo<ComicInfoRouteArgs> {
   ComicInfoRoute({
     _i50.Key? key,
+    _i52.ComicCoverFlight? coverFlight,
     required String comicId,
     required String from,
-    required _i52.ComicEntryType type,
+    required _i53.ComicEntryType type,
     Map<String, dynamic>? extern,
     String? collectionTargetId,
     String? collectionTargetName,
@@ -374,6 +376,7 @@ class ComicInfoRoute extends _i49.PageRouteInfo<ComicInfoRouteArgs> {
          ComicInfoRoute.name,
          args: ComicInfoRouteArgs(
            key: key,
+           coverFlight: coverFlight,
            comicId: comicId,
            from: from,
            type: type,
@@ -392,6 +395,7 @@ class ComicInfoRoute extends _i49.PageRouteInfo<ComicInfoRouteArgs> {
       final args = data.argsAs<ComicInfoRouteArgs>();
       return _i13.ComicInfoPage(
         key: args.key,
+        coverFlight: args.coverFlight,
         comicId: args.comicId,
         from: args.from,
         type: args.type,
@@ -406,6 +410,7 @@ class ComicInfoRoute extends _i49.PageRouteInfo<ComicInfoRouteArgs> {
 class ComicInfoRouteArgs {
   const ComicInfoRouteArgs({
     this.key,
+    this.coverFlight,
     required this.comicId,
     required this.from,
     required this.type,
@@ -416,11 +421,13 @@ class ComicInfoRouteArgs {
 
   final _i50.Key? key;
 
+  final _i52.ComicCoverFlight? coverFlight;
+
   final String comicId;
 
   final String from;
 
-  final _i52.ComicEntryType type;
+  final _i53.ComicEntryType type;
 
   final Map<String, dynamic>? extern;
 
@@ -430,7 +437,7 @@ class ComicInfoRouteArgs {
 
   @override
   String toString() {
-    return 'ComicInfoRouteArgs{key: $key, comicId: $comicId, from: $from, type: $type, extern: $extern, collectionTargetId: $collectionTargetId, collectionTargetName: $collectionTargetName}';
+    return 'ComicInfoRouteArgs{key: $key, coverFlight: $coverFlight, comicId: $comicId, from: $from, type: $type, extern: $extern, collectionTargetId: $collectionTargetId, collectionTargetName: $collectionTargetName}';
   }
 
   @override
@@ -438,10 +445,11 @@ class ComicInfoRouteArgs {
     if (identical(this, other)) return true;
     if (other is! ComicInfoRouteArgs) return false;
     return key == other.key &&
+        coverFlight == other.coverFlight &&
         comicId == other.comicId &&
         from == other.from &&
         type == other.type &&
-        const _i53.MapEquality<String, dynamic>().equals(
+        const _i54.MapEquality<String, dynamic>().equals(
           extern,
           other.extern,
         ) &&
@@ -452,10 +460,11 @@ class ComicInfoRouteArgs {
   @override
   int get hashCode =>
       key.hashCode ^
+      coverFlight.hashCode ^
       comicId.hashCode ^
       from.hashCode ^
       type.hashCode ^
-      const _i53.MapEquality<String, dynamic>().hash(extern) ^
+      const _i54.MapEquality<String, dynamic>().hash(extern) ^
       collectionTargetId.hashCode ^
       collectionTargetName.hashCode;
 }
@@ -466,7 +475,7 @@ class ComicListRoute extends _i49.PageRouteInfo<ComicListRouteArgs> {
   ComicListRoute({
     _i50.Key? key,
     String? title,
-    _i54.ComicListScene? scene,
+    _i55.ComicListScene? scene,
     String? sceneSource,
     String? sceneBundleFnPath,
     String? sceneBundleFnPathFallback,
@@ -518,7 +527,7 @@ class ComicListRouteArgs {
 
   final String? title;
 
-  final _i54.ComicListScene? scene;
+  final _i55.ComicListScene? scene;
 
   final String? sceneSource;
 
@@ -557,18 +566,18 @@ class ComicListRouteArgs {
 /// [_i15.ComicReadPage]
 class ComicReadRoute extends _i49.PageRouteInfo<ComicReadRouteArgs> {
   ComicReadRoute({
-    _i55.Key? key,
+    _i56.Key? key,
     required String comicId,
     required int order,
     String chapterId = '',
     String requestId = '',
     String storageChapterId = '',
     String logicalKey = '',
-    _i56.ChapterExtern chapterExtern = const {},
+    _i57.ChapterExtern chapterExtern = const {},
     required int epsNumber,
     required String from,
-    required _i57.StringSelectCubit stringSelectCubit,
-    required _i52.ComicEntryType type,
+    required _i58.StringSelectCubit stringSelectCubit,
+    required _i53.ComicEntryType type,
     required dynamic comicInfo,
     List<_i49.PageRouteInfo>? children,
   }) : super(
@@ -633,7 +642,7 @@ class ComicReadRouteArgs {
     required this.comicInfo,
   });
 
-  final _i55.Key? key;
+  final _i56.Key? key;
 
   final String comicId;
 
@@ -647,15 +656,15 @@ class ComicReadRouteArgs {
 
   final String logicalKey;
 
-  final _i56.ChapterExtern chapterExtern;
+  final _i57.ChapterExtern chapterExtern;
 
   final int epsNumber;
 
   final String from;
 
-  final _i57.StringSelectCubit stringSelectCubit;
+  final _i58.StringSelectCubit stringSelectCubit;
 
-  final _i52.ComicEntryType type;
+  final _i53.ComicEntryType type;
 
   final dynamic comicInfo;
 
@@ -959,7 +968,7 @@ class FullRouteImageRouteArgs {
 /// [_i27.GlobalSettingPage]
 class GlobalSettingRoute extends _i49.PageRouteInfo<GlobalSettingRouteArgs> {
   GlobalSettingRoute({
-    _i55.Key? key,
+    _i56.Key? key,
     bool? showServerEntriesOverride,
     List<_i49.PageRouteInfo>? children,
   }) : super(
@@ -990,7 +999,7 @@ class GlobalSettingRoute extends _i49.PageRouteInfo<GlobalSettingRouteArgs> {
 class GlobalSettingRouteArgs {
   const GlobalSettingRouteArgs({this.key, this.showServerEntriesOverride});
 
-  final _i55.Key? key;
+  final _i56.Key? key;
 
   final bool? showServerEntriesOverride;
 
@@ -1261,7 +1270,11 @@ class PluginFunctionRoute extends _i49.PageRouteInfo<PluginFunctionRouteArgs> {
     required String from,
     required String functionId,
     required String title,
-    required _i51.Future<void> Function(Map<String, dynamic>) onAction,
+    required _i51.Future<void> Function(
+      Map<String, dynamic>, [
+      _i50.BuildContext?,
+    ])
+    onAction,
     List<_i49.PageRouteInfo>? children,
   }) : super(
          PluginFunctionRoute.name,
@@ -1309,7 +1322,8 @@ class PluginFunctionRouteArgs {
 
   final String title;
 
-  final _i51.Future<void> Function(Map<String, dynamic>) onAction;
+  final _i51.Future<void> Function(Map<String, dynamic>, [_i50.BuildContext?])
+  onAction;
 
   @override
   String toString() {
@@ -1484,8 +1498,8 @@ class SearchAggregateResultRoute
     extends _i49.PageRouteInfo<SearchAggregateResultRouteArgs> {
   SearchAggregateResultRoute({
     _i50.Key? key,
-    required _i58.SearchEvent searchEvent,
-    _i59.SearchCubit? searchCubit,
+    required _i59.SearchEvent searchEvent,
+    _i60.SearchCubit? searchCubit,
     Map<String, bool> selectedSources = const {},
     List<_i49.PageRouteInfo>? children,
   }) : super(
@@ -1527,9 +1541,9 @@ class SearchAggregateResultRouteArgs {
 
   final _i50.Key? key;
 
-  final _i58.SearchEvent searchEvent;
+  final _i59.SearchEvent searchEvent;
 
-  final _i59.SearchCubit? searchCubit;
+  final _i60.SearchCubit? searchCubit;
 
   final Map<String, bool> selectedSources;
 
@@ -1545,7 +1559,7 @@ class SearchAggregateResultRouteArgs {
     return key == other.key &&
         searchEvent == other.searchEvent &&
         searchCubit == other.searchCubit &&
-        const _i53.MapEquality<String, bool>().equals(
+        const _i54.MapEquality<String, bool>().equals(
           selectedSources,
           other.selectedSources,
         );
@@ -1556,7 +1570,7 @@ class SearchAggregateResultRouteArgs {
       key.hashCode ^
       searchEvent.hashCode ^
       searchCubit.hashCode ^
-      const _i53.MapEquality<String, bool>().hash(selectedSources);
+      const _i54.MapEquality<String, bool>().hash(selectedSources);
 }
 
 /// generated route for
@@ -1580,7 +1594,7 @@ class SearchBookmarkRoute extends _i49.PageRouteInfo<void> {
 class SearchRoute extends _i49.PageRouteInfo<SearchRouteArgs> {
   SearchRoute({
     _i50.Key? key,
-    required _i59.SearchStates searchState,
+    required _i60.SearchStates searchState,
     bool aggregateMode = true,
     List<_i49.PageRouteInfo>? children,
   }) : super(
@@ -1617,7 +1631,7 @@ class SearchRouteArgs {
 
   final _i50.Key? key;
 
-  final _i59.SearchStates searchState;
+  final _i60.SearchStates searchState;
 
   final bool aggregateMode;
 
@@ -1644,9 +1658,9 @@ class SearchRouteArgs {
 /// [_i42.SearchResultPage]
 class SearchResultRoute extends _i49.PageRouteInfo<SearchResultRouteArgs> {
   SearchResultRoute({
-    _i60.Key? key,
-    required _i61.SearchEvent searchEvent,
-    _i59.SearchCubit? searchCubit,
+    _i61.Key? key,
+    required _i62.SearchEvent searchEvent,
+    _i60.SearchCubit? searchCubit,
     List<_i49.PageRouteInfo>? children,
   }) : super(
          SearchResultRoute.name,
@@ -1682,11 +1696,11 @@ class SearchResultRouteArgs {
     this.searchCubit,
   });
 
-  final _i60.Key? key;
+  final _i61.Key? key;
 
-  final _i61.SearchEvent searchEvent;
+  final _i62.SearchEvent searchEvent;
 
-  final _i59.SearchCubit? searchCubit;
+  final _i60.SearchCubit? searchCubit;
 
   @override
   String toString() {
@@ -1828,10 +1842,10 @@ class WebViewRouteArgs {
     if (identical(this, other)) return true;
     if (other is! WebViewRouteArgs) return false;
     return key == other.key &&
-        const _i53.ListEquality<String>().equals(info, other.info);
+        const _i54.ListEquality<String>().equals(info, other.info);
   }
 
   @override
   int get hashCode =>
-      key.hashCode ^ const _i53.ListEquality<String>().hash(info);
+      key.hashCode ^ const _i54.ListEquality<String>().hash(info);
 }

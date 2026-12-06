@@ -111,6 +111,9 @@ impl EntitySpec {
         for (name, kind) in self.columns {
             let raw = match object.get(*name) {
                 Some(raw) => to_db_value(raw, *kind)?,
+                // 旧备份中的章节记录均为已读，缺失的进度和总数未知。
+                None if *name == "isRead" => Value::from(1),
+                None if matches!(*name, "readPercent" | "chapterCount") => Value::Null,
                 None => missing_value(*kind),
             };
             params.push(raw);

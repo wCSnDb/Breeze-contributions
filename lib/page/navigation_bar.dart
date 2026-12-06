@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
+import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
@@ -46,8 +45,6 @@ class NavigationBar extends StatefulWidget {
 }
 
 class _NavigationBarState extends State<NavigationBar> {
-  // _controller 用于控制手机底部导航栏和页面切换（下标为过滤后的可见位置）
-  late PersistentTabController _controller;
   // _selectedBaseIndex 为规范 tab 序号：0 首页，1 云收藏，2 书架，3 发现，4 更多；
   // 前两项可隐藏，实际位置由可见列表换算，切换开关时保持指向同一页面。
   int _selectedBaseIndex = 0;
@@ -56,7 +53,6 @@ class _NavigationBarState extends State<NavigationBar> {
   String? _lastLoginPluginId;
   DateTime? _lastToastShownAt;
   (ToastType, String?, String, Duration)? _lastToastEvent;
-  late HideOnScrollSettings hideOnScrollSettings;
   Timer? _autoSyncTimer;
   StreamSubscription<GlobalSettingState>? _globalSettingSubscription;
   StreamSubscription<BreezeServerEvent>? _serverSyncSubscription;
@@ -93,9 +89,6 @@ class _NavigationBarState extends State<NavigationBar> {
     _selectedBaseIndex = _normalizeBaseIndex(
       globalSetting.welcomePageNum,
       globalSetting,
-    );
-    _controller = PersistentTabController(
-      initialIndex: _visibleIndexOf(_selectedBaseIndex, globalSetting),
     );
     ForegroundTaskService.instance.init();
 
@@ -151,7 +144,6 @@ class _NavigationBarState extends State<NavigationBar> {
     _noticeSyncSubscription?.cancel();
     _needLoginSubscription?.cancel();
     _toastSubscription?.cancel();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -168,15 +160,7 @@ class _NavigationBarState extends State<NavigationBar> {
       globalSettingState,
     );
     final visibleBaseIndexes = _visibleBaseIndexes(globalSettingState);
-    final visibleIndex = _visibleIndexOf(
-      _selectedBaseIndex,
-      globalSettingState,
-    );
-    if (_controller.index != visibleIndex) {
-      _controller.index = visibleIndex;
-    }
     final pageList = _buildPageList(globalSettingState);
-    final navBarItems = _navBarItems(globalSettingState);
     final navItems = _navItems(globalSettingState);
     return MemoryOverlayWidget(
       enabled: globalSettingState.enableMemoryDebug,
@@ -193,72 +177,20 @@ class _NavigationBarState extends State<NavigationBar> {
               visibleBaseIndexes: visibleBaseIndexes,
             );
           } else {
-            return _buildMobileLayout(
-              pageList: pageList,
-              navBarItems: navBarItems,
-              backPressExitEnabled: backPressExitEnabled,
-              visibleBaseIndexes: visibleBaseIndexes,
+            return MobileTabScaffold(
+              key: ValueKey(Object.hashAll(visibleBaseIndexes)),
+              pages: pageList,
+              items: navItems,
+              index: visibleBaseIndexes.indexOf(_selectedBaseIndex),
+              onChanged: (index) => setState(() {
+                _selectedBaseIndex = visibleBaseIndexes[index];
+              }),
+              exitOnBack: backPressExitEnabled,
             );
           }
         },
       ),
     );
-  }
-
-  Widget _buildMobileLayout({
-    required List<Widget> pageList,
-    required List<PersistentBottomNavBarItem> navBarItems,
-    required bool backPressExitEnabled,
-    required List<int> visibleBaseIndexes,
-  }) {
-    final c = context.calm;
-    return PersistentTabView(
-      context,
-      controller: _controller,
-      // 底栏高度已包含系统底部安全区，tab 页面不应再为它留一次空白。
-      screens: [
-        for (final page in pageList)
-          Builder(
-            builder: (context) => MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
-              child: page,
-            ),
-          ),
-      ],
-      items: navBarItems,
-      backgroundColor: c.surface,
-      // 由组件自身的 PopScope 接收返回事件。此前把 PopScope 包在组件外层，
-      // 容易被每个 tab 的内部 Navigator 先消费，导致开关看起来没有效果。
-      handleAndroidBackButtonPress: !backPressExitEnabled,
-      onWillPop: backPressExitEnabled ? _handleExitOnBack : null,
-      resizeToAvoidBottomInset: false,
-      hideNavigationBarWhenKeyboardAppears: false,
-      stateManagement: true,
-      navBarStyle: NavBarStyle.style3,
-      onItemSelected: (index) {
-        setState(() {
-          _selectedBaseIndex = visibleBaseIndexes[index];
-        });
-      },
-    );
-  }
-
-  Future<bool> _handleExitOnBack(BuildContext? _) async {
-    // 子页面仍由 PersistentTabView 的内部 Navigator 正常返回；只有当前 tab
-    // 已无子页面时才会调用这里。首页隐藏时第一个可见页即视为首页。
-    final globalSetting = context.read<GlobalSettingCubit>().state;
-    if (_visibleIndexOf(_selectedBaseIndex, globalSetting) != 0) {
-      setState(() {
-        _selectedBaseIndex = _visibleBaseIndexes(globalSetting).first;
-      });
-      _controller.jumpToTab(0);
-      return false;
-    }
-
-    await SystemNavigator.pop();
-    // 已由系统关闭 Activity，不再让组件继续 pop 根路由。
-    return false;
   }
 
   // 平板 / 桌面布局：CalmUI 轻盈侧边导航轨
@@ -283,7 +215,6 @@ class _NavigationBarState extends State<NavigationBar> {
             onChanged: (int index) {
               setState(() {
                 _selectedBaseIndex = visibleBaseIndexes[index];
-                _controller.index = index;
               });
             },
             footer: CalmIconButton(
@@ -311,21 +242,6 @@ class _NavigationBarState extends State<NavigationBar> {
         ],
       ),
     );
-  }
-
-  // 底部导航栏的配置项（按开关过滤，只保留可见 tab）
-  List<PersistentBottomNavBarItem> _navBarItems(GlobalSettingState state) {
-    final c = context.calm;
-    return [
-      for (final item in _navItems(state))
-        PersistentBottomNavBarItem(
-          icon: Icon(item.activeIcon ?? item.icon),
-          inactiveIcon: Icon(item.icon),
-          title: item.label,
-          activeColorPrimary: c.accent,
-          inactiveColorPrimary: c.text3,
-        ),
-    ];
   }
 
   /// 规范序号转可见位置；隐藏中的序号回退到最近的可见页。
@@ -381,7 +297,6 @@ class _NavigationBarState extends State<NavigationBar> {
       CalmNavItem(
         label: t.navigation.bookshelf,
         icon: Icons.menu_book_outlined,
-        activeIcon: Icons.menu_book_rounded,
       ),
       CalmNavItem(
         label: t.navigation.discover,

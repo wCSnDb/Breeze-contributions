@@ -1324,7 +1324,7 @@ class RemoteReadPreferenceRepository implements ComicReadPreferenceRepository {
 
 // ---------------------------------------------------------------- 已读章节
 
-class RemoteReadChapterRepository implements ComicReadChapterRepository {
+class RemoteReadChapterRepository extends ComicReadChapterRepository {
   RemoteReadChapterRepository(this.db) : _collection = _build(db);
 
   static _Collection<ComicReadChapter> _build(RemoteDatabase db) =>
@@ -1332,7 +1332,14 @@ class RemoteReadChapterRepository implements ComicReadChapterRepository {
         db,
         route: ServerCollections.readChapters,
         table: ComicReadChapterRepository.table,
-        fromJson: ComicReadChapter.fromJson,
+        fromJson: (row) => ComicReadChapter.fromJson({
+          ...row,
+          if (row['isRead'] is int) 'isRead': row['isRead'] != 0,
+          for (final key in ['readAt', 'updatedAt'])
+            if (row[key] is int)
+              key: DateTime.fromMillisecondsSinceEpoch(row[key] as int, isUtc: true)
+                  .toIso8601String(),
+        }),
         toJson: (value) => value.toJson(),
         keyOf: (value) => value.uniqueKey,
       );

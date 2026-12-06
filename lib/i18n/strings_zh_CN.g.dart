@@ -1902,6 +1902,15 @@ class Translations$comicEdit$zh_CN {
 	/// zh-CN: '选择封面图片'
 	String get chooseCoverImage => '选择封面图片';
 
+	/// zh-CN: '放弃未保存的修改？'
+	String get discardChanges => '放弃未保存的修改？';
+
+	/// zh-CN: '继续编辑'
+	String get keepEditing => '继续编辑';
+
+	/// zh-CN: '放弃并退出'
+	String get discardAndExit => '放弃并退出';
+
 	/// zh-CN: '保存标题'
 	String get saveTitle => '保存标题';
 
@@ -2132,6 +2141,18 @@ class Translations$comicInfo$zh_CN {
 
 	/// zh-CN: '预览'
 	String get preview => '预览';
+
+	/// zh-CN: '本章已读 $percent%'
+	String chapterReadPercent({required Object percent}) => '本章已读 ${percent}%';
+
+	/// zh-CN: '已读 $count 话'
+	String readChapterCount({required Object count}) => '已读 ${count} 话';
+
+	/// zh-CN: '标为未读'
+	String get markUnread => '标为未读';
+
+	/// zh-CN: '已读 $percent%'
+	String readPercent({required Object percent}) => '已读 ${percent}%';
 
 	/// zh-CN: '$count 话'
 	String episodeCount({required Object count}) => '${count} 话';
@@ -4665,6 +4686,15 @@ class Translations$download$zh_CN {
 	/// zh-CN: '下载任务启动失败，$error'
 	String taskStartFailed({required Object error}) => '下载任务启动失败，${error}';
 
+	/// zh-CN: '下载队列'
+	String get queue => '下载队列';
+
+	/// zh-CN: '暂无已完成任务'
+	String get noCompletedTasks => '暂无已完成任务';
+
+	/// zh-CN: '漫画名称'
+	String get sortComicName => '漫画名称';
+
 	/// zh-CN: '暂无下载任务'
 	String get noTasks => '暂无下载任务';
 
@@ -5526,6 +5556,9 @@ extension on Translations {
 			'comicEdit.changeCover' => '更换封面',
 			'comicEdit.chooseFromComic' => '从漫画图片选择',
 			'comicEdit.chooseCoverImage' => '选择封面图片',
+			'comicEdit.discardChanges' => '放弃未保存的修改？',
+			'comicEdit.keepEditing' => '继续编辑',
+			'comicEdit.discardAndExit' => '放弃并退出',
 			'comicEdit.saveTitle' => '保存标题',
 			'comicEdit.titleEmpty' => '标题不能为空',
 			'comicEdit.chapterName' => '章节名称',
@@ -5600,6 +5633,10 @@ extension on Translations {
 			'comicInfo.noChapters' => '暂无章节信息',
 			'comicInfo.chapterList' => '章节目录',
 			'comicInfo.preview' => '预览',
+			'comicInfo.chapterReadPercent' => ({required Object percent}) => '本章已读 ${percent}%',
+			'comicInfo.readChapterCount' => ({required Object count}) => '已读 ${count} 话',
+			'comicInfo.markUnread' => '标为未读',
+			'comicInfo.readPercent' => ({required Object percent}) => '已读 ${percent}%',
 			'comicInfo.episodeCount' => ({required Object count}) => '${count} 话',
 			'comicInfo.episodeFallback' => ({required Object index}) => '${index}',
 			'comicInfo.episodeLabel' => ({required Object index}) => '${index}',
@@ -5957,6 +5994,8 @@ extension on Translations {
 			'dataBackup.serverImportConfirm' => '将从备份恢复服务端数据，当前数据会被覆盖。',
 			'dataBackup.serverImportSuccess' => '服务端数据已恢复',
 			'dataBackup.title' => '数据导入/导出',
+			_ => null,
+		} ?? switch (path) {
 			'dataBackup.exportSection' => '导出',
 			'dataBackup.importSection' => '导入',
 			'dataBackup.includeDownloads' => '包含下载的漫画',
@@ -5964,8 +6003,6 @@ extension on Translations {
 			'dataBackup.exportData' => '导出数据',
 			'dataBackup.exportDataSubtitle' => '将设置与数据打包为 zip',
 			'dataBackup.importData' => '导入数据',
-			_ => null,
-		} ?? switch (path) {
 			'dataBackup.importDataSubtitle' => '从 zip 文件恢复数据',
 			'dataBackup.selectExportDirFailed' => '选择导出目录失败',
 			'dataBackup.exporting' => '正在导出，请耐心等待…',
@@ -6371,6 +6408,9 @@ extension on Translations {
 			'download.selectChaptersPrompt' => '请选择要下载的章节',
 			'download.taskStarted' => '下载任务已启动',
 			'download.taskStartFailed' => ({required Object error}) => '下载任务启动失败，${error}',
+			'download.queue' => '下载队列',
+			'download.noCompletedTasks' => '暂无已完成任务',
+			'download.sortComicName' => '漫画名称',
 			'download.noTasks' => '暂无下载任务',
 			'download.downloading' => '正在下载',
 			'download.pending' => ({required Object count}) => '等待中 (${count})',

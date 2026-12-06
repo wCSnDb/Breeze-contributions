@@ -17,6 +17,7 @@ class SearchQueryField extends StatefulWidget {
     this.onTap,
     this.autoExpand = false,
     this.editInPlace = false,
+    this.animateEntrance = false,
     this.hintText,
     this.semanticLabel,
     this.focusNode,
@@ -31,6 +32,9 @@ class SearchQueryField extends StatefulWidget {
 
   /// Keep the editor in the toolbar so focusing it preserves the text layout.
   final bool editInPlace;
+
+  /// Fade in the inline field when it replaces the mobile toolbar tabs.
+  final bool animateEntrance;
   final String? hintText;
   final String? semanticLabel;
 
@@ -438,7 +442,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
 
   TextStyle _queryStyle(BuildContext context) =>
       Theme.of(context).textTheme.bodyLarge!.copyWith(
-        fontSize: context.calmMetrics.sectionTitle,
+        fontSize: isCalmWindows ? context.calmMetrics.body : context.calmMetrics.sectionTitle,
         height: 1.2,
         leadingDistribution: TextLeadingDistribution.even,
       );
@@ -452,7 +456,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
     final compact = widget.onTap != null && m.isPhone;
     final visualHeight = compact
         ? m.iconButtonSize
-        : (m.isMobile ? 48.0 : 44.0);
+        : (isCalmWindows ? m.inputHeight : (m.isMobile ? 48.0 : 44.0));
     final pill = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       constraints: BoxConstraints(minHeight: visualHeight),
@@ -481,6 +485,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
               isEmpty ? (widget.hintText ?? t.search.searchHint) : widget.query,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textHeightBehavior: isCalmWindows ? calmLabelHeightBehavior : null,
               strutStyle: calmStrut(m.sectionTitle),
               style: _queryStyle(context)
                   .copyWith(color: isEmpty ? c.text3 : c.text),
@@ -516,7 +521,70 @@ class _SearchQueryFieldState extends State<SearchQueryField>
   Widget _buildEditor(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    final field = TextFieldTapRegion(
+    Widget input = TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      autofocus: !widget.editInPlace,
+      // 多行展示 + 回车即搜：keyboardType 必须用 text，不能用 multiline。
+      // multiline 会让 Android IME 直接忽略 textInputAction.search、
+      // 把回车当换行（且各家输入法行为不一致），这就是 a45ae20 回退单行的原因；
+      // 但单行只能显示一行，长词只能左右滚，展示需求就没了。
+      // text + maxLines 6：engine 下发 inputType=TYPE_CLASS_TEXT
+      // （无 MULTILINE flag）+ imeOptions=actionSearch，
+      // 软键盘回车即 search（桌面端硬件回车同样走 performAction）；
+      // 长文本靠软换行撑到最多 6 行展示，singleLineFormatter 只拦硬换行
+      // （粘贴带 \n 时），不影响软换行。
+      keyboardType: TextInputType.text,
+      textInputAction: TextInputAction.search,
+      minLines: 1,
+      maxLines: isCalmWindows && widget.editInPlace ? 1 : 6,
+      inputFormatters: [
+        FilteringTextInputFormatter.singleLineFormatter,
+      ],
+      textAlignVertical: TextAlignVertical.center,
+      onChanged: widget.onChanged,
+      // 书架提交后还要继续编辑，避免 IME 的默认完成动作先移走焦点。
+      onEditingComplete: widget.closeOnSubmit ? null : () {},
+      onSubmitted: (_) => _submit(),
+      strutStyle: calmStrut(m.sectionTitle),
+      style: _queryStyle(context).copyWith(color: c.text),
+      decoration: isCalmWindows ? null : InputDecoration.collapsed(
+        hintText: widget.hintText ?? t.search.searchHint,
+        hintStyle: _queryStyle(context).copyWith(color: c.text3),
+      ),
+    );
+    if (isCalmWindows) {
+      final editor = input;
+      final hint = widget.hintText ?? t.search.searchHint;
+      // InputDecorator aligns its hint to the editable baseline. With Windows
+      // CJK fonts the hint can sit visibly below both the caret and search icon.
+      input = ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _controller,
+        child: editor,
+        builder: (context, value, child) => Semantics(
+          hint: value.text.isEmpty ? hint : null,
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              child!,
+              if (value.text.isEmpty)
+                IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textHeightBehavior: calmLabelHeightBehavior,
+                      style: _queryStyle(context).copyWith(color: c.text3),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    Widget field = TextFieldTapRegion(
       // TextField 内部的选词菜单、复制粘贴手柄等也在 EditableText 组里；
       // 同组点按不算 outside，不触发 _dismissOverlay，菜单才点得开。
       // 真正点到浮层外部仍走 onTapOutside 收起。
@@ -540,7 +608,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
         child: Padding(
           padding: const EdgeInsets.only(left: 14, right: 5),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: m.isMobile ? 48 : 44),
+            constraints: BoxConstraints(minHeight: isCalmWindows ? m.inputHeight : (m.isMobile ? 48 : 44)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -551,38 +619,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    autofocus: !widget.editInPlace,
-                    // 多行展示 + 回车即搜：keyboardType 必须用 text，不能用 multiline。
-                    // multiline 会让 Android IME 直接忽略 textInputAction.search、
-                    // 把回车当换行（且各家输入法行为不一致），这就是 a45ae20 回退单行的原因；
-                    // 但单行只能显示一行，长词只能左右滚，展示需求就没了。
-                    // text + maxLines 6：engine 下发 inputType=TYPE_CLASS_TEXT
-                    // （无 MULTILINE flag）+ imeOptions=actionSearch，
-                    // 软键盘回车即 search（桌面端硬件回车同样走 performAction）；
-                    // 长文本靠软换行撑到最多 6 行展示，singleLineFormatter 只拦硬换行
-                    // （粘贴带 \n 时），不影响软换行。
-                    keyboardType: TextInputType.text,
-                    textInputAction: TextInputAction.search,
-                    minLines: 1,
-                    maxLines: 6,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.singleLineFormatter,
-                    ],
-                    textAlignVertical: TextAlignVertical.center,
-                    onChanged: widget.onChanged,
-                    // 书架提交后还要继续编辑，避免 IME 的默认完成动作先移走焦点。
-                    onEditingComplete: widget.closeOnSubmit ? null : () {},
-                    onSubmitted: (_) => _submit(),
-                    strutStyle: calmStrut(m.sectionTitle),
-                    style: _queryStyle(context).copyWith(color: c.text),
-                    decoration: InputDecoration.collapsed(
-                      hintText: widget.hintText ?? t.search.searchHint,
-                      hintStyle: _queryStyle(context).copyWith(color: c.text3),
-                    ),
-                  ),
+                  child: input,
                 ),
                 Visibility(
                   visible: _isExpanded,
@@ -609,13 +646,14 @@ class _SearchQueryFieldState extends State<SearchQueryField>
       ),
     );
     if (widget.editInPlace) {
-      return Focus(
+      field = Focus(
         canRequestFocus: false,
         onFocusChange: (focused) {
           if (focused && _focusNode.hasFocus) _openEditor(syncQuery: false);
         },
         child: GestureDetector(onTap: _focusNode.requestFocus, child: field),
       );
+      if (!widget.animateEntrance) return field;
     }
     return TweenAnimationBuilder<double>(
       duration: MediaQuery.disableAnimationsOf(context)

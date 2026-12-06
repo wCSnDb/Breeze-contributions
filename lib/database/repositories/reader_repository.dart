@@ -24,7 +24,9 @@ abstract interface class ComicReadPreferenceRepository {
 }
 
 /// 已读章节仓库。
-abstract interface class ComicReadChapterRepository {
+abstract class ComicReadChapterRepository {
+  const ComicReadChapterRepository();
+
   /// 数据表名（表变更流按它过滤）。
   static const String table = 'ComicReadChapter';
 
@@ -34,6 +36,41 @@ abstract interface class ComicReadChapterRepository {
     required String source,
     required String comicId,
   });
+
+  Future<Map<String, int?>> readProgress(String source, String comicId) async {
+    final rows = await listByComic(source: source, comicId: comicId);
+    return {
+      for (final row in rows)
+        if (row.isRead && row.chapterId.isNotEmpty) row.chapterId: row.readPercent,
+    };
+  }
+
+  Future<void> recordRead(ComicReadChapter value) async {
+    final previous = await getByKey(value.uniqueKey);
+    if (previous != null) {
+      value.id = previous.id;
+      final furthest = previous.readPercent;
+      if (previous.isRead && furthest != null && furthest > (value.readPercent ?? -1)) {
+        value.readPercent = furthest;
+      }
+    }
+    await put(value);
+  }
+
+  Future<void> markUnread(String source, String comicId, List<String> chapterIds) async {
+    if (chapterIds.isEmpty) return;
+    final ids = chapterIds.toSet();
+    final rows = await listByComic(source: source, comicId: comicId);
+    final now = DateTime.now().toUtc();
+    await putMany([
+      for (final row in rows)
+        if (row.isRead && ids.contains(row.chapterId))
+          row
+            ..isRead = false
+            ..readPercent = null
+            ..updatedAt = now,
+    ]);
+  }
 
   Future<List<ComicReadChapter>> getAll();
 

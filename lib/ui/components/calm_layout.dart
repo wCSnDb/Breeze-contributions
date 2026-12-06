@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/components/calm_button.dart';
 import 'package:zephyr/ui/components/calm_chips.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
+import 'package:zephyr/ui/components/calm_scroll.dart';
 
 /// 自绘顶栏的页面由 Scaffold 将同色背景延伸到状态栏，图标明暗由 AppBar 自动选择。
 class CalmStatusBar extends AppBar {
@@ -11,6 +12,42 @@ class CalmStatusBar extends AppBar {
         backgroundColor: color,
         automaticallyImplyLeading: false,
       );
+}
+
+/// 顶栏可选操作随可用空间一起缩放，固定操作保持原位。
+class CalmAnimatedAction extends StatelessWidget {
+  const CalmAnimatedAction({super.key, this.child});
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child ?? const SizedBox.shrink();
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      reverseDuration: const Duration(milliseconds: 140),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      transitionBuilder: (child, animation) => SizeTransition(
+        axis: Axis.horizontal,
+        sizeFactor: animation,
+        child: ScaleTransition(scale: animation, child: child),
+      ),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: AlignmentDirectional.centerEnd,
+        children: [
+          const SizedBox.shrink(),
+          for (final old in previous)
+            ExcludeFocus(
+              child: ExcludeSemantics(child: IgnorePointer(child: old)),
+            ),
+          ?current,
+        ],
+      ),
+      child: child,
+    );
+  }
 }
 
 /// 统一轻盈页面顶栏（替代厚重 AppBar，支持返回键、标题/副标题、徽章与右侧操作）。
@@ -167,13 +204,15 @@ class CalmPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
-    Widget content = body;
+    Widget content = body is ScrollView || body is SingleChildScrollView
+        ? body.withWindowsWheel()
+        : body;
     if (maxContentWidth != null) {
       content = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxContentWidth!),
-          child: body,
+          child: content,
         ),
       );
     }

@@ -231,6 +231,7 @@ class EpisodeDownloadController {
 
   /// 选中的可下载章节（未下载且无未完成任务）。
   List<DownloadChapter> downloadableOf(List<DownloadChapter> chapters) {
+    if (!_allowDownload) return const [];
     return chapters.where((chapter) {
       final status = statusOf(chapter);
       return status == ChapterDownloadStatus.notDownloaded ||

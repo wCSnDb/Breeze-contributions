@@ -18,6 +18,7 @@ pub const SPEC: EntitySpec = EntitySpec {
         ("chapterId", ColumnKind::Text),
         ("chapterTitle", ColumnKind::Text),
         ("chapterOrder", ColumnKind::Int),
+        ("chapterCount", ColumnKind::Int),
         ("pageIndex", ColumnKind::Int),
         ("lastReadAt", ColumnKind::Date),
         ("deleted", ColumnKind::Bool),

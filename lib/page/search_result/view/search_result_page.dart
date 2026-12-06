@@ -19,6 +19,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.da
 import 'package:zephyr/widgets/comic_simplify_entry/detail_columns.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_mapper.dart';
 import 'package:zephyr/ui/ui.dart';
+import 'package:zephyr/widgets/comic_cover_transition.dart' show ComicCoverObstacle;
 import 'package:zephyr/widgets/error_view.dart';
 import 'package:zephyr/widgets/toast.dart';
 
@@ -67,7 +68,7 @@ class _SearchResultPage extends StatefulWidget {
 class _SearchResultPageState extends State<_SearchResultPage>
     with SingleTickerProviderStateMixin, AutoRouteAwareStateMixin {
   late SearchEvent searchEvent;
-  final _scrollController = ScrollController();
+  final _scrollController = CalmScrollController();
   bool _bookmarkPickMode = false;
   String? _pickedComicId;
   // 书签跳转落地后待揭示的书签（成功回调里消费一次）。
@@ -173,83 +174,86 @@ class _SearchResultPageState extends State<_SearchResultPage>
           ? null
           : SlideTransition(
               position: _slideAnimation,
-              child: SpeedDial(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: BorderSide(color: c.borderStrong),
-                ),
-                buttonSize: const Size(56, 56),
-                childrenButtonSize: const Size(56, 56),
-                elevation: 3,
-                backgroundColor: c.surface,
-                foregroundColor: c.accent,
-                icon: Icons.menu_rounded,
-                activeIcon: Icons.close_rounded,
-                useRotationAnimation: true,
-                animationDuration: const Duration(milliseconds: 300),
-                spacing: 12,
-                spaceBetweenChildren: 8,
-                children: [
-                  SpeedDialChild(
-                    child: const Icon(Icons.vertical_align_top_rounded),
-                    label: t.searchResult.returnToTop,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    backgroundColor: c.surface,
-                    foregroundColor: c.text,
-                    labelBackgroundColor: c.surface,
-                    labelStyle: TextStyle(fontSize: m.label, color: c.text),
-                    onTap: () {
-                      _scrollController.animateTo(
-                        0,
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeInOut,
-                      );
-                    },
+              child: ComicCoverObstacle(
+                radius: 18,
+                child: SpeedDial(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: c.borderStrong),
                   ),
-                  SpeedDialChild(
-                    child: const Icon(Icons.shortcut_rounded),
-                    label: t.searchResult.jumpToPage,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    backgroundColor: c.surface,
-                    foregroundColor: c.text,
-                    labelBackgroundColor: c.surface,
-                    labelStyle: TextStyle(fontSize: m.label, color: c.text),
-                    onTap: () async {
-                      final int? targetPage = await showNumberInputDialog(
-                        context: context,
-                        title: t.searchResult.jump,
-                        initialValue: searchEvent.page,
-                      );
-
-                      if (targetPage != null && context.mounted) {
-                        context.read<SearchBloc>().add(
-                          searchEvent.copyWith(
-                            page: targetPage,
-                            status: SearchStatus.initial,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  // 无需插件声明，全插件可用。
-                  if (showSearchBookmark)
+                  buttonSize: const Size(56, 56),
+                  childrenButtonSize: const Size(56, 56),
+                  elevation: 3,
+                  backgroundColor: c.surface,
+                  foregroundColor: c.accent,
+                  icon: Icons.menu_rounded,
+                  activeIcon: Icons.close_rounded,
+                  useRotationAnimation: true,
+                  animationDuration: const Duration(milliseconds: 300),
+                  spacing: 12,
+                  spaceBetweenChildren: 8,
+                  children: [
                     SpeedDialChild(
-                      child: const Icon(Icons.bookmark_add_outlined),
-                      label: t.searchResult.bookmarkAdd,
+                      child: const Icon(Icons.vertical_align_top_rounded),
+                      label: t.searchResult.returnToTop,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                       backgroundColor: c.surface,
-                      foregroundColor: c.accent,
+                      foregroundColor: c.text,
                       labelBackgroundColor: c.surface,
                       labelStyle: TextStyle(fontSize: m.label, color: c.text),
-                      onTap: _startBookmarkPick,
+                      onTap: () {
+                        _scrollController.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeInOut,
+                        );
+                      },
                     ),
-                ],
+                    SpeedDialChild(
+                      child: const Icon(Icons.shortcut_rounded),
+                      label: t.searchResult.jumpToPage,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      backgroundColor: c.surface,
+                      foregroundColor: c.text,
+                      labelBackgroundColor: c.surface,
+                      labelStyle: TextStyle(fontSize: m.label, color: c.text),
+                      onTap: () async {
+                        final int? targetPage = await showNumberInputDialog(
+                          context: context,
+                          title: t.searchResult.jump,
+                          initialValue: searchEvent.page,
+                        );
+
+                        if (targetPage != null && context.mounted) {
+                          context.read<SearchBloc>().add(
+                            searchEvent.copyWith(
+                              page: targetPage,
+                              status: SearchStatus.initial,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    // 无需插件声明，全插件可用。
+                    if (showSearchBookmark)
+                      SpeedDialChild(
+                        child: const Icon(Icons.bookmark_add_outlined),
+                        label: t.searchResult.bookmarkAdd,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        backgroundColor: c.surface,
+                        foregroundColor: c.accent,
+                        labelBackgroundColor: c.surface,
+                        labelStyle: TextStyle(fontSize: m.label, color: c.text),
+                        onTap: _startBookmarkPick,
+                      ),
+                  ],
+                ),
               ),
             ),
     );

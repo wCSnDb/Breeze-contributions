@@ -93,7 +93,7 @@ class _DiscoverView extends StatelessWidget {
                   child: _buildPluginCard(context, plugin, state),
                 ),
           ],
-        );
+        ).withWindowsWheel();
       },
     );
   }

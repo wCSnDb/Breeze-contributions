@@ -1,7 +1,7 @@
-//! SQLite schema（v3）初始化与迁移。
+//! SQLite schema（v5）初始化与迁移。
 //!
 //! 建表脚本是本仓库唯一的一份（`schema_v3.sql`），版本号与
-//! `lib/database/app_database.dart` 的 `currentSchemaVersion` 对齐：App 与
+//! `lib/database/database_errors.dart` 的 `currentSchemaVersion` 对齐：App 与
 //! breeze-server 可能读写同一个数据库文件，建表结果必须相同。
 //!
 //! 迁移策略也与 Dart 侧一致：`PRAGMA user_version` 为 0 时整体建表；否则按
@@ -12,9 +12,9 @@ use anyhow::{Context, Result, bail};
 use crate::db::sql;
 
 /// 当前 schema 版本。
-pub const CURRENT_SCHEMA_VERSION: i64 = 3;
+pub const CURRENT_SCHEMA_VERSION: i64 = 5;
 
-/// 初始建表脚本（已包含到 v3 的全部表与索引）。
+/// 初始建表脚本（已包含到 v5 的全部表与索引）。
 pub const DATABASE_SCHEMA_SQL: &str = include_str!("schema_v3.sql");
 
 const MIGRATE_TO_V2_SQL: &str = r#"
@@ -88,6 +88,27 @@ pub fn ensure_schema(handle: i64) -> Result<()> {
         db.execute_script(script)
             .context("migrate SQLite schema to v3")?;
     }
+    if version < 5 {
+        // v4 已有章节进度，兼容提前添加过部分列的数据库。
+        sql::in_transaction(handle, |conn| {
+            for (table, column, ty) in [
+                ("ComicReadChapter", "isRead", "INTEGER NOT NULL DEFAULT 1"),
+                ("ComicReadChapter", "readPercent", "INTEGER"),
+                ("UnifiedComicHistory", "chapterCount", "INTEGER"),
+            ] {
+                let exists: bool = conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name=?2)",
+                    [table, column],
+                    |row| row.get(0),
+                )?;
+                if !exists {
+                    conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {ty}"))?;
+                }
+            }
+            conn.pragma_update(None, "user_version", CURRENT_SCHEMA_VERSION)?;
+            Ok(())
+        })?;
+    }
     Ok(())
 }
 
@@ -96,9 +117,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn schema_sql_marks_version_three() {
-        assert!(DATABASE_SCHEMA_SQL.contains("PRAGMA user_version = 3;"));
+    fn schema_sql_marks_current_version() {
+        let version = format!("PRAGMA user_version = {CURRENT_SCHEMA_VERSION};");
+        assert!(DATABASE_SCHEMA_SQL.contains(&version));
         assert!(DATABASE_SCHEMA_SQL.contains(r#"CREATE TABLE IF NOT EXISTS "PluginScript""#));
-        assert!(CURRENT_SCHEMA_VERSION == 3);
     }
 }

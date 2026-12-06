@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:zephyr/widgets/comic_cover_transition.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +25,8 @@ import 'package:zephyr/widgets/toast.dart';
 import 'package:zephyr/util/platform/platform_compat.dart';
 
 class ComicParticularsWidget extends StatelessWidget {
-  final ComicInfo comicInfo;
+  final ComicCoverFlight? coverFlight;
+  final ComicInfo? comicInfo;
   final String from;
   final ComicEntryType type;
   final VoidCallback? onContinueRead;
@@ -31,11 +34,13 @@ class ComicParticularsWidget extends StatelessWidget {
   final bool wideDesktop;
   final Widget? desktopPrimaryAction;
   final Widget? desktopLeftExtra;
+  final Animation<double> reveal;
   final Widget? desktopInlineActions;
   final Widget? desktopDetails;
 
   const ComicParticularsWidget({
     super.key,
+    this.coverFlight,
     required this.comicInfo,
     required this.from,
     required this.type,
@@ -44,30 +49,82 @@ class ComicParticularsWidget extends StatelessWidget {
     this.wideDesktop = false,
     this.desktopPrimaryAction,
     this.desktopLeftExtra,
+    this.reveal = kAlwaysCompleteAnimation,
     this.desktopInlineActions,
     this.desktopDetails,
   });
 
+  static double coverHeight(double width, {required bool wideDesktop}) =>
+      wideDesktop && width >= 820
+      ? 320
+      : width < 520
+      ? 220
+      : 230;
+
   @override
   Widget build(BuildContext context) {
-    final pictureInfo = PictureInfo(
-      from: from,
-      url: comicInfo.cover.url,
-      path: comicInfo.cover.path,
-      chapterId: '',
-      pictureType: PictureType.cover,
-      cartoonId: comicInfo.id,
-    );
+    final comic = comicInfo;
+    final pictureInfo = comic == null
+        ? null
+        : PictureInfo(
+            from: from,
+            url: comic.cover.url,
+            path: comic.cover.path,
+            chapterId: '',
+            pictureType: PictureType.cover,
+            cartoonId: comic.id,
+          );
 
     return SizedBox(
       width: double.infinity,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = wideDesktop && constraints.maxWidth >= 820;
+          final height = coverHeight(
+            constraints.maxWidth,
+            wideDesktop: wideDesktop,
+          );
+          final framedCover = _framedCover(
+            context,
+            pictureInfo == null
+                ? SizedBox(
+                    width: height * .75,
+                    height: height,
+                    child: coverFlight?.canFly == true
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: coverFlight!.preview,
+                          )
+                        : CalmSkeletonBox(height: height, radius: 16),
+                  )
+                : Cover(
+                    pictureInfo: pictureInfo,
+                    preview: coverFlight?.canFly == true
+                        ? coverFlight!.preview
+                        : null,
+                    height: height,
+                    onTap: onCoverTap,
+                  ),
+          );
+          final info = comic == null
+              ? _PendingInfo(
+                  preview: coverFlight,
+                  inlineActions: isWide ? desktopInlineActions : null,
+                  from: from,
+                  largeTitle: isWide,
+                )
+              : _InfoColumn(
+                  comicInfo: comic,
+                  reveal: reveal,
+                  from: from,
+                  type: type,
+                  onContinueRead: onContinueRead,
+                  inlineActions: isWide ? desktopInlineActions : null,
+                  largeTitle: isWide,
+                );
           if (isWide) {
             // 320 * 3 / 4 = 240，确保封面、主阅读按钮与左侧创作者卡片严格等宽。
-            const coverHeight = 320.0;
-            const coverWidth = coverHeight / 4 * 3;
+            final coverWidth = height / 4 * 3;
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -76,15 +133,7 @@ class ComicParticularsWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _framedCover(
-                        context,
-                        Cover(
-                          pictureInfo: pictureInfo,
-                          height: coverHeight,
-                          borderRadius: 16,
-                          onTap: onCoverTap,
-                        ),
-                      ),
+                      framedCover,
                       if (desktopPrimaryAction != null) ...[
                         const SizedBox(height: 12),
                         desktopPrimaryAction!,
@@ -101,14 +150,7 @@ class ComicParticularsWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _InfoColumn(
-                        comicInfo: comicInfo,
-                        from: from,
-                        type: type,
-                        onContinueRead: onContinueRead,
-                        inlineActions: desktopInlineActions,
-                        largeTitle: true,
-                      ),
+                      info,
                       if (desktopDetails != null) ...[
                         const SizedBox(height: 14),
                         desktopDetails!,
@@ -121,28 +163,11 @@ class ComicParticularsWidget extends StatelessWidget {
           }
 
           final compact = constraints.maxWidth < 520;
-          final info = _InfoColumn(
-            comicInfo: comicInfo,
-            from: from,
-            type: type,
-            onContinueRead: onContinueRead,
-          );
-
           if (compact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(
-                  child: _framedCover(
-                    context,
-                    Cover(
-                      pictureInfo: pictureInfo,
-                      height: 220,
-                      borderRadius: 16,
-                      onTap: onCoverTap,
-                    ),
-                  ),
-                ),
+                Align(child: framedCover),
                 const SizedBox(height: 16),
                 info,
               ],
@@ -152,15 +177,7 @@ class ComicParticularsWidget extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _framedCover(
-                context,
-                Cover(
-                  pictureInfo: pictureInfo,
-                  height: 230,
-                  borderRadius: 16,
-                  onTap: onCoverTap,
-                ),
-              ),
+              framedCover,
               const SizedBox(width: 16),
               Expanded(child: info),
             ],
@@ -172,19 +189,18 @@ class ComicParticularsWidget extends StatelessWidget {
 
   /// 封面外框：柔和弥散投影，让封面从画布上“浮”起来一格。
   Widget _framedCover(BuildContext context, Widget cover) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: context.calm.shadowMd,
-      ),
+    final framed = DecoratedBox(
+      decoration: comicCoverFrame(context),
       child: cover,
     );
+    return coverFlight?.destination(context, framed) ?? framed;
   }
 }
 
 class _InfoColumn extends StatefulWidget {
   const _InfoColumn({
     required this.comicInfo,
+    required this.reveal,
     required this.from,
     required this.type,
     required this.onContinueRead,
@@ -193,6 +209,7 @@ class _InfoColumn extends StatefulWidget {
   });
 
   final ComicInfo comicInfo;
+  final Animation<double> reveal;
   final String from;
   final ComicEntryType type;
   final VoidCallback? onContinueRead;
@@ -319,15 +336,63 @@ class _InfoColumnState extends State<_InfoColumn> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InfoHeading(
+          from: widget.from,
+          title: widget.comicInfo.title,
+          largeTitle: widget.largeTitle,
+          storageLabel: _storageSize == null
+              ? null
+              : _formatFileSize(_storageSize!),
+        ),
+        if (widget.comicInfo.titleMeta.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          FadeTransition(
+            opacity: widget.reveal,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: widget.comicInfo.titleMeta
+                  .map((item) => _MetaPill(item: item))
+                  .toList(),
+            ),
+          ),
+        ],
+        if (widget.inlineActions != null) ...[
+          const SizedBox(height: 14),
+          widget.inlineActions!,
+        ],
+        _ContinueReadingBanner(onContinueRead: widget.onContinueRead),
+      ],
+    );
+  }
+}
+
+class _InfoHeading extends StatelessWidget {
+  const _InfoHeading({
+    required this.from,
+    required this.title,
+    required this.largeTitle,
+    this.storageLabel,
+  });
+  final String from;
+  final String? title;
+  final bool largeTitle;
+  final String? storageLabel;
+
+  @override
+  Widget build(BuildContext context) {
     final displaySource = context.select<PluginRegistryCubit, String>(
-      (cubit) => cubit.state.pluginName(_normalizePluginId(widget.from)),
+      (cubit) => cubit.state.pluginName(_normalizePluginId(from)),
     );
     final c = context.calm;
     final m = context.calmMetrics;
     final titleStyle = TextStyle(
-      fontSize: m.isMobile ? m.titleLarge : (widget.largeTitle ? 21 : 19),
-      fontWeight: widget.largeTitle ? FontWeight.w700 : FontWeight.w600,
-      height: widget.largeTitle ? 1.28 : 1.25,
+      fontSize: m.isMobile ? m.titleLarge : (largeTitle ? 21 : 19),
+      fontWeight: largeTitle ? FontWeight.w700 : FontWeight.w600,
+      height: largeTitle ? 1.28 : 1.25,
       letterSpacing: -0.2,
       color: c.text,
     );
@@ -341,33 +406,15 @@ class _InfoColumnState extends State<_InfoColumn> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _InfoPill(icon: Icons.extension_outlined, label: displaySource),
-            if (_storageSize != null)
-              _InfoPill(
-                icon: Icons.storage_rounded,
-                label: _formatFileSize(_storageSize!),
-              ),
+            if (storageLabel != null)
+              _InfoPill(icon: Icons.storage_rounded, label: storageLabel!),
           ],
         ),
         const SizedBox(height: 12),
-        SelectableText(
-          widget.comicInfo.title.let(convertChineseForDisplay),
-          style: titleStyle,
-        ),
-        if (widget.comicInfo.titleMeta.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: widget.comicInfo.titleMeta
-                .map((item) => _MetaPill(item: item))
-                .toList(),
-          ),
-        ],
-        if (widget.inlineActions != null) ...[
-          const SizedBox(height: 14),
-          widget.inlineActions!,
-        ],
-        _ContinueReadingBanner(onContinueRead: widget.onContinueRead),
+        if (title case final value?)
+          SelectableText(value.let(convertChineseForDisplay), style: titleStyle)
+        else
+          const CalmSkeletonBox(width: 152, height: 20),
       ],
     );
   }
@@ -378,6 +425,54 @@ class _InfoColumnState extends State<_InfoColumn> {
       value = value.substring(1, value.length - 1).trim();
     }
     return value;
+  }
+}
+
+class _PendingInfo extends StatelessWidget {
+  const _PendingInfo({
+    required this.preview,
+    required this.from,
+    required this.largeTitle,
+    this.inlineActions,
+  });
+  final ComicCoverFlight? preview;
+  final String from;
+  final bool largeTitle;
+  final Widget? inlineActions;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = context.calmMetrics;
+    final chipHeight = metrics.isMobile ? metrics.chipHeight : 26.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InfoHeading(
+          from: from,
+          title: preview?.title.trim().isNotEmpty == true
+              ? preview!.title
+              : null,
+          largeTitle: largeTitle,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final width in const [96.0, 72.0])
+              CalmSkeletonBox(
+                width: width,
+                height: chipHeight,
+                radius: chipHeight / 2,
+              ),
+          ],
+        ),
+        if (inlineActions != null) ...[
+          const SizedBox(height: 14),
+          inlineActions!,
+        ],
+      ],
+    );
   }
 }
 

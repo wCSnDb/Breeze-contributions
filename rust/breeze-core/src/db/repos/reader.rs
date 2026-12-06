@@ -31,6 +31,8 @@ pub const CHAPTER_SPEC: EntitySpec = EntitySpec {
         ("chapterId", ColumnKind::Text),
         ("chapterTitle", ColumnKind::Text),
         ("chapterOrder", ColumnKind::Int),
+        ("isRead", ColumnKind::Bool),
+        ("readPercent", ColumnKind::Int),
         ("readAt", ColumnKind::Date),
         ("updatedAt", ColumnKind::Date),
     ],

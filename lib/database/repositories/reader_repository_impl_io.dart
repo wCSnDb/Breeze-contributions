@@ -72,12 +72,20 @@ class SqliteComicReadPreferenceRepository
       rust.dbReadPreferencesRemoveAll(handle: db.activeHandle);
 }
 
-class SqliteComicReadChapterRepository implements ComicReadChapterRepository {
+class SqliteComicReadChapterRepository extends ComicReadChapterRepository {
   final BreezeDatabase db;
 
   const SqliteComicReadChapterRepository(this.db);
 
   static const String table = ComicReadChapterRepository.table;
+
+  @override
+  Future<void> recordRead(ComicReadChapter value) =>
+      db.transaction((_) => super.recordRead(value));
+
+  @override
+  Future<void> markUnread(String source, String comicId, List<String> chapterIds) =>
+      db.transaction((_) => super.markUnread(source, comicId, chapterIds));
 
   @override
   Future<ComicReadChapter?> getByKey(String uniqueKey) async =>

@@ -97,22 +97,26 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
             return const SizedBox.shrink();
           }
 
-          return Padding(
-            padding: EdgeInsets.only(right: spacing),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _navigateToComicInfo(context, info),
-              child: SizedBox(
-                width: itemWidth,
-                height: itemHeight,
-                child: _buildCoverWithTitle(
-                  context,
-                  info,
-                  itemWidth,
-                  itemHeight,
-                  useRandomImageKey
-                      ? ValueKey('cover-${const Uuid().v4()}')
-                      : ValueKey('cover-${info.from}:${info.id}:${info.path}'),
+          return Builder(
+            builder: (cardContext) => Padding(
+              padding: EdgeInsets.only(right: spacing),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _navigateToComicInfo(cardContext, info),
+                child: SizedBox(
+                  width: itemWidth,
+                  height: itemHeight,
+                  child: _buildCoverWithTitle(
+                    cardContext,
+                    info,
+                    itemWidth,
+                    itemHeight,
+                    useRandomImageKey
+                        ? ValueKey('cover-${const Uuid().v4()}')
+                        : ValueKey(
+                            'cover-${info.from}:${info.id}:${info.path}',
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -129,86 +133,31 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     double height,
     Key coverKey,
   ) {
-    final c = context.calm;
-    final m = context.calmMetrics;
-    final circular = roundedCorner ? kComicCardBorderRadius : 0.0;
-    final radius = BorderRadius.circular(circular);
-    final titleText = info.title.let(convertChineseForDisplay);
+    final radius = BorderRadius.circular(roundedCorner ? kComicCardBorderRadius : 0);
     return Container(
       decoration: BoxDecoration(
-        color: c.surface,
         borderRadius: radius,
         boxShadow: buildComicCardShadow(context),
       ),
       foregroundDecoration: roundedCorner
           ? BoxDecoration(
-              border: Border.all(color: c.border, width: 1),
+              border: Border.all(color: context.calm.border),
               borderRadius: radius,
             )
           : null,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
+      child: CoverWidget(
+        key: coverKey,
+        fileServer: info.fileServer,
+        path: info.path,
+        id: info.id,
+        pictureType: info.pictureType,
+        from: info.from,
+        roundedCorner: roundedCorner,
+        width: width,
+        height: height,
+        foreground: Stack(
           children: [
-            // 1. 底层封面图
-            CoverWidget(
-              key: coverKey,
-              fileServer: info.fileServer,
-              path: info.path,
-              id: info.id,
-              pictureType: info.pictureType,
-              from: info.from,
-              roundedCorner: false,
-              width: width,
-              height: height,
-            ),
-
-            // 2. 顶部阴影与标题
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  // 封面图上的文字遮罩：从透明平滑过渡到深底，克制不透黑。
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.62),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.0, 0.85],
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(circular),
-                    bottomRight: Radius.circular(circular),
-                  ),
-                ),
-                padding: const EdgeInsets.fromLTRB(6.0, 22.0, 6.0, 6.0),
-                child: Text(
-                  titleText,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: m.caption,
-                    fontWeight: FontWeight.w500,
-                    height: 1.3,
-                    shadows: const [
-                      Shadow(
-                        offset: Offset(0, 1),
-                        blurRadius: 2,
-                        color: Color(0x80000000),
-                      ),
-                    ],
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                ),
-              ),
-            ),
-
-            // 3. 本地收藏标记（左上角，避开底部标题遮罩）
+            _CoverCaption(title: info.title),
             Positioned(
               left: 6,
               top: 6,
@@ -227,6 +176,10 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     if (pluginId.isEmpty) return;
     context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(
+          context,
+          title: info.title,
+        ),
         comicId: info.id,
         type: ComicEntryType.normal,
         from: pluginId,
@@ -358,12 +311,10 @@ class ComicSimplifyEntry extends StatelessWidget {
     double height,
   ) {
     final c = context.calm;
-    final m = context.calmMetrics;
     final circular = roundedCorner ? kComicCardBorderRadius : 0.0;
     final radius = BorderRadius.circular(circular);
     final selected = (isSelected && selectionMode) || isHighlighted;
     final badgeVisible = selectionMode || isHighlighted;
-    final titleText = info.title.let(convertChineseForDisplay);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
@@ -384,123 +335,46 @@ class ComicSimplifyEntry extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: Stack(
-          children: [
-            CoverWidget(
-              fileServer: info.fileServer,
-              path: info.path,
-              id: info.id,
-              pictureType: info.pictureType,
-              from: info.from,
-              roundedCorner: false,
-              width: width,
-              height: height,
-            ),
-            // 游标揭示时压暗非锚点封面，让锚点一眼可见。
-            if (dimmed)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    color: Colors.black.withValues(alpha: 0.45),
-                  ),
-                ),
-              ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  // 底部标题遮罩：平滑克制，不把整张封面压成黑块。
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.62),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.0, 0.85],
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(circular),
-                    bottomRight: Radius.circular(circular),
-                  ),
-                ),
-                padding: const EdgeInsets.fromLTRB(6.0, 22.0, 6.0, 6.0),
-                child: Text(
-                  titleText,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: m.caption,
-                    fontWeight: FontWeight.w500,
-                    height: 1.3,
-                    shadows: const [
-                      Shadow(
-                        offset: Offset(0, 1),
-                        blurRadius: 2,
-                        color: Color(0x80000000),
-                      ),
-                    ],
-                  ),
-                  maxLines: 3, // 最多显示3行
-                  overflow: TextOverflow.ellipsis, // 超出部分显示省略号
-                  textAlign:
-                      TextAlign.start, // 文字对齐方式，也可以用 TextAlign.center 居中显示
-                ),
-              ),
-            ),
-            // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
-            // 同时淡入，比凭空 if 出来少一次整表闪。
-            Positioned(
-              top: 8,
-              right: 8,
-              child: AnimatedScale(
-                scale: badgeVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOutCubic,
-                child: AnimatedOpacity(
-                  opacity: badgeVisible ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    curve: Curves.easeOutCubic,
-                    width: m.isMobile ? 32 : 28,
-                    height: m.isMobile ? 32 : 28,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? c.accent
-                          : c.surface.withValues(alpha: 0.92),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? c.surface : c.border,
-                        width: 1.5,
-                      ),
-                      boxShadow: c.shadowSm,
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 160),
-                      child: Icon(
-                        selected
-                            ? Icons.check_rounded
-                            : Icons.radio_button_unchecked,
-                        key: ValueKey(isSelected),
-                        color: selected ? c.accentFg : c.text3,
-                        size: m.isMobile ? 20 : 17,
-                      ),
+        child: CoverWidget(
+          fileServer: info.fileServer,
+          path: info.path,
+          id: info.id,
+          pictureType: info.pictureType,
+          from: info.from,
+          width: width,
+          height: height,
+          roundedCorner: roundedCorner,
+          foreground: Stack(
+            children: [
+              // 游标揭示时压暗非锚点封面，让锚点一眼可见。
+              if (dimmed)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      color: Colors.black.withValues(alpha: 0.45),
                     ),
                   ),
                 ),
-              ),
-            ),
-            if (type != ComicEntryType.favorite)
+              _CoverCaption(title: info.title),
+              // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
+              // 同时淡入，比凭空 if 出来少一次整表闪。
               Positioned(
-                left: 6,
-                top: 6,
-                child: ComicFavoriteBadge(from: info.from, comicId: info.id),
+                top: 8,
+                right: 8,
+                child: CalmSelectionBadge(
+                  visible: badgeVisible,
+                  selected: selected,
+                ),
               ),
-          ],
+              if (type != ComicEntryType.favorite)
+                Positioned(
+                  left: 6,
+                  top: 6,
+                  child: ComicFavoriteBadge(from: info.from, comicId: info.id),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -512,6 +386,10 @@ class ComicSimplifyEntry extends StatelessWidget {
     if (pluginId.isEmpty) return;
     context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(
+          context,
+          title: info.title,
+        ),
         comicId: info.id,
         type: type,
         from: pluginId,
@@ -638,6 +516,54 @@ class ComicSimplifyEntry extends StatelessWidget {
   }
 }
 
+/// 原卡片和转场共用标题渐变；圆角由封面统一裁切。
+class _CoverCaption extends StatelessWidget {
+  const _CoverCaption({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.transparent, Colors.black.withValues(alpha: .62)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, .85],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 22, 6, 6),
+          child: Text(
+            convertChineseForDisplay(title),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: context.calmMetrics.caption,
+              fontWeight: FontWeight.w500,
+              height: 1.3,
+              shadows: const [
+                Shadow(
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                  color: Color(0x80000000),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DetailedRowBody extends StatelessWidget {
   const _DetailedRowBody({
     required this.info,
@@ -696,28 +622,28 @@ class _DetailedRowBody extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Stack(
-                  children: [
-                    CoverWidget(
-                      fileServer: info.fileServer,
-                      path: info.path,
-                      id: info.id,
-                      pictureType: info.pictureType,
-                      from: info.from,
-                      roundedCorner: false,
-                      width: 114,
-                      height: 153,
-                    ),
-                    Positioned(
-                      left: 6,
-                      top: 6,
-                      child: ComicFavoriteBadge(
-                        from: info.from,
-                        comicId: info.id,
-                        visible: showFavoriteBadge,
+                child: CoverWidget(
+                  fileServer: info.fileServer,
+                  path: info.path,
+                  id: info.id,
+                  pictureType: info.pictureType,
+                  from: info.from,
+                  roundedCorner: false,
+                  width: 114,
+                  height: 153,
+                  foreground: Stack(
+                    children: [
+                      Positioned(
+                        left: 6,
+                        top: 6,
+                        child: ComicFavoriteBadge(
+                          from: info.from,
+                          comicId: info.id,
+                          visible: showFavoriteBadge,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

@@ -8,6 +8,7 @@ import 'package:zephyr/cubit/plugin_registry_cubit.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/search/cubit/search_cubit.dart';
+import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
 import 'package:zephyr/page/search_bookmark/cubit/search_bookmark_cubit.dart';
 import 'package:zephyr/page/search_result/bloc/search_bloc.dart';
 import 'package:zephyr/type/enum.dart';
@@ -56,7 +57,7 @@ class _SearchBookmarkView extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = context.watch<SearchBookmarkCubit>().state.items.length;
 
-    return CalmPageScaffold(
+    return SearchableListScaffold(
       title: t.searchBookmark.title,
       badge: total == 0 ? null : '$total',
       maxContentWidth: 840,
@@ -67,7 +68,7 @@ class _SearchBookmarkView extends StatelessWidget {
           onPressed: () => _openFilter(context),
         ),
       ],
-      body: const _BookmarkList(),
+      builder: (context, query) => _BookmarkList(query: query),
     );
   }
 
@@ -274,7 +275,8 @@ class _BookmarkFilterResult {
 }
 
 class _BookmarkList extends StatelessWidget {
-  const _BookmarkList();
+  const _BookmarkList({required this.query});
+  final String query;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +292,7 @@ class _BookmarkList extends StatelessWidget {
               onRetry: () => context.read<SearchBookmarkCubit>().loadAll(),
             );
           case SearchBookmarkStatus.success:
-            final visible = state.visibleItems;
+            final visible = state.visibleItems(query);
             if (visible.isEmpty) {
               return _BookmarkEmptyView(filtered: state.items.isNotEmpty);
             }
@@ -302,7 +304,7 @@ class _BookmarkList extends StatelessWidget {
                 final item = visible[index];
                 return _BookmarkRow(key: ValueKey(item.uniqueKey), item: item);
               },
-            );
+            ).withWindowsWheel();
         }
       },
     );

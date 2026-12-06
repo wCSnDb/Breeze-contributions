@@ -7,6 +7,7 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/comic_follow/cubit/comic_follow_cubit.dart';
 import 'package:zephyr/page/comic_follow/view/follow_display.dart';
+import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_entry/models/models.dart';
@@ -45,29 +46,32 @@ class _ComicFollowPageContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CalmPageScaffold(
+    return SearchableListScaffold(
       title: t.comicFollow.title,
       maxContentWidth: 768,
-      body: BlocBuilder<ComicFollowCubit, ComicFollowState>(
-        builder: (context, state) {
-          switch (state.status) {
-            case ComicFollowStatus.initial:
-            case ComicFollowStatus.loading:
-              return const Center(child: CalmLoading());
-            case ComicFollowStatus.failure:
-              return ErrorView(
-                errorMessage: t.comicFollow.loadFailed(result: state.result),
-                onRetry: () =>
-                    context.read<ComicFollowCubit>().loadFromDatabase(),
-              );
-            case ComicFollowStatus.success:
-              if (state.items.isEmpty) {
-                return _buildEmptyView(context);
+      builder: (context, query) =>
+          BlocBuilder<ComicFollowCubit, ComicFollowState>(
+            builder: (context, state) {
+              switch (state.status) {
+                case ComicFollowStatus.initial:
+                case ComicFollowStatus.loading:
+                  return const Center(child: CalmLoading());
+                case ComicFollowStatus.failure:
+                  return ErrorView(
+                    errorMessage: t.comicFollow.loadFailed(
+                      result: state.result,
+                    ),
+                    onRetry: () =>
+                        context.read<ComicFollowCubit>().loadFromDatabase(),
+                  );
+                case ComicFollowStatus.success:
+                  if (state.items.isEmpty) {
+                    return _buildEmptyView(context);
+                  }
+                  return _buildContent(context, state, query);
               }
-              return _buildContent(context, state);
-          }
-        },
-      ),
+            },
+          ),
     );
   }
 
@@ -87,20 +91,47 @@ class _ComicFollowPageContent extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, ComicFollowState state) {
-    final visibleItems = state.visibleItems;
-    // 页面外壳已按 768 限宽居中，这里只做纵向三段式布局。
-    return Column(
-      children: [
-        _SummaryBar(state: state),
-        _FilterRow(state: state),
-        Expanded(
-          child:
-              visibleItems.isEmpty && state.filter == ComicFollowFilter.unread
-              ? _buildFilteredEmptyView(context)
-              : _FollowList(items: visibleItems),
-        ),
-      ],
+  Widget _buildContent(
+    BuildContext context,
+    ComicFollowState state,
+    String query,
+  ) {
+    return CalmControlledTabs(
+      index: state.filter.index,
+      length: ComicFollowFilter.values.length,
+      builder: (context, controller) => Column(
+        children: [
+          _SummaryBar(state: state),
+          _FilterRow(state: state, controller: controller),
+          Expanded(
+            child: TabBarView(
+              controller: controller,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (final filter in ComicFollowFilter.values)
+                  Builder(
+                    builder: (context) {
+                      final items = state
+                          .copyWith(filter: filter)
+                          .visibleItems(query);
+                      if (items.isEmpty && query.isNotEmpty) {
+                        return Center(
+                          child: CalmEmptyState(
+                            icon: Icons.search_off_rounded,
+                            title: t.search.noResults,
+                          ),
+                        );
+                      }
+                      return items.isEmpty && filter == ComicFollowFilter.unread
+                          ? _buildFilteredEmptyView(context)
+                          : _FollowList(items: items);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -252,14 +283,13 @@ class _SummaryBar extends StatelessWidget {
 
 /// 筛选行：全部 / 未读 胶囊分段控件 + 排序菜单。
 class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.state});
+  const _FilterRow({required this.state, required this.controller});
+  final TabController controller;
 
   final ComicFollowState state;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.calm;
-    final m = context.calmMetrics;
     final cubit = context.read<ComicFollowCubit>();
     final sortLabel = state.sort == ComicFollowSort.lastRead
         ? t.comicFollow.lastRead
@@ -269,8 +299,8 @@ class _FilterRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Row(
         children: [
-          CalmSegmentedControl<ComicFollowFilter>(
-            value: state.filter,
+          CalmSegmentedTabBar<ComicFollowFilter>(
+            controller: controller,
             options: [
               (
                 value: ComicFollowFilter.all,
@@ -286,7 +316,7 @@ class _FilterRow extends StatelessWidget {
             onChanged: cubit.setFilter,
           ),
           const Spacer(),
-          CalmPopupMenuButton<ComicFollowSort>(
+          CalmSortMenu<ComicFollowSort>(
             entries: [
               CalmPopupMenuEntry.item(
                 value: ComicFollowSort.lastRead,
@@ -300,40 +330,7 @@ class _FilterRow extends StatelessWidget {
               ),
             ],
             onSelected: cubit.setSort,
-            child: Container(
-              constraints: BoxConstraints(
-                minHeight: m.isMobile ? m.pillTabHeight : 28,
-              ),
-              padding: EdgeInsets.symmetric(horizontal: m.isMobile ? 12 : 10),
-              decoration: BoxDecoration(
-                color: c.surface2,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.sort_rounded,
-                    size: m.isMobile ? 18 : 13,
-                    color: c.text3,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    sortLabel,
-                    textHeightBehavior: kCalmTextHeightBehavior,
-                    strutStyle: calmStrut(m.caption),
-                    style: TextStyle(
-                      fontSize: m.caption,
-                      fontWeight: FontWeight.w500,
-                      color: c.text2,
-                      height: 1.2,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            label: sortLabel,
           ),
         ],
       ),
@@ -368,7 +365,7 @@ class _FollowList extends StatelessWidget {
                 unreadChapterCount: state.unreadChapterCount(follow),
               );
             },
-          );
+          ).withWindowsWheel();
         },
       ),
     );
@@ -805,6 +802,7 @@ class _FollowCard extends StatelessWidget {
   Future<void> _openDetail(BuildContext context) async {
     await context.pushRoute(
       ComicInfoRoute(
+        coverFlight: CoverWidget.flightFrom(context, title: follow.title),
         comicId: follow.comicId,
         from: follow.source,
         type: ComicEntryType.normal,

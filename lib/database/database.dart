@@ -12,6 +12,7 @@ import 'package:zephyr/database/repositories/unified_comic_repository.dart';
 import 'package:zephyr/database/repositories/user_setting_repository.dart';
 import 'package:zephyr/database/database_opener.dart';
 import 'package:zephyr/object_box/model.dart';
+import 'package:zephyr/model/comic_info_meta.dart';
 
 /// 应用数据库门面（抽象网关）：各领域仓库 + 粗粒度原子操作。
 ///
@@ -50,6 +51,15 @@ abstract interface class Database {
 
   /// 表变更广播：每次写入后给出受影响的表名集合。
   Stream<Set<String>> get changes;
+
+  /// 核对原下载记录后，一次提交漫画编辑及关联书架记录。
+  Future<UnifiedComicDownload> saveEditedDownload({
+    required UnifiedComicDownload original,
+    required String chapters,
+    required String detailJson,
+    String? titleOverride,
+    ComicImage? coverOverride,
+  });
 
   /// 原子替换云同步覆盖的全部漫画域数据（收藏/历史/追更/文件夹/链接/阅读设置与进度）。
   ///
@@ -116,4 +126,24 @@ abstract interface class Database {
   );
 
   Future<void> close();
+}
+
+/// 该漫画还有未完成的下载任务，按当前策略禁止编辑。
+class ComicEditLockedException implements Exception {
+  const ComicEditLockedException();
+
+  @override
+  String toString() => 'comic has incomplete download tasks';
+}
+
+extension DownloadEditStatus on Database {
+  Future<bool> hasIncompleteDownload(String from, String comicId) async {
+    if (from.trim().isEmpty || comicId.trim().isEmpty) return false;
+    final tasks = await downloadTasks.listByComicId(comicId.trim());
+    return tasks.any(
+      (task) =>
+          (!task.isCompleted || task.isDownloading) &&
+          (task.taskInfo == null || task.taskInfo!.from.trim() == from.trim()),
+    );
+  }
 }

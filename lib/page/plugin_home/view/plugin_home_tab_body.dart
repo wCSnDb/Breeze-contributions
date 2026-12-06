@@ -146,8 +146,12 @@ class _PluginHomePageBody extends StatelessWidget {
       scheme: tab.pageScheme,
       data: tab.pageData,
       onReachBottom: () async {},
-      onAction: (action) =>
-          DiscoverRouter.route(context, action: action, currentFrom: pluginId),
+      onAction: (action, [coverContext]) => DiscoverRouter.route(
+        context,
+        action: action,
+        currentFrom: pluginId,
+        coverContext: coverContext,
+      ),
       isLoadingMore: false,
       showLoadMoreRetry: false,
       onRetryLoadMore: () {},

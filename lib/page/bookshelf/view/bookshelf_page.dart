@@ -390,6 +390,7 @@ class _BookshelfPageContentState extends State<_BookshelfPageContent>
           query: state.stateOf(mode).keyword,
           autoExpand: autoExpand,
           editInPlace: true,
+          animateEntrance: autoExpand,
           focusNode: _searchFocusNode,
           closeOnSubmit: false,
           hintText: t.bookshelf.searchList,

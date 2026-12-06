@@ -1,3 +1,4 @@
+import 'package:zephyr/ui/components/calm_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
@@ -57,7 +58,7 @@ class CalmBadge extends StatelessWidget {
           ],
           Text(
             label,
-            textHeightBehavior: kCalmTextHeightBehavior,
+            textHeightBehavior: calmLabelHeightBehavior,
             strutStyle: calmStrut(m.badge),
             style: TextStyle(
               fontSize: m.badge,
@@ -91,7 +92,7 @@ class CalmFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    return MouseRegion(
+    final button = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => onSelected(!selected),
@@ -119,7 +120,7 @@ class CalmFilterChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textHeightBehavior: kCalmTextHeightBehavior,
+                  textHeightBehavior: calmLabelHeightBehavior,
                   strutStyle: calmStrut(m.label),
                   style: TextStyle(
                     fontSize: m.label,
@@ -134,6 +135,10 @@ class CalmFilterChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return CalmPressFeedback(
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: button,
     );
   }
 }
@@ -158,7 +163,7 @@ class CalmInputChip extends StatelessWidget {
     final c = context.calm;
     final m = context.calmMetrics;
     final closeBox = m.isPhone ? 22.0 : 18.0;
-    return MouseRegion(
+    final button = MouseRegion(
       cursor: onTap != null
           ? SystemMouseCursors.click
           : SystemMouseCursors.basic,
@@ -189,7 +194,7 @@ class CalmInputChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textHeightBehavior: kCalmTextHeightBehavior,
+                  textHeightBehavior: calmLabelHeightBehavior,
                   strutStyle: calmStrut(m.label),
                   style: TextStyle(
                     fontSize: m.label,
@@ -227,6 +232,11 @@ class CalmInputChip extends StatelessWidget {
         ),
       ),
     );
+    return CalmPressFeedback(
+      enabled: onTap != null || onDeleted != null,
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: button,
+    );
   }
 }
 
@@ -245,90 +255,158 @@ class CalmSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.calm;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final opt in options)
-            _SegmentItem(
-              label: opt.label,
-              icon: opt.icon,
-              active: opt.value == value,
-              onTap: () => onChanged(opt.value),
-            ),
-        ],
+    if (options.isEmpty) return const SizedBox.shrink();
+    return CalmControlledTabs(
+      length: options.length,
+      index: options.indexWhere((option) => option.value == value),
+      builder: (context, controller) => CalmSegmentedTabBar(
+        options: options,
+        controller: controller,
+        onChanged: onChanged,
       ),
     );
   }
 }
 
-class _SegmentItem extends StatelessWidget {
-  const _SegmentItem({
-    required this.label,
-    required this.active,
-    required this.onTap,
-    this.icon,
+/// 将外部选中值同步到 TabBar 与 TabBarView 共用的控制器。
+class CalmControlledTabs extends StatefulWidget {
+  const CalmControlledTabs({
+    super.key,
+    required this.length,
+    required this.index,
+    required this.builder,
   });
+  final int length;
+  final int index;
+  final Widget Function(BuildContext, TabController) builder;
+  @override
+  State<CalmControlledTabs> createState() => _CalmControlledTabsState();
+}
 
-  final String label;
-  final IconData? icon;
-  final bool active;
-  final VoidCallback onTap;
+class _CalmControlledTabsState extends State<CalmControlledTabs>
+    with TickerProviderStateMixin {
+  TabController _createController() => TabController(
+    length: widget.length,
+    initialIndex: widget.index.clamp(0, widget.length - 1),
+    animationDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : kTabScrollDuration,
+    vsync: this,
+  );
+  late TabController _controller = _createController();
+
+  @override
+  void didUpdateWidget(CalmControlledTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.length != widget.length) {
+      _controller.dispose();
+      _controller = _createController();
+    } else if (widget.index >= 0 && _controller.index != widget.index) {
+      _controller.animateTo(
+        widget.index,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : null,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _controller);
+}
+
+class CalmSegmentedTabBar<T> extends StatelessWidget {
+  const CalmSegmentedTabBar({
+    super.key,
+    required this.options,
+    this.controller,
+    this.onChanged,
+  });
+  final List<({T value, String label, IconData? icon})> options;
+  final TabController? controller;
+  final ValueChanged<T>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
-          constraints: BoxConstraints(minHeight: m.chipHeight),
-          padding: EdgeInsets.symmetric(
-            horizontal: m.isPhone ? 14 : 12,
-            vertical: 4,
-          ),
-          decoration: BoxDecoration(
-            color: active ? c.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: active ? c.shadowSm : const [],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: m.label + 2,
-                  color: active ? c.accent : c.text2,
-                ),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                label,
-                textHeightBehavior: kCalmTextHeightBehavior,
-                strutStyle: calmStrut(m.label),
-                style: TextStyle(
-                  fontSize: m.label,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                  color: active ? c.text : c.text2,
-                  height: 1.2,
-                  leadingDistribution: TextLeadingDistribution.even,
-                ),
-              ),
-            ],
-          ),
+    final tabs = controller ?? DefaultTabController.of(context);
+    final radius = BorderRadius.circular(999);
+    final horizontalPadding = m.isPhone ? 14.0 : 12.0;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: c.surface2, borderRadius: radius),
+      child: TabBar(
+        controller: tabs,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        dividerHeight: 0,
+        // 胶囊填满整格，不需要 TabBar 为底部下划线预留空间。
+        indicatorWeight: 0,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: c.surface,
+          borderRadius: radius,
+          boxShadow: c.shadowSm,
         ),
+        labelColor: c.text,
+        unselectedLabelColor: c.text2,
+        labelStyle: TextStyle(
+          fontSize: m.label,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontSize: m.label,
+          fontWeight: FontWeight.w400,
+          height: 1.2,
+        ),
+        labelPadding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 1),
+        splashBorderRadius: radius,
+        overlayColor: isCalmWindows
+            ? WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.hovered) ? c.accentSoft : null)
+            : null,
+        onTap: onChanged == null ? null : (i) => onChanged!(options[i].value),
+        tabs: [
+          for (final (i, option) in options.indexed)
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: m.chipHeight),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (option.icon case final icon?) ...[
+                    AnimatedBuilder(
+                      animation: tabs.animation!,
+                      builder: (_, _) => Icon(
+                        icon,
+                        size: m.label + 2,
+                        color: Color.lerp(
+                          c.accent,
+                          c.text2,
+                          (tabs.animation!.value - i).abs().clamp(0, 1),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    option.label,
+                    maxLines: 1,
+                    textHeightBehavior: calmLabelHeightBehavior,
+                    strutStyle: calmStrut(m.label),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -392,7 +470,7 @@ class _PillTabItem extends StatelessWidget {
     final countColor = (active ? calm.accent : calm.text3).withValues(
       alpha: 0.85,
     );
-    return MouseRegion(
+    final button = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
@@ -438,13 +516,17 @@ class _PillTabItem extends StatelessWidget {
                       ),
                   ],
                 ),
-                textHeightBehavior: kCalmTextHeightBehavior,
+                textHeightBehavior: calmLabelHeightBehavior,
                 strutStyle: calmStrut(m.bodyCompact),
               ),
             ],
           ),
         ),
       ),
+    );
+    return CalmPressFeedback(
+      pressedScale: CalmPressFeedback.subtleScale,
+      child: button,
     );
   }
 }

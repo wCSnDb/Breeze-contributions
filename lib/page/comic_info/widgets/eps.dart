@@ -37,6 +37,7 @@ class EpButtonWidget extends StatelessWidget {
 
   /// 是否已读过该章节；已读行整体置灰，保留可点击。
   final bool isRead;
+  final int? readPercent;
 
   /// 下载是否被插件允许；为 false 时仍显示下载按钮，点击后由调用方弹出禁用原因。
   final bool downloadAllowed;
@@ -59,6 +60,7 @@ class EpButtonWidget extends StatelessWidget {
     required this.index,
     required this.isReversed,
     this.isRead = false,
+    this.readPercent,
     this.downloadAllowed = true,
     this.downloadDisabledReason = '',
     this.onAction,
@@ -135,6 +137,18 @@ class EpButtonWidget extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (readPercent case final percent?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      percent == 0 ? '<1%' : '$percent%',
+                      style: TextStyle(
+                        color: c.text2,
+                        fontSize: m.caption,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
                 _EpisodeTrailing(
                   controller: controller,
                   chapter: chapter,
@@ -377,7 +391,7 @@ class _EpisodeCardSurfaceState extends State<_EpisodeCardSurface> {
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: calmHoverDuration(const Duration(milliseconds: 140)),
           curve: Curves.easeOut,
           width: double.infinity,
           constraints: const BoxConstraints(

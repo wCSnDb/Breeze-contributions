@@ -229,7 +229,7 @@ extension _ComicReadInitPart on _ComicReadPageState {
       from: widget.from,
       comicInfo: widget.comicInfo,
       stringSelectCubit: context.read<StringSelectCubit>(),
-      getStoredPageIndex: () {
+      snapshot: () {
         final setting = ComicReadPreferenceService.resolveEffective(
           globalSettingCubit.state.readSetting,
           perComicCubit.state.override,
@@ -239,15 +239,21 @@ extension _ComicReadInitPart on _ComicReadPageState {
             ? seamlessCubit.mapGlobalToLocalSlot(globalSlotIndex)
             : globalSlotIndex;
         final enableDoublePage = setting.doublePageMode;
-        return getStoredHistoryPageIndex(
+        final storedPage = getStoredHistoryPageIndex(
           slotIndex: slotIndex,
           enableDoublePage: enableDoublePage,
           insertLeadingBlank:
               enableDoublePage && setting.doublePageLeadingBlank,
         );
+        final hasSecondPage = enableDoublePage &&
+            !(setting.doublePageLeadingBlank && slotIndex == 0);
+        return HistorySnapshot(
+          pageIndex: storedPage,
+          lastVisiblePage: storedPage - 1 + (hasSecondPage ? 1 : 0),
+          chapterOrder: _jumpChapter.order,
+          epInfo: epInfo,
+        );
       },
-      getCurrentChapterOrder: () => _jumpChapter.order,
-      getEpInfo: () => epInfo,
       isHistoryEntry: () => _isHistory,
       jumpToGlobalSlot: (target) => _jumpToGlobalSlot(target),
     );

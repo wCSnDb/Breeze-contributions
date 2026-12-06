@@ -62,12 +62,12 @@ class _PluginSelectorListState extends State<_PluginSelectorList> {
     _selectedIndex = widget.candidates.indexOf(widget.selectedId);
     if (_selectedIndex >= 0) {
       _selectedKey = GlobalKey();
-      _scrollController = ScrollController(
+      _scrollController = CalmScrollController(
         initialScrollOffset: _estimatedInitialOffset(),
       );
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelected());
     } else {
-      _scrollController = ScrollController();
+      _scrollController = CalmScrollController();
     }
   }
 

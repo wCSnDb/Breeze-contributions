@@ -4,6 +4,59 @@ import 'package:zephyr/ui/components/calm_button.dart';
 import 'package:zephyr/ui/components/calm_feedback.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
+/// 封面与图片网格共用的多选标记，保留节点才能在退出选择时反向播放。
+class CalmSelectionBadge extends StatelessWidget {
+  const CalmSelectionBadge({
+    super.key,
+    required this.visible,
+    required this.selected,
+    this.size,
+  });
+  final bool visible;
+  final bool selected;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.calm;
+    final m = context.calmMetrics;
+    return AnimatedScale(
+      scale: visible ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      child: AnimatedOpacity(
+        opacity: visible ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          width: size ?? (m.isMobile ? 32 : 28),
+          height: size ?? (m.isMobile ? 32 : 28),
+          decoration: BoxDecoration(
+            color: selected ? c.accent : c.surface.withValues(alpha: 0.92),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? c.surface : c.border,
+              width: 1.5,
+            ),
+            boxShadow: c.shadowSm,
+          ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: Icon(
+              selected ? Icons.check_rounded : Icons.radio_button_unchecked,
+              key: ValueKey(selected),
+              color: selected ? c.accentFg : c.text3,
+              size: m.isMobile ? 20 : 17,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 常规二态复选框（柔和圆角方框 + 缩放对勾）。
 class CalmCheckbox extends StatelessWidget {
   const CalmCheckbox({

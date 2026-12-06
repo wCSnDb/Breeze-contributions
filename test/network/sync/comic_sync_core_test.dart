@@ -116,7 +116,7 @@ void main() {
         'test:comic1:chapter1',
         chapterTitle: 'Local chapter',
         updatedAt: DateTime.utc(2024, 1, 1, 13, 0),
-      );
+      )..isRead = false;
       final cloud = createReadChapter(
         'test:comic1:chapter1',
         chapterTitle: 'Cloud chapter',
@@ -130,6 +130,7 @@ void main() {
 
       final merged = (await database.readChapters.getAll()).single;
       expect(merged.chapterTitle, 'Local chapter');
+      expect(merged.isRead, isFalse);
     });
 
     test('preserves read chapters when old cloud payload has none', () async {

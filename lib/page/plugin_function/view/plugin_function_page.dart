@@ -19,7 +19,11 @@ class PluginFunctionPage extends StatelessWidget {
   final String from;
   final String functionId;
   final String title;
-  final Future<void> Function(Map<String, dynamic> action) onAction;
+  final Future<void> Function(
+    Map<String, dynamic> action, [
+    BuildContext? coverContext,
+  ])
+  onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,11 @@ class _PluginFunctionView extends StatelessWidget {
   final String from;
   final String title;
   final String functionId;
-  final Future<void> Function(Map<String, dynamic> action) onAction;
+  final Future<void> Function(
+    Map<String, dynamic> action, [
+    BuildContext? coverContext,
+  ])
+  onAction;
 
   @override
   Widget build(BuildContext context) {
