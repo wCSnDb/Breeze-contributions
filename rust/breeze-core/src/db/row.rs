@@ -212,7 +212,8 @@ pub fn from_db_value(value: &Value, kind: ColumnKind) -> Value {
 pub fn date_millis(value: &Value) -> Option<i64> {
     let ms = match value {
         Value::Number(number) => number.as_i64()?,
-        Value::String(text) => text.parse::<i64>().ok()?,
+        // 旧版服务端直接写入 Dart 的 ISO 时间字符串。
+        Value::String(text) => text.parse::<i64>().ok().or_else(|| iso_to_millis(text))?,
         _ => return None,
     };
     (ms != 0).then_some(ms)

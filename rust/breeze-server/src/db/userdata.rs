@@ -524,13 +524,23 @@ mod tests {
     }
 
     #[test]
-    fn read_chapter_delete_is_physical() {
+    fn read_chapter_progress_and_physical_delete() {
         let (db, path) = temp_db("userdata_read_chapters");
         let spec = spec("read-chapters").unwrap();
         let mut payload = Map::new();
         payload.insert("source".into(), json!("bika"));
         payload.insert("comicId".into(), json!("c1"));
-        upsert(&db, spec, "rc1", &payload).unwrap();
+        payload.insert("readPercent".into(), json!(55));
+        let chapter = upsert(&db, spec, "rc1", &payload).unwrap();
+        assert_eq!(chapter["readPercent"], json!(55));
+        assert_eq!(chapter["isRead"], json!(true));
+        let time = json!("2026-01-02T03:04:05.000Z");
+        db.execute(
+            "UPDATE ComicReadChapter SET readAt = ?",
+            std::slice::from_ref(&time),
+        )
+        .unwrap();
+        assert_eq!(get(&db, spec, "rc1").unwrap().unwrap()["readAt"], time);
         assert!(delete(&db, spec, "rc1").unwrap());
         assert!(list(&db, spec, true, 10, 0).unwrap().is_empty());
         db.close().unwrap();
