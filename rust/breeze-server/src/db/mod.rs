@@ -119,7 +119,10 @@ mod tests {
         let _ = std::fs::remove_file(&path);
 
         let db = Db::open(&path).unwrap();
-        assert_eq!(db.schema_version().unwrap(), schema::CURRENT_SCHEMA_VERSION);
+        assert_eq!(
+            db.schema_version().unwrap(),
+            schema::CURRENT_SCHEMA_VERSION
+        );
         let rows = db
             .rows(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",

@@ -8,6 +8,7 @@
 //!   两者都没有的表只能物理删除。
 
 use anyhow::{Context, Result};
+use breeze_core::db::{repos, row};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -261,6 +262,15 @@ impl TableSpec {
         matches!(self.tombstone, Tombstone::DeletedAt)
     }
 
+    // 进度与历史复用本地库的时间、布尔值和可空列转换。
+    fn reading_model(&self) -> Option<&'static row::EntitySpec> {
+        match self.table {
+            "ComicReadChapter" => Some(&repos::reader::CHAPTER_SPEC),
+            "UnifiedComicHistory" => Some(&repos::histories::SPEC),
+            _ => None,
+        }
+    }
+
     fn is_writable(&self, column: &str) -> bool {
         self.columns.iter().any(|item| *item == column)
     }
@@ -283,24 +293,37 @@ pub fn list(
     } else {
         String::new()
     };
-    db.rows(
+    let mut rows = db.rows(
         &format!(
             "SELECT * FROM \"{}\"{filter} ORDER BY \"id\" LIMIT ? OFFSET ?",
             spec.table
         ),
         &[json!(limit as i64), json!(offset as i64)],
-    )
+    )?;
+    if let Some(model) = spec.reading_model() {
+        for row in rows.iter_mut().filter_map(Value::as_object_mut) {
+            model.normalize_row(row);
+        }
+    }
+    Ok(rows)
 }
 
 /// 按主键读一条。
 pub fn get(db: &Db, spec: &TableSpec, key: &str) -> Result<Option<Value>> {
-    db.row(
+    let mut result = db.row(
         &format!(
             "SELECT * FROM \"{}\" WHERE \"{}\" = ? LIMIT 1",
             spec.table, spec.key_column
         ),
         &[Value::String(key.to_string())],
-    )
+    )?;
+    if let (Some(model), Some(row)) = (
+        spec.reading_model(),
+        result.as_mut().and_then(Value::as_object_mut),
+    ) {
+        model.normalize_row(row);
+    }
+    Ok(result)
 }
 
 /// 写入（按主键 upsert）。
@@ -325,7 +348,16 @@ pub fn upsert(db: &Db, spec: &TableSpec, key: &str, payload: &Map<String, Value>
             continue;
         }
         columns.push(column.as_str());
-        params.push(value.clone());
+        let kind = spec.reading_model().and_then(|model| {
+            model
+                .columns
+                .iter()
+                .find(|(name, _)| *name == column.as_str())
+        });
+        params.push(match kind {
+            Some((_, kind)) => row::to_db_value(value, *kind)?,
+            None => value.clone(),
+        });
     }
     if columns.is_empty() {
         anyhow::bail!("payload must contain at least one non-key column");

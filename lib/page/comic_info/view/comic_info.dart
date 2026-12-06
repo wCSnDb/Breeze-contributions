@@ -468,10 +468,10 @@ class _ComicInfoState extends State<_ComicInfo>
       if (_type == ComicEntryType.download) ...[
         if (AppClientModeStore.isLocalMode)
           CalmPopupMenuEntry<MenuOption>.item(
-          value: MenuOption.edit,
-          label: t.comicEdit.title,
-          icon: Icons.edit_outlined,
-        ),
+            value: MenuOption.edit,
+            label: t.comicEdit.title,
+            icon: Icons.edit_outlined,
+          ),
         CalmPopupMenuEntry<MenuOption>.item(
           value: MenuOption.export,
           label: t.comicInfo.exportComic,

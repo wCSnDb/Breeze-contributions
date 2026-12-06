@@ -15,17 +15,17 @@ class ComicCoverObstacle extends SingleChildRenderObjectWidget {
   final double radius;
 
   @override
-  RenderProxyBox createRenderObject(BuildContext context) => _ObstacleBox(radius);
+  RenderProxyBox createRenderObject(BuildContext context) => RenderComicCoverObstacle(radius);
 
   @override
-  void updateRenderObject(BuildContext context, covariant _ObstacleBox renderObject) {
+  void updateRenderObject(BuildContext context, covariant RenderComicCoverObstacle renderObject) {
     renderObject.radius = radius;
   }
 
   static List<ComicCoverObstacleBounds> visibleBounds(BuildContext context) {
     final result = <ComicCoverObstacleBounds>[];
     final view = View.of(context);
-    for (final box in _ObstacleBox.attachedBoxes) {
+    for (final box in RenderComicCoverObstacle._attachedBoxes) {
       final bounds = box.globalBounds;
       if (bounds == null) continue;
       final hit = HitTestResult();
@@ -39,10 +39,10 @@ class ComicCoverObstacle extends SingleChildRenderObjectWidget {
   }
 }
 
-class _ObstacleBox extends RenderProxyBox {
-  _ObstacleBox(this.radius);
+class RenderComicCoverObstacle extends RenderProxyBox {
+  RenderComicCoverObstacle(this.radius);
   double radius;
-  static final attachedBoxes = <_ObstacleBox>{};
+  static final _attachedBoxes = <RenderComicCoverObstacle>{};
 
   RRect? get globalBounds {
     if (!attached || !hasSize || size.isEmpty) return null;
@@ -55,12 +55,12 @@ class _ObstacleBox extends RenderProxyBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    attachedBoxes.add(this);
+    _attachedBoxes.add(this);
   }
 
   @override
   void detach() {
-    attachedBoxes.remove(this);
+    _attachedBoxes.remove(this);
     super.detach();
   }
 }
@@ -75,6 +75,7 @@ class ComicCoverFlight {
     this.sourceBounds,
     this.radius = 0,
     this.sourceViewport,
+    this.sourceShadows,
     this.sourceObstacles = const [],
     this.foreground,
     this.onDepart,
@@ -86,6 +87,7 @@ class ComicCoverFlight {
   final Rect? start;
   final Rect? Function()? sourceBounds;
   final Rect? sourceViewport;
+  final List<BoxShadow>? sourceShadows;
   final List<ComicCoverObstacleBounds> sourceObstacles;
   final Widget? foreground;
   final ValueChanged<ModalRoute<dynamic>>? onDepart;
@@ -208,25 +210,16 @@ class ComicCoverFlight {
   }
 }
 
-/// 转场和详情共用封面外框，只随位移进度改变阴影的不透明度。
+/// 从列表卡片的实际投影过渡到详情封面的投影。
 BoxDecoration comicCoverFrame(
   BuildContext context, {
   double radius = 16,
-  double shadowOpacity = 1,
-}) {
-  final shadows = context.calm.shadowMd;
-  return BoxDecoration(
-    borderRadius: BorderRadius.circular(radius),
-    boxShadow: shadowOpacity == 1
-        ? shadows
-        : [
-            for (final shadow in shadows)
-              shadow.copyWith(
-                color: shadow.color.withValues(alpha: shadow.color.a * shadowOpacity),
-              ),
-          ],
-  );
-}
+  double progress = 1,
+  List<BoxShadow>? sourceShadows,
+}) => BoxDecoration(
+  borderRadius: BorderRadius.circular(radius),
+  boxShadow: BoxShadow.lerpList(sourceShadows, context.calm.shadowMd, progress),
+);
 
 /// 卡片、飞行途中和详情预览共用同一占位。下载和解码均不阻塞导航。
 class ComicCoverPreview extends StatelessWidget {
@@ -343,7 +336,8 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                       decoration: comicCoverFrame(
                         context,
                         radius: radius,
-                        shadowOpacity: progress,
+                        progress: progress,
+                        sourceShadows: flight.sourceShadows,
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(radius),

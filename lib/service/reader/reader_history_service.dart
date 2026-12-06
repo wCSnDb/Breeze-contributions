@@ -142,8 +142,11 @@ class ReaderHistoryService {
     if (source == null || comicId == null || chapterId.isEmpty) return;
     final percent = snapshot.readPercent;
     final last = _markedProgress;
-    if (last != null && last.$1 == chapterId &&
-        (percent == null || (last.$2 ?? -1) >= percent)) return;
+    if (last != null &&
+        last.$1 == chapterId &&
+        (percent == null || (last.$2 ?? -1) >= percent)) {
+      return;
+    }
     final progress = (chapterId, percent);
     _markedProgress = progress;
     try {

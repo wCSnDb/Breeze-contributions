@@ -107,7 +107,6 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
                   width: itemWidth,
                   height: itemHeight,
                   child: _buildCoverWithTitle(
-                    cardContext,
                     info,
                     itemWidth,
                     itemHeight,
@@ -127,44 +126,31 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
   }
 
   Widget _buildCoverWithTitle(
-    BuildContext context,
     ComicSimplifyEntryInfo info,
     double width,
     double height,
     Key coverKey,
   ) {
-    final radius = BorderRadius.circular(roundedCorner ? kComicCardBorderRadius : 0);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: buildComicCardShadow(context),
-      ),
-      foregroundDecoration: roundedCorner
-          ? BoxDecoration(
-              border: Border.all(color: context.calm.border),
-              borderRadius: radius,
-            )
-          : null,
-      child: CoverWidget(
-        key: coverKey,
-        fileServer: info.fileServer,
-        path: info.path,
-        id: info.id,
-        pictureType: info.pictureType,
-        from: info.from,
-        roundedCorner: roundedCorner,
-        width: width,
-        height: height,
-        foreground: Stack(
-          children: [
-            _CoverCaption(title: info.title),
-            Positioned(
-              left: 6,
-              top: 6,
-              child: ComicFavoriteBadge(from: info.from, comicId: info.id),
-            ),
-          ],
-        ),
+    return CoverWidget(
+      showCardFrame: true,
+      key: coverKey,
+      fileServer: info.fileServer,
+      path: info.path,
+      id: info.id,
+      pictureType: info.pictureType,
+      from: info.from,
+      roundedCorner: roundedCorner,
+      width: width,
+      height: height,
+      foreground: Stack(
+        children: [
+          _CoverCaption(title: info.title),
+          Positioned(
+            left: 6,
+            top: 6,
+            child: ComicFavoriteBadge(from: info.from, comicId: info.id),
+          ),
+        ],
       ),
     );
   }
@@ -310,72 +296,49 @@ class ComicSimplifyEntry extends StatelessWidget {
     double width,
     double height,
   ) {
-    final c = context.calm;
-    final circular = roundedCorner ? kComicCardBorderRadius : 0.0;
-    final radius = BorderRadius.circular(circular);
     final selected = (isSelected && selectionMode) || isHighlighted;
     final badgeVisible = selectionMode || isHighlighted;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: radius,
-        boxShadow: buildComicCardShadow(context, selected: selected),
-      ),
-      // 选中边框常驻 + 投影外置：投影不被 ClipRRect 裁切，多选切换也不闪。
-      foregroundDecoration: BoxDecoration(
-        border: Border.all(
-          color: selected
-              ? c.accent
-              : (roundedCorner ? c.border : Colors.transparent),
-          width: selected ? 3 : 1,
-        ),
-        borderRadius: radius,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: CoverWidget(
-          fileServer: info.fileServer,
-          path: info.path,
-          id: info.id,
-          pictureType: info.pictureType,
-          from: info.from,
-          width: width,
-          height: height,
-          roundedCorner: roundedCorner,
-          foreground: Stack(
-            children: [
-              // 游标揭示时压暗非锚点封面，让锚点一眼可见。
-              if (dimmed)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      color: Colors.black.withValues(alpha: 0.45),
-                    ),
-                  ),
-                ),
-              _CoverCaption(title: info.title),
-              // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
-              // 同时淡入，比凭空 if 出来少一次整表闪。
-              Positioned(
-                top: 8,
-                right: 8,
-                child: CalmSelectionBadge(
-                  visible: badgeVisible,
-                  selected: selected,
+    return CoverWidget(
+      showCardFrame: true,
+      selected: selected,
+      fileServer: info.fileServer,
+      path: info.path,
+      id: info.id,
+      pictureType: info.pictureType,
+      from: info.from,
+      width: width,
+      height: height,
+      roundedCorner: roundedCorner,
+      foreground: Stack(
+        children: [
+          // 游标揭示时压暗非锚点封面，让锚点一眼可见。
+          if (dimmed)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  color: Colors.black.withValues(alpha: 0.45),
                 ),
               ),
-              if (type != ComicEntryType.favorite)
-                Positioned(
-                  left: 6,
-                  top: 6,
-                  child: ComicFavoriteBadge(from: info.from, comicId: info.id),
-                ),
-            ],
+            ),
+          _CoverCaption(title: info.title),
+          // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
+          // 同时淡入，比凭空 if 出来少一次整表闪。
+          Positioned(
+            top: 8,
+            right: 8,
+            child: CalmSelectionBadge(
+              visible: badgeVisible,
+              selected: selected,
+            ),
           ),
-        ),
+          if (type != ComicEntryType.favorite)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: ComicFavoriteBadge(from: info.from, comicId: info.id),
+            ),
+        ],
       ),
     );
   }

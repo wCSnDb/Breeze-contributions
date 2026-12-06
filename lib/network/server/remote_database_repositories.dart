@@ -1332,14 +1332,7 @@ class RemoteReadChapterRepository extends ComicReadChapterRepository {
         db,
         route: ServerCollections.readChapters,
         table: ComicReadChapterRepository.table,
-        fromJson: (row) => ComicReadChapter.fromJson({
-          ...row,
-          if (row['isRead'] is int) 'isRead': row['isRead'] != 0,
-          for (final key in ['readAt', 'updatedAt'])
-            if (row[key] is int)
-              key: DateTime.fromMillisecondsSinceEpoch(row[key] as int, isUtc: true)
-                  .toIso8601String(),
-        }),
+        fromJson: ComicReadChapter.fromJson,
         toJson: (value) => value.toJson(),
         keyOf: (value) => value.uniqueKey,
       );
@@ -1356,11 +1349,14 @@ class RemoteReadChapterRepository extends ComicReadChapterRepository {
     required String source,
     required String comicId,
   }) async {
-    final rows = await getAll();
-    return <ComicReadChapter>[
-      for (final row in rows)
-        if (row.source == source && row.comicId == comicId) row,
-    ];
+    final chapters = <ComicReadChapter>[];
+    for (var offset = 0; ; offset += _kPageSize) {
+      final rows = await _collection.list(includeDeleted: true, offset: offset);
+      chapters.addAll(rows.where(
+        (row) => row.source == source && row.comicId == comicId,
+      ));
+      if (rows.length < _kPageSize) return chapters;
+    }
   }
 
   @override

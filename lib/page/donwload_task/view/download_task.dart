@@ -109,22 +109,26 @@ class _DownloadTaskViewState extends State<_DownloadTaskView> {
               ),
             ),
             Expanded(
-              child: TabBarView(
-                controller: controller,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  BlocBuilder<DowloadTaskBloc, DowloadTaskState>(
-                    builder: (context, state) => state.when(
-                      initial: () => const Center(child: CalmLoading()),
-                      loaded: (tasks, _) => _TaskList(
-                        tasks: tasks,
+              child: BlocBuilder<DowloadTaskBloc, DowloadTaskState>(
+                builder: (context, state) => state.when(
+                  initial: () => const Center(child: CalmLoading()),
+                  loaded: (tasks, _) => TabBarView(
+                    controller: controller,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      _TaskList(
+                        tasks: tasks.where((task) => !_isCompleted(task)).toList(),
                         sort: _queueSort,
                         query: query,
                       ),
-                    ),
+                      _CompletedTasks(
+                        serverTasks: tasks.where(_isCompleted).toList(),
+                        sort: _historySort,
+                        query: query,
+                      ),
+                    ],
                   ),
-                  _CompletedTasks(sort: _historySort, query: query),
-                ],
+                ),
               ),
             ),
           ],
@@ -134,8 +138,22 @@ class _DownloadTaskViewState extends State<_DownloadTaskView> {
   }
 }
 
+// 本地取消流程会临时置位 isCompleted，服务端失败、取消也会结束任务。
+bool _isCompleted(DownloadTask task) {
+  final payload = readTaskPayload(task);
+  return task.isCompleted &&
+      payload?.stateCode == 'completed' &&
+      payload?.phaseCode != 'cancelled';
+}
+
 class _CompletedTasks extends StatefulWidget {
-  const _CompletedTasks({required this.sort, required this.query});
+  const _CompletedTasks({
+    required this.serverTasks,
+    required this.sort,
+    required this.query,
+  });
+
+  final List<DownloadTask> serverTasks;
   final _TaskSort sort;
   final String query;
   @override
@@ -158,11 +176,11 @@ class _CompletedTasksState extends State<_CompletedTasks> {
         );
       }
       if (!snapshot.hasData) return const Center(child: CalmLoading());
-      // 取消中的任务也会暂时设置 isCompleted，不能作为成功记录展示。
       return _TaskList(
-        tasks: snapshot.requireData
-            .where((task) => task.taskInfo?.stateCode == 'completed')
-            .toList(),
+        tasks: [
+          ...snapshot.requireData.where(_isCompleted),
+          ...widget.serverTasks,
+        ],
         sort: widget.sort,
         query: widget.query,
         history: true,
@@ -224,9 +242,10 @@ class _TaskListState extends State<_TaskList> {
               );
               if (byTitle != 0) return byTitle;
             }
-            return sort == _TaskSort.newest
-                ? b.id.compareTo(a.id)
-                : a.id.compareTo(b.id);
+            // 服务端按创建顺序分配递减的负 ID，本地自增 ID 为正。
+            if (a.id.isNegative != b.id.isNegative) return a.id.isNegative ? 1 : -1;
+            final order = a.id.abs().compareTo(b.id.abs());
+            return sort == _TaskSort.newest ? -order : order;
           });
     if (visible.isEmpty) {
       return Center(
@@ -256,12 +275,12 @@ class _TaskListState extends State<_TaskList> {
         if (groups.pendingGroups.isNotEmpty)
           ..._buildSection(
             context,
-            title: widget.history ? t.download.completed : t.download.pending(
-              count: groups.pendingGroups.length,
-            ),
+            title: widget.history
+                ? t.download.completed
+                : t.download.pending(count: groups.pendingGroups.length),
             countText: null,
             groups: groups.pendingGroups,
-            defaultExpanded: widget.history,
+            defaultExpanded: widget.history || query.isNotEmpty,
             dimHeader: true,
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -388,10 +407,11 @@ class _ComicDownloadGroupCard extends StatelessWidget {
     final progressMessage = payload == null
         ? ''
         : downloadTaskPayloadProgressMessage(payload);
-    final statusMessage = active?.isCompleted == true ? '' : progressMessage.isNotEmpty
+    final completed = active != null && _isCompleted(active);
+    final statusMessage = progressMessage.isNotEmpty
         ? progressMessage
         : (active?.status ?? '');
-    final (badgeLabel, badgeTone) = _badgeOf();
+    final (badgeLabel, badgeTone) = _badgeOf(completed);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -437,7 +457,7 @@ class _ComicDownloadGroupCard extends StatelessWidget {
               ),
           ],
         ),
-        if (statusMessage.isNotEmpty) ...[
+        if (!completed && statusMessage.isNotEmpty) ...[
           const SizedBox(height: 3),
           Text(
             statusMessage,
@@ -454,7 +474,8 @@ class _ComicDownloadGroupCard extends StatelessWidget {
             ),
           ),
         ],
-        if (active?.isCompleted != true && (group.overallProgress != null || group.hasDownloading)) ...[
+        if (!completed &&
+            (group.overallProgress != null || group.hasDownloading)) ...[
           const SizedBox(height: 7),
           CalmProgressBar(value: group.overallProgress, height: 4),
         ],
@@ -462,8 +483,10 @@ class _ComicDownloadGroupCard extends StatelessWidget {
     );
   }
 
-  (String, CalmBadgeTone) _badgeOf() {
-    if (group.activeTask?.isCompleted == true) return (t.download.completed, CalmBadgeTone.tonal);
+  (String, CalmBadgeTone) _badgeOf(bool completed) {
+    if (completed) {
+      return (t.download.completed, CalmBadgeTone.tonal);
+    }
     if (group.hasDownloading) {
       return (t.download.downloading, CalmBadgeTone.tonal);
     }
@@ -634,7 +657,9 @@ class _ChapterTaskRow extends StatelessWidget {
         ? (payload?.lastErrorMessage.trim() ?? '')
         : '';
     final chapterTitle = payload?.chapterRef.title.trim() ?? '';
-    final statusMessage = task.isCompleted ? t.download.completed : progressMessage.isNotEmpty
+    final statusMessage = _isCompleted(task)
+        ? t.download.completed
+        : progressMessage.isNotEmpty
         ? progressMessage
         : task.status;
 
@@ -720,7 +745,7 @@ class _ChapterTaskRow extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (!task.isCompleted && progress != null) ...[
+                if (!_isCompleted(task) && progress != null) ...[
                   const SizedBox(height: 5),
                   CalmProgressBar(value: progress, height: 3),
                 ],
@@ -766,7 +791,7 @@ class _ChapterTaskRow extends StatelessWidget {
   }
 
   IconData _statusIcon() {
-    if (task.isCompleted) return Icons.check_rounded;
+    if (_isCompleted(task)) return Icons.check_rounded;
     if (task.isDownloading) return Icons.downloading_rounded;
     final payload = readTaskPayload(task);
     if (payload?.stateCode == 'failed') return Icons.error_outline_rounded;
@@ -774,7 +799,7 @@ class _ChapterTaskRow extends StatelessWidget {
   }
 
   Color _statusColor(CalmColors c) {
-    if (task.isDownloading || task.isCompleted) return c.accent;
+    if (task.isDownloading || _isCompleted(task)) return c.accent;
     final payload = readTaskPayload(task);
     if (payload?.stateCode == 'failed') return c.danger;
     return c.warning;
