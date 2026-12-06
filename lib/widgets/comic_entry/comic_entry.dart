@@ -2,6 +2,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_entry/models/models.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart'
+    show buildComicCardShadow;
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 import 'package:zephyr/widgets/toast.dart';
 
@@ -55,9 +57,16 @@ class ComicEntryWidget extends StatelessWidget {
           : () => _showDeleteDialog(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: CalmCard(
-          padding: EdgeInsets.zero,
-          radius: _radius,
+        child: Container(
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(_radius),
+            boxShadow: buildComicCardShadow(context),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_radius),
+            border: Border.all(color: c.border, width: 1),
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(_radius),
             child: Row(

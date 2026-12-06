@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +8,7 @@ import 'package:zephyr/main.dart';
 import 'package:zephyr/page/comic_read/cubit/image_size_cubit.dart';
 import 'package:zephyr/page/comic_read/cubit/reader_cubit.dart';
 import 'package:zephyr/page/comic_read/method/image_header_size.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 class ImageDisplay extends StatefulWidget {
   final String imagePath;
@@ -116,7 +116,9 @@ class _ImageDisplayState extends State<ImageDisplay> {
   }
 
   void _resolveAspectRatioByDecoding() {
-    final imageProvider = FileImage(File(widget.imagePath));
+    final imageProvider =
+        localImageProvider(widget.imagePath) ??
+        const AssetImage(kLocalImageFallbackAsset);
     final newStream = imageProvider.resolve(ImageConfiguration.empty);
 
     final newListener = ImageStreamListener(
@@ -261,8 +263,8 @@ class _ImageDisplayState extends State<ImageDisplay> {
 
         return Align(
           alignment: widget.imageAlignment,
-          child: Image.file(
-            File(widget.imagePath),
+          child: localImage(
+            widget.imagePath,
             width: width,
             // 按屏幕物理像素解码，避免高 DPI 设备上按逻辑宽度解码后放大发虚；
             // ResizeImage 默认 allowUpscaling=false，小图不会被放大，超大扫描图

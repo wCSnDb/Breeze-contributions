@@ -22,6 +22,7 @@ import 'package:zephyr/util/coreml/coreml_model_loader.dart';
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// Breeze 内置 RealSR / Real-CUGAN / CoreML 超分封装
 ///
@@ -90,7 +91,7 @@ class RealSrSuperResolution {
       }
     }
 
-    if (Platform.isAndroid) {
+    if (BreezePlatform.isAndroid) {
       try {
         if (!await isDeviceSupported) return false;
         return await _isAndroidNcnnAvailable(
@@ -104,11 +105,11 @@ class RealSrSuperResolution {
       }
     }
 
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
       return _isCoreMLAvailable;
     }
 
-    if (Platform.isWindows || Platform.isLinux) {
+    if (BreezePlatform.isWindows || BreezePlatform.isLinux) {
       final modelRoot = await _modelDirectory;
       final mode = await RealSrSettings.loadDesktopNcnnMode();
       final exeName = DesktopNcnnModelConfig.executableNameFor(mode);
@@ -124,7 +125,7 @@ class RealSrSuperResolution {
   static Future<bool> get isDeviceSupported async {
     if (isOhos) return true;
 
-    if (Platform.isAndroid) {
+    if (BreezePlatform.isAndroid) {
       try {
         final androidInfo = await DeviceInfoPlugin().androidInfo;
         return androidInfo.supportedAbis.contains('arm64-v8a');
@@ -133,10 +134,10 @@ class RealSrSuperResolution {
       }
     }
 
-    if (Platform.isIOS ||
-        Platform.isMacOS ||
-        Platform.isWindows ||
-        Platform.isLinux) {
+    if (BreezePlatform.isIOS ||
+        BreezePlatform.isMacOS ||
+        BreezePlatform.isWindows ||
+        BreezePlatform.isLinux) {
       return true;
     }
 
@@ -210,9 +211,9 @@ class RealSrSuperResolution {
 
   /// 当前平台对应的 7z 压缩包文件名。
   static String? get _assetName {
-    if (Platform.isAndroid || isOhos) return 'realsr-android.7z';
-    if (Platform.isWindows) return 'realsr-win.7z';
-    if (Platform.isLinux) return 'realsr-linux.7z';
+    if (BreezePlatform.isAndroid || isOhos) return 'realsr-android.7z';
+    if (BreezePlatform.isWindows) return 'realsr-win.7z';
+    if (BreezePlatform.isLinux) return 'realsr-linux.7z';
     return null;
   }
 
@@ -223,7 +224,7 @@ class RealSrSuperResolution {
   /// - Linux：`realsr-linux.7z`
   /// - iOS / macOS：`MacOS-iOS.7z`
   static String? get manualDownloadUrl {
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
       return '${CoreMLModelConfig.binaryRepoBaseUrl}/${CoreMLModelConfig.archiveName}';
     }
     final assetName = _assetName;
@@ -289,7 +290,7 @@ class RealSrSuperResolution {
         throw FormatException('压缩包内容不符合当前平台要求: $missing');
       }
 
-      if (Platform.isIOS || Platform.isMacOS) {
+      if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
         final tempBase = await getTemporaryDirectory();
         final modelsDir = Directory(p.join(tempBase.path, 'coreml_models'));
         final destDir = Directory(
@@ -313,7 +314,7 @@ class RealSrSuperResolution {
       }
 
       // Linux / macOS 需要给可执行文件授权
-      if (Platform.isLinux || Platform.isMacOS) {
+      if (BreezePlatform.isLinux || BreezePlatform.isMacOS) {
         final modelRoot = await _modelDirectory;
         for (final name in ['realcugan-ncnn-vulkan', 'waifu2x-ncnn-vulkan']) {
           final exe = p.join(modelRoot, name);
@@ -337,7 +338,7 @@ class RealSrSuperResolution {
 
   /// 检查解压后的内容是否满足当前平台需求，返回缺失内容描述；null 表示通过。
   static String? _missingModelFiles(Directory extractedRoot) {
-    if (Platform.isAndroid || isOhos) {
+    if (BreezePlatform.isAndroid || isOhos) {
       final variant = AndroidNcnnModelConfig.variantFor(
         mode: AndroidNcnnModelConfig.defaultMode,
         noise: AndroidNcnnModelConfig.defaultNoise,
@@ -354,8 +355,8 @@ class RealSrSuperResolution {
       return null;
     }
 
-    if (Platform.isWindows || Platform.isLinux) {
-      final suffix = Platform.isWindows ? '.exe' : '';
+    if (BreezePlatform.isWindows || BreezePlatform.isLinux) {
+      final suffix = BreezePlatform.isWindows ? '.exe' : '';
       const exes = ['realcugan-ncnn-vulkan', 'waifu2x-ncnn-vulkan'];
       final hasExecutable = exes.any(
         (name) => File(p.join(extractedRoot.path, '$name$suffix')).existsSync(),
@@ -377,7 +378,7 @@ class RealSrSuperResolution {
       return null;
     }
 
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
       final subDir = Directory(
         p.join(extractedRoot.path, CoreMLModelConfig.archiveSubDir),
       );
@@ -436,7 +437,7 @@ class RealSrSuperResolution {
     void Function(int received, int total)? onProgress,
     bool force = false,
   }) async {
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
       final tempDir = await getTemporaryDirectory();
       final modelsDir = Directory(p.join(tempDir.path, 'coreml_models'));
 
@@ -492,7 +493,7 @@ class RealSrSuperResolution {
       await decompress7Z(archivePath: archivePath, destPath: destDir);
 
       // Linux / macOS 需要给可执行文件授权
-      if (Platform.isLinux || Platform.isMacOS) {
+      if (BreezePlatform.isLinux || BreezePlatform.isMacOS) {
         final modelRoot = await _modelDirectory;
         for (final name in ['realcugan-ncnn-vulkan', 'waifu2x-ncnn-vulkan']) {
           final exe = p.join(modelRoot, name);
@@ -518,7 +519,7 @@ class RealSrSuperResolution {
   /// - iOS / macOS：删除临时目录下的 CoreML 模型目录
   /// - Android / Windows / Linux：删除 `super_resolution` 目录及缓存中的压缩包
   static Future<void> deleteModel() async {
-    if (Platform.isIOS || Platform.isMacOS) {
+    if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
       final tempDir = await getTemporaryDirectory();
       final modelsDir = Directory(p.join(tempDir.path, 'coreml_models'));
       if (modelsDir.existsSync()) {
@@ -528,10 +529,10 @@ class RealSrSuperResolution {
       return;
     }
 
-    if (Platform.isAndroid ||
+    if (BreezePlatform.isAndroid ||
         isOhos ||
-        Platform.isWindows ||
-        Platform.isLinux) {
+        BreezePlatform.isWindows ||
+        BreezePlatform.isLinux) {
       final destDir = await _modelDirectory;
       if (Directory(destDir).existsSync()) {
         await Directory(destDir).delete(recursive: true);
@@ -634,7 +635,7 @@ class RealSrSuperResolution {
 
     // Android / OHOS 的 NCNN 输出统一先写临时 PNG，转 WebP 后再覆盖回原路径；
     // 直接按原扩展名写会因实际编码格式与后缀不符而损坏图片。
-    if (Platform.isAndroid || isOhos) {
+    if (BreezePlatform.isAndroid || isOhos) {
       final cacheDir = await getCachePath();
       final tempOutput = p.join(
         cacheDir,
@@ -666,7 +667,7 @@ class RealSrSuperResolution {
     }
 
     // Windows / Linux：根据用户选择的策略与降噪档位，解析到具体 CLI 与模型。
-    if (Platform.isWindows || Platform.isLinux) {
+    if (BreezePlatform.isWindows || BreezePlatform.isLinux) {
       final mode = await RealSrSettings.loadDesktopNcnnMode();
       final noise = await RealSrSettings.loadDesktopNcnnNoise();
       final variant = DesktopNcnnModelConfig.variantFor(
@@ -772,7 +773,7 @@ class RealSrSuperResolution {
       }
 
       try {
-        if (Platform.isAndroid) {
+        if (BreezePlatform.isAndroid) {
           final variant = AndroidNcnnModelConfig.variantFor(
             mode: AndroidNcnnModelConfig.defaultMode,
             noise: AndroidNcnnModelConfig.defaultNoise,
@@ -790,14 +791,16 @@ class RealSrSuperResolution {
           );
           final modelRoot = await _modelDirectory;
           final modelFiles = _androidModelFilesFor(variant);
+          final useCpu = await RealSrSettings.loadOhosUseCpu();
           await OhosNcnnUpscaler.upscale(
             inputPath: pngInputPath,
             outputPath: out,
             tileSize: tileSize,
             paramPath: p.join(modelRoot, variant.modelDir, modelFiles[0]),
             modelPath: p.join(modelRoot, variant.modelDir, modelFiles[1]),
+            useVulkan: !useCpu,
           );
-        } else if (Platform.isIOS || Platform.isMacOS) {
+        } else if (BreezePlatform.isIOS || BreezePlatform.isMacOS) {
           await _upscaleCoreML(inputPath: pngInputPath, outputPath: out);
         } else {
           await _upscaleCli(

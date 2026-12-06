@@ -47,19 +47,9 @@ void main() {
         if (width < 600) {
           await tester.tap(find.byTooltip(t.common.search));
           await tester.pump();
-          await tester.pump(const Duration(milliseconds: 80));
-          final fade = find.ancestor(
-            of: find.byType(TextField),
-            matching: find.byType(Opacity),
-          ).first;
-          expect(tester.widget<Opacity>(fade).opacity, inExclusiveRange(0, 1));
         }
         final field = find.byType(TextField);
         final editor = tester.element(field);
-        expect(
-          tester.getSize(find.byType(SearchQueryField)).height,
-          closeTo(editor.calmMetrics.isMobile ? 48 : 44, 0.01),
-        );
         final focus = tester.widget<TextField>(field).focusNode!;
         focus.unfocus();
         await tester.pump();

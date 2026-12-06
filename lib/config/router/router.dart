@@ -49,6 +49,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: AppearanceSettingRoute.page),
     AutoRoute(page: ComicDetailSettingRoute.page),
     AutoRoute(page: ContentNetworkSettingRoute.page),
+    AutoRoute(page: ClientModeSettingRoute.page),
     AutoRoute(page: DohSettingRoute.page),
     AutoRoute(page: SyncSettingRoute.page),
     AutoRoute(page: AppBehaviorSettingRoute.page),

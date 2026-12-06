@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// 目录打包参数。
 class PackInfo {
   final String comicInfoString;
   final String processedComicInfoString;

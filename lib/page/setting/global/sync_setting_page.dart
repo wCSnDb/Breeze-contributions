@@ -1,9 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/cubit/plugin_registry_cubit.dart';
+import 'package:zephyr/network/server/breeze_server_client.dart';
+import 'package:zephyr/network/server/server_session.dart';
 import 'package:zephyr/network/sync/comic_sync_core.dart';
 import 'package:zephyr/network/sync/sync_service.dart';
 import 'package:zephyr/page/comic_follow/cubit/comic_follow_cubit.dart';
@@ -28,11 +32,247 @@ class _SyncSettingPageState extends State<SyncSettingPage> {
   bool _uploading = false;
   bool _downloading = false;
 
+  /// C/S 模式下的服务端同步状态（`GET /api/v1/sync/status`）。
+  ServerSyncStatus? _serverStatus;
+  String? _serverStatusError;
+  bool _serverBusy = false;
+  bool _serverTesting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 完整 C/S 模式：同步在服务端执行，这里只读状态并触发动作。
+    if (AppClientModeStore.isServerMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadServerStatus();
+      });
+    }
+  }
+
+  /// 拉取服务端同步状态；失败时保留上一次的值并把错误记下来。
+  Future<void> _loadServerStatus() async {
+    final client = ServerSession.instance.client;
+    if (client == null) {
+      if (mounted) {
+        setState(() => _serverStatusError = t.settings.syncServerNotConfigured);
+      }
+      return;
+    }
+    try {
+      final status = await client.getSyncStatus();
+      if (!mounted) return;
+      setState(() {
+        _serverStatus = status;
+        _serverStatusError = null;
+      });
+    } catch (e, s) {
+      logger.w(e, stackTrace: s);
+      if (!mounted) return;
+      setState(() => _serverStatusError = e.toString());
+    }
+  }
+
+  /// 服务端同步成功后刷新客户端缓存（追更、插件、全局设置）。
+  ///
+  /// 三个 Cubit 都在任何 `await` 之前同步取出，避免跨异步缺口使用 `context`。
+  Future<void> _refreshAfterServerSync() async {
+    if (!mounted) return;
+    final comicFollowCubit = context.read<ComicFollowCubit>();
+    final pluginRegistryCubit = context.read<PluginRegistryCubit>();
+    final globalSettingCubit = context.read<GlobalSettingCubit>();
+    try {
+      await comicFollowCubit.loadFromDatabase();
+    } catch (e, s) {
+      logger.w('刷新追更列表失败', error: e, stackTrace: s);
+    }
+    try {
+      await pluginRegistryCubit.refresh();
+    } catch (e, s) {
+      logger.w('刷新插件注册表失败', error: e, stackTrace: s);
+    }
+    try {
+      await globalSettingCubit.initBox();
+    } catch (e, s) {
+      logger.w('刷新全局设置失败', error: e, stackTrace: s);
+    }
+  }
+
+  /// 在服务端执行一次同步。
+  Future<void> _runServerSync(String mode) async {
+    final client = ServerSession.instance.client;
+    if (client == null) {
+      showErrorToast(t.settings.syncServerNotConfigured);
+      return;
+    }
+    final state = context.read<GlobalSettingCubit>().state;
+    setState(() {
+      _uploading =
+          mode == ServerSyncMode.upload || mode == ServerSyncMode.forceUpload;
+      _downloading = mode == ServerSyncMode.download;
+      _serverBusy = true;
+    });
+    // 解密失败后要给用户「强制覆盖」的出口，但不能再弹一次（forceUpload 时）。
+    var decryptionFailed = false;
+    try {
+      await client.runServerSync(
+        mode: mode,
+        syncSettings: state.syncSetting.syncSettings,
+        syncPlugins: state.syncSetting.syncPlugins,
+      );
+      await _loadServerStatus();
+      await _refreshAfterServerSync();
+      if (!mounted) return;
+      switch (mode) {
+        case ServerSyncMode.upload:
+          showSuccessToast(t.settings.manualUploadSuccess);
+        case ServerSyncMode.forceUpload:
+          showSuccessToast(t.settings.syncForceUploadSuccess);
+        case ServerSyncMode.download:
+          showSuccessToast(t.settings.manualDownloadSuccess);
+        default:
+          showSuccessToast(t.settings.syncServerSyncSuccess);
+      }
+    } on ServerSyncException catch (e, st) {
+      logger.e(e, stackTrace: st);
+      if (!mounted) return;
+      if (e.isDecryptionFailure) {
+        decryptionFailed = true;
+        showErrorToast(
+          t.settings.syncKeyErrorCannotDecrypt,
+          title: t.settings.syncKeyErrorTitle,
+        );
+      } else if (e.isAlreadyRunning) {
+        showErrorToast(t.settings.syncServerBusy);
+      } else if (e.isNotConfigured) {
+        showErrorToast(t.settings.syncServerNotConfigured);
+      } else {
+        showErrorToast('${t.settings.manualSyncFailed}: ${e.message}');
+      }
+    } catch (e, st) {
+      logger.e(e, stackTrace: st);
+      if (mounted) {
+        showErrorToast('${t.settings.manualSyncFailed}: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _uploading = false;
+          _downloading = false;
+          _serverBusy = false;
+        });
+      }
+    }
+
+    // 云端数据可能是别的密钥写的：问一次是否以本机为准强制覆盖上传。
+    if (!decryptionFailed || mode == ServerSyncMode.forceUpload || !mounted) {
+      return;
+    }
+    final confirmed = await _confirmOverwriteCloud();
+    if (confirmed == true && mounted) {
+      await _runServerSync(ServerSyncMode.forceUpload);
+    }
+  }
+
+  /// 强制覆盖上传前确认（云端可能是别的密钥写的）。
+  Future<void> _confirmForceUpload() async {
+    final confirmed = await showCalmDialog<bool>(
+      context,
+      title: t.settings.syncForceUpload,
+      icon: Icons.warning_amber_rounded,
+      tone: CalmTone.warning,
+      bodyBuilder: (dialogContext) => Text(
+        t.settings.syncKeyOverwriteConfirm,
+        style: TextStyle(
+          fontSize: dialogContext.calmMetrics.bodyCompact,
+          color: dialogContext.calm.text2,
+        ),
+      ),
+      actionsBuilder: (dialogContext) => [
+        CalmButton(
+          label: t.common.cancel,
+          variant: CalmButtonVariant.ghost,
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+        ),
+        CalmButton(
+          label: t.settings.syncKeyContinueUpload,
+          variant: CalmButtonVariant.primary,
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+        ),
+      ],
+    );
+    if (confirmed == true && mounted) {
+      await _runServerSync(ServerSyncMode.forceUpload);
+    }
+  }
+
+  Future<void> _testServerConnection() async {
+    final client = ServerSession.instance.client;
+    if (client == null) {
+      showErrorToast(t.settings.syncServerNotConfigured);
+      return;
+    }
+    setState(() => _serverTesting = true);
+    try {
+      await client.runServerSync(mode: ServerSyncMode.test);
+      if (mounted) showSuccessToast(t.settings.syncTestSuccess);
+    } on ServerSyncException catch (e) {
+      if (mounted) {
+        showErrorToast(
+          e.isNotConfigured
+              ? t.settings.syncServerNotConfigured
+              : '${t.settings.manualSyncFailed}: ${e.message}',
+        );
+      }
+    } catch (e) {
+      if (mounted) showErrorToast('${t.settings.manualSyncFailed}: $e');
+    } finally {
+      if (mounted) setState(() => _serverTesting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.watch<GlobalSettingCubit>();
     final state = cubit.state;
     final configuredSync = isSyncServiceConfigured(state);
+
+    // 完整 C/S 模式：数据只在服务端一份，同步也由服务端执行（浏览器里
+    // 客户端侧的 WebDAV / S3 会被 CORS 挡住），因此这里只读状态、触发动作；
+    // 开关与凭据仍然写回服务端 `UserSetting`，让服务端排期器立即生效。
+    if (AppClientModeStore.isServerMode) {
+      return SettingPageShell(
+        title: t.settings.sync,
+        child: ListView(
+          padding: kSettingPagePadding,
+          children: [
+            settingSectionTitle(
+              context,
+              t.settings.sync,
+              icon: Icons.sync_outlined,
+            ),
+            _serverSyncCard(),
+            settingSectionTitle(
+              context,
+              t.settings.syncServerSettingsSection,
+              icon: Icons.tune_outlined,
+            ),
+            settingCardGroup([
+              _syncServiceType(state, cubit),
+              _encryptionKey(state, cubit),
+              webdavSync(context, state.syncSetting.syncServiceType),
+              if (configuredSync) _autoSync(state, cubit),
+              if (configuredSync && state.syncSetting.autoSync)
+                _syncInterval(state, cubit),
+              if (configuredSync && state.syncSetting.autoSync)
+                _syncNotify(state, cubit),
+              if (configuredSync) _syncSettings(state, cubit),
+              if (configuredSync) _syncPlugins(state, cubit),
+            ]),
+            const SizedBox(height: 32),
+          ],
+        ),
+      );
+    }
 
     return SettingPageShell(
       title: t.settings.sync,
@@ -485,6 +725,135 @@ class _SyncSettingPageState extends State<SyncSettingPage> {
         );
       },
     );
+  }
+
+  /// 服务端同步状态卡片 + 动作按钮。
+  Widget _serverSyncCard() {
+    final status = _serverStatus;
+    final error = _serverStatusError;
+    final busy = _serverBusy;
+    final configured = status?.configured ?? false;
+    final running = (status?.running ?? false) || busy;
+
+    final statusLabel = switch (status?.lastStatus) {
+      'succeeded' => t.settings.syncServerStatusSucceeded,
+      'failed' => t.settings.syncServerStatusFailed,
+      'running' => t.settings.syncServerStatusRunning,
+      _ => t.settings.syncServerStatusNever,
+    };
+    final statusTone = switch (status?.lastStatus) {
+      'succeeded' => CalmBadgeTone.success,
+      'failed' => CalmBadgeTone.danger,
+      'running' => CalmBadgeTone.accent,
+      _ => CalmBadgeTone.neutral,
+    };
+
+    return settingCardGroup([
+      CalmListTile(
+        leading: settingTileIcon(Icons.cloud_sync_outlined),
+        title: t.settings.syncServerCardTitle,
+        subtitle: t.settings.syncServerCardSubtitle,
+        trailing: CalmBadge(label: statusLabel, tone: statusTone),
+      ),
+      if (status != null)
+        CalmListTile(
+          leading: settingTileIcon(Icons.memory_outlined),
+          title: t.settings.syncServerDeviceId,
+          subtitle: status.deviceId.isEmpty ? '-' : status.deviceId,
+          trailing: CalmBadge(
+            label: status.service.toUpperCase(),
+            tone: CalmBadgeTone.neutral,
+          ),
+        ),
+      if (status != null)
+        CalmListTile(
+          leading: settingTileIcon(Icons.schedule_outlined),
+          title: status.autoSync
+              ? t.settings.syncServerAutoSyncOn
+              : t.settings.syncServerAutoSyncOff,
+          subtitle: status.lastSyncedAtTime == null
+              ? t.settings.syncServerStatusNever
+              : t.settings.syncServerLastSyncedAt(
+                  time: _formatServerTime(status.lastSyncedAtTime!),
+                ),
+        ),
+      if (status?.lastError != null)
+        CalmStatusBanner(
+          title: t.settings.syncServerLastError(error: status!.lastError!),
+          tone: CalmTone.danger,
+        ),
+      if (error != null) CalmStatusBanner(title: error, tone: CalmTone.warning),
+      if (!configured)
+        CalmStatusBanner(
+          title: t.settings.syncServerNotConfigured,
+          tone: CalmTone.warning,
+        )
+      else if (!(status?.syncSettings ?? false) &&
+          !(status?.syncPlugins ?? false))
+        CalmStatusBanner(
+          title: t.settings.syncServerModeNotice,
+          tone: CalmTone.info,
+        ),
+      if (running) const CalmProgressBar(height: 4),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          CalmButton(
+            label: t.settings.syncTestConnection,
+            variant: CalmButtonVariant.ghost,
+            size: CalmButtonSize.xs,
+            loading: _serverTesting,
+            onPressed: busy ? null : _testServerConnection,
+          ),
+          CalmButton(
+            label: t.settings.syncNow,
+            variant: CalmButtonVariant.primary,
+            size: CalmButtonSize.xs,
+            loading: _uploading && busy,
+            onPressed: busy || !configured
+                ? null
+                : () => _runServerSync(ServerSyncMode.auto),
+          ),
+          CalmButton(
+            label: t.settings.manualUpload,
+            variant: CalmButtonVariant.tonal,
+            size: CalmButtonSize.xs,
+            onPressed: busy || !configured
+                ? null
+                : () => _runServerSync(ServerSyncMode.upload),
+          ),
+          CalmButton(
+            label: t.settings.syncForceUpload,
+            variant: CalmButtonVariant.ghost,
+            size: CalmButtonSize.xs,
+            onPressed: busy || !configured ? null : _confirmForceUpload,
+          ),
+          CalmButton(
+            label: t.settings.downloadFromCloud,
+            variant: CalmButtonVariant.tonal,
+            size: CalmButtonSize.xs,
+            loading: _downloading && busy,
+            onPressed: busy || !configured
+                ? null
+                : () => _runServerSync(ServerSyncMode.download),
+          ),
+          CalmButton(
+            label: t.settings.syncServerStatus,
+            variant: CalmButtonVariant.ghost,
+            size: CalmButtonSize.xs,
+            onPressed: busy ? null : _loadServerStatus,
+          ),
+        ],
+      ),
+    ]);
+  }
+
+  static String _formatServerTime(DateTime time) {
+    final local = time.toLocal();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}';
   }
 
   Widget _syncPlugins(GlobalSettingState state, GlobalSettingCubit cubit) {

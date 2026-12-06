@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:file_selector/file_selector.dart';
@@ -30,6 +29,13 @@ import 'package:zephyr/page/bookshelf/widgets/bookshelf_grid_shimmer.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_loading_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
 import 'package:zephyr/page/bookshelf/widgets/shelf_reading_preview.dart';
+import 'package:zephyr/page/comic_info/cubit/episode_download_status_cubit.dart';
+import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
+import 'package:zephyr/page/comic_info/widgets/chapter_download_picker.dart';
+import 'package:zephyr/page/download/adapters/download_chapter_adapter.dart';
+import 'package:zephyr/page/download/models/download_chapter.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
+import 'package:zephyr/service/download/models/download_task_json.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart' show ComicCoverObstacle;
@@ -39,6 +45,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.da
 import 'package:zephyr/widgets/comic_simplify_entry/detail_columns.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 class FolderShelfPage extends StatelessWidget {
   const FolderShelfPage({
@@ -163,7 +170,9 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
   }
 
   static bool get _isDesktop =>
-      Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+      BreezePlatform.isWindows ||
+      BreezePlatform.isMacOS ||
+      BreezePlatform.isLinux;
   bool _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
     if (event.logicalKey != LogicalKeyboardKey.escape) return false;
@@ -368,7 +377,7 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
   }
 
   ScrollController _scrollControllerFor(String path) {
-    return _scrollControllers.putIfAbsent(path, ScrollController.new);
+    return _scrollControllers.putIfAbsent(path, CalmScrollController.new);
   }
 
   /// [candidateAncestor] 是否 [path] 的严格祖先（根路径 '' 是所有非空路径的祖先）。
@@ -816,8 +825,11 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
                 info: comic,
                 type: comicType,
                 detailed: detailed,
+                canDownload: state.mode == ShelfPageMode.favorite,
                 onComicAction: (info, position) =>
                     _showComicActions(context, info, position),
+                onDownload: (info) =>
+                    unawaited(_downloadComicChapters(context, info)),
               );
             }
 
@@ -949,6 +961,16 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
                       },
                     )
                   : null,
+            ),
+          if (mode == ShelfPageMode.favorite)
+            CalmIconButton(
+              icon: Icons.download_outlined,
+              tooltip: t.download.downloadChapters,
+              size: m.isMobile ? 34 : 28,
+              iconSize: m.isMobile ? 18 : 15,
+              onPressed: state.selectedComicKeys.isEmpty
+                  ? null
+                  : () => _downloadSelectedComics(context, bloc.state),
             ),
           if (mode == ShelfPageMode.download)
             CalmIconButton(
@@ -1209,6 +1231,12 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
           label: t.bookshelf.multiSelect,
           icon: Icons.checklist_rounded,
         ),
+        if (context.read<FolderShelfBloc>().state.mode == ShelfPageMode.favorite)
+          CalmPopupMenuEntry.item(
+            value: 'download',
+            label: t.download.downloadChapters,
+            icon: Icons.download_outlined,
+          ),
         const CalmPopupMenuEntry.divider(),
         CalmPopupMenuEntry.item(
           value: 'delete',
@@ -1224,9 +1252,151 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
         context.read<FolderShelfBloc>().add(
           FolderShelfToggleComicSelection('${info.from.trim()}:${info.id}'),
         );
+      case 'download':
+        unawaited(_downloadComicChapters(context, info));
       case 'delete':
         unawaited(_confirmRemoveComic(context, info));
     }
+  }
+
+  // ==================== 收藏页快捷下载 ====================
+
+  /// 单本快捷下载：停留在收藏页，拉详情 -> 选章节 -> 选文件夹 -> 入队。
+  ///
+  /// 不跳详情页是刻意的：用户正在书架里批量整理收藏，跳页会打断操作，
+  /// 返回时列表滚动位置与选择态都要重建。
+  Future<void> _downloadComicChapters(
+    BuildContext context,
+    ComicSimplifyEntryInfo info,
+  ) async {
+    final pluginId = _pluginIdOf(info);
+    if (pluginId.isEmpty) {
+      showErrorToast(
+        t.error.missingPluginSource(action: t.download.downloadChapters),
+      );
+      return;
+    }
+    final bundle = await _runDownloadLoadingDialog<_ComicDownloadBundle>(
+      context,
+      message: t.download.fetchingComicDetail,
+      task: () => _loadComicDownloadBundle(info, pluginId),
+    );
+    if (bundle == null || !context.mounted) return;
+    if (!bundle.allowDownload) {
+      final reason = bundle.allowDownloadReason.trim();
+      showInfoToast(reason.isNotEmpty ? reason : t.download.downloadNotAllowed);
+      return;
+    }
+    if (bundle.chapters.isEmpty) {
+      showInfoToast(t.download.noDownloadableChapters);
+      return;
+    }
+    await runComicChapterDownloadFlow(
+      context,
+      from: pluginId,
+      comicId: bundle.comicId,
+      comicName: bundle.title,
+      chapters: bundle.chapters,
+      status: bundle.status,
+      coverUrl: bundle.coverUrl,
+      coverPath: bundle.coverPath,
+    );
+  }
+
+  /// 多选下载：先选目标文件夹，再把每本漫画的未下载章节全部入队。
+  Future<void> _downloadSelectedComics(
+    BuildContext context,
+    FolderShelfState state,
+  ) async {
+    final selectedKeys = state.selectedComicKeys.toList();
+    if (selectedKeys.isEmpty) return;
+    final infos = <ComicSimplifyEntryInfo>[];
+    for (final key in selectedKeys) {
+      final info = state.comics.firstWhereOrNull(
+        (comic) => _comicKeyOf(comic) == key,
+      );
+      if (info != null) infos.add(info);
+    }
+    if (infos.isEmpty) return;
+
+    // 只选了一本：走单本流程（章节可选、目标文件夹可改）。
+    if (infos.length == 1 && state.selectedFolderPaths.isEmpty) {
+      await _downloadComicChapters(context, infos.first);
+      return;
+    }
+
+    List<String> targetFolderPaths = const <String>[];
+    if (DownloadServiceManager.instance.mode == DownloadTargetMode.local) {
+      final setting = context.read<GlobalSettingCubit>().state.bookshelfSetting;
+      final sort = setting.rememberDownloadSort ? setting.downloadSort : 'dd';
+      final picked = await showFolderTargetPicker(
+        context,
+        type: ComicFolderType.download,
+        multiSelect: false,
+        rootEnabled: true,
+        allowCreateFolder: true,
+        initialSelectedPaths: const {kComicFolderRootPath},
+        title: t.download.selectTargetFolder,
+        sortAscending: sort == 'da',
+      );
+      if (picked == null || !context.mounted) return;
+      final targetPath = picked.isEmpty ? kComicFolderRootPath : picked.first;
+      targetFolderPaths = <String>[targetPath];
+    }
+
+    final queued = await _runDownloadLoadingDialog<int>(
+      context,
+      message: t.download.fetchingComicDetail,
+      task: () => _enqueueSelectedComics(infos, targetFolderPaths),
+    );
+    if (queued == null || !context.mounted) return;
+    if (queued == 0) {
+      showInfoToast(t.download.noDownloadableChapters);
+      return;
+    }
+    showInfoToast(t.download.batchQueued(count: queued));
+    context.read<FolderShelfBloc>().add(const FolderShelfExitSelectionMode());
+  }
+
+  /// 逐本拉详情并把未下载章节入队；返回成功入队的漫画数。
+  Future<int> _enqueueSelectedComics(
+    List<ComicSimplifyEntryInfo> infos,
+    List<String> targetFolderPaths,
+  ) async {
+    var queued = 0;
+    for (final info in infos) {
+      final pluginId = _pluginIdOf(info);
+      if (pluginId.isEmpty) continue;
+      try {
+        final bundle = await _loadComicDownloadBundle(info, pluginId);
+        if (!bundle.allowDownload) continue;
+        final tasks = <DownloadTaskJson>[
+          for (final chapter in bundle.chapters)
+            if (bundle.status.statusOf(chapter) ==
+                    ChapterDownloadStatus.notDownloaded ||
+                bundle.status.statusOf(chapter) == ChapterDownloadStatus.failed)
+              buildChapterDownloadTask(
+                from: pluginId,
+                comicId: bundle.comicId,
+                comicName: bundle.title,
+                chapter: chapter,
+                coverUrl: bundle.coverUrl,
+                coverPath: bundle.coverPath,
+                targetFolderPaths: targetFolderPaths,
+              ),
+        ];
+        if (tasks.isEmpty) continue;
+        await startDownloadTasks(tasks);
+        queued++;
+      } catch (e, st) {
+        logger.w(
+          '收藏页批量下载失败: ${info.from}:${info.id}',
+          error: e,
+          stackTrace: st,
+        );
+      }
+    }
+    return queued;
   }
 
   Future<void> _confirmRemoveComic(
@@ -1357,7 +1527,7 @@ Future<void> _importExternalComic(BuildContext context) async {
     bodyBuilder: (dialogContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!Platform.isIOS && !isOhos)
+        if (!BreezePlatform.isIOS && !isOhos)
           CalmListTile(
             leading: Icon(
               Icons.folder_open_outlined,
@@ -1425,7 +1595,7 @@ Future<void> _importComic(BuildContext context) async {
   String? importRoot;
   String? cleanupDir;
   try {
-    if (Platform.isAndroid) {
+    if (BreezePlatform.isAndroid) {
       importRoot = await pickComicZipAndroid();
       if (importRoot != null) {
         cleanupDir = p.dirname(p.dirname(importRoot));
@@ -1635,6 +1805,8 @@ class _ShelfComicEntry extends StatefulWidget {
     required this.type,
     required this.detailed,
     required this.onComicAction,
+    this.canDownload = false,
+    this.onDownload,
   });
 
   final ComicSimplifyEntryInfo info;
@@ -1642,6 +1814,10 @@ class _ShelfComicEntry extends StatefulWidget {
   final bool detailed;
   final Future<void> Function(ComicSimplifyEntryInfo info, Offset position)
       onComicAction;
+
+  /// 是否提供卡片上的一键下载（收藏页才有）。
+  final bool canDownload;
+  final ValueChanged<ComicSimplifyEntryInfo>? onDownload;
 
   @override
   State<_ShelfComicEntry> createState() => _ShelfComicEntryState();
@@ -1672,7 +1848,11 @@ class _ShelfComicEntryState extends State<_ShelfComicEntry> {
     final isSelected = context.select(
       (FolderShelfBloc bloc) => bloc.state.selectedComicKeys.contains(comicKey),
     );
+    final download = widget.onDownload;
     final card = ComicSimplifyEntry(
+      onDownload: widget.canDownload && !selectionMode && download != null
+          ? () => download(info)
+          : null,
       info: info,
       type: widget.type,
       selectionMode: selectionMode,
@@ -1716,6 +1896,131 @@ class _ShelfComicEntryState extends State<_ShelfComicEntry> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 收藏页快捷下载用的详情包：在线目录 + 下载状态一次取齐。
+class _ComicDownloadBundle {
+  const _ComicDownloadBundle({
+    required this.comicId,
+    required this.title,
+    required this.coverUrl,
+    required this.coverPath,
+    required this.allowDownload,
+    required this.allowDownloadReason,
+    required this.chapters,
+    required this.status,
+  });
+
+  final String comicId;
+  final String title;
+  final String coverUrl;
+  final String coverPath;
+  final bool allowDownload;
+  final String allowDownloadReason;
+  final List<DownloadChapter> chapters;
+  final EpisodeDownloadStatusState status;
+}
+
+String _pluginIdOf(ComicSimplifyEntryInfo info) =>
+    (info.source.trim().isNotEmpty ? info.source : info.from).trim();
+
+String _comicKeyOf(ComicSimplifyEntryInfo info) =>
+    '${info.from.trim()}:${info.id}';
+
+/// 拉详情 + 已下载章节 + 未完成任务快照。
+Future<_ComicDownloadBundle> _loadComicDownloadBundle(
+  ComicSimplifyEntryInfo info,
+  String pluginId,
+) async {
+  const adapter = DownloadChapterAdapter();
+  final detail = await getComicDetailByPlugin(
+    info.id,
+    pluginId,
+    pluginId: pluginId,
+  );
+  final comicId = detail.comicId;
+  final downloadedIds = await DownloadServiceManager.instance
+      .downloadedChapterIds(from: pluginId, comicId: comicId);
+  final tasks = await database.downloadTasks.listByComicId(comicId);
+  final cover = detail.normalInfo.comicInfo.cover;
+  return _ComicDownloadBundle(
+    comicId: comicId,
+    title: detail.normalInfo.comicInfo.title,
+    coverUrl: cover.url,
+    coverPath: cover.path,
+    allowDownload: detail.normalInfo.allowDownload,
+    allowDownloadReason: detail.normalInfo.allowDownloadReason,
+    chapters: [for (final ep in detail.normalInfo.eps) adapter.fromEp(ep)],
+    status: EpisodeDownloadStatusState(
+      downloadedIds: downloadedIds,
+      taskSnaps: buildChapterTaskSnaps(tasks, from: pluginId, comicId: comicId),
+    ),
+  );
+}
+
+/// 带取消按钮的加载弹窗：任务结束后自动关闭并返回结果，取消则返回 null。
+Future<T?> _runDownloadLoadingDialog<T>(
+  BuildContext context, {
+  required String message,
+  required Future<T> Function() task,
+}) {
+  return showCalmDialog<T>(
+    context,
+    title: message,
+    icon: Icons.download_outlined,
+    bodyBuilder: (_) => _LoadingTaskRunner<T>(task: task),
+    actionsBuilder: (dialogContext) => [
+      CalmButton(
+        label: t.common.cancel,
+        variant: CalmButtonVariant.ghost,
+        onPressed: () => Navigator.of(dialogContext).pop(),
+      ),
+    ],
+  );
+}
+
+/// 在弹窗内执行异步任务，完成后带结果关闭弹窗。
+///
+/// 用户取消会先销毁本 widget，[mounted] 为 false 时不再 pop，避免二次关闭。
+class _LoadingTaskRunner<T> extends StatefulWidget {
+  const _LoadingTaskRunner({required this.task});
+
+  final Future<T> Function() task;
+
+  @override
+  State<_LoadingTaskRunner<T>> createState() => _LoadingTaskRunnerState<T>();
+}
+
+class _LoadingTaskRunnerState<T> extends State<_LoadingTaskRunner<T>> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_run());
+  }
+
+  Future<void> _run() async {
+    T? value;
+    Object? failure;
+    try {
+      value = await widget.task();
+    } catch (e, st) {
+      failure = e;
+      logger.e('快捷下载获取信息失败', error: e, stackTrace: st);
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(value);
+    if (failure != null) {
+      showErrorToast(failure.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 12),
+      child: Center(child: CalmLoading(size: 22)),
     );
   }
 }

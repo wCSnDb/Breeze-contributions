@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -13,6 +12,7 @@ import 'package:zephyr/page/comic_read/method/key.dart';
 import 'package:zephyr/page/comic_read/method/reader_gesture_logic.dart';
 import 'package:zephyr/page/comic_read/method/zoomed_scroll_handoff.dart';
 import 'package:zephyr/page/comic_read/widgets/layout/read_layout.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 阅读器输入控制器。
 ///
@@ -57,7 +57,10 @@ class ReaderInputController {
   bool _isCtrlPressed = false;
 
   bool get _isDesktopPlatform =>
-      !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+      !kIsWeb &&
+      (BreezePlatform.isWindows ||
+          BreezePlatform.isLinux ||
+          BreezePlatform.isMacOS);
 
   void setActionController(ReaderActionController controller) {
     actionController = controller;

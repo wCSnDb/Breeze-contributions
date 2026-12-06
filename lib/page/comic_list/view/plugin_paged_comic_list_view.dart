@@ -18,6 +18,8 @@ class PluginPagedComicListView extends StatelessWidget {
     required this.fnPath,
     required this.coreBuilder,
     required this.externBuilder,
+    this.initialPage = 1,
+    this.onPageChanged,
     this.shrinkWrap = false,
     this.physics,
     this.collectionTargetId,
@@ -30,6 +32,8 @@ class PluginPagedComicListView extends StatelessWidget {
   final String fnPath;
   final PluginPageCoreBuilder coreBuilder;
   final PluginPageExternBuilder externBuilder;
+  final int initialPage;
+  final ValueChanged<int>? onPageChanged;
   final bool shrinkWrap;
   final ScrollPhysics? physics;
   final String? collectionTargetId;
@@ -45,6 +49,8 @@ class PluginPagedComicListView extends StatelessWidget {
         fnPath: fnPath,
         coreBuilder: coreBuilder,
         externBuilder: externBuilder,
+        initialPage: initialPage,
+        onPageChanged: onPageChanged,
         suppressNeedLoginEvent: suppressNeedLoginEvent,
       )..loadInitial(),
       child: _PluginPagedComicListBody(
@@ -80,7 +86,7 @@ class _PluginPagedComicListBody extends StatefulWidget {
 
 class _PluginPagedComicListBodyState extends State<_PluginPagedComicListBody>
     with AutomaticKeepAliveClientMixin {
-  final ScrollController scrollController = ScrollController();
+  final ScrollController scrollController = CalmScrollController();
 
   @override
   bool get wantKeepAlive => true;

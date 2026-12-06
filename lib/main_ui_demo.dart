@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:zephyr/platform/desktop/desktop_window.dart';
 import 'package:zephyr/ui/ui.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 轻量独立入口：跳过 Rust / 数据库 / 后台服务，秒启秒热重载，专用于打磨基础组件视觉。
 /// 启动命令：flutter run -t lib/main_ui_demo.dart
@@ -13,7 +12,10 @@ void main() {
   runApp(const CalmUiDemoApp());
   // Breeze 的 Windows runner 创建的是隐藏窗口（无 WS_VISIBLE），
   // 需等首帧进入消息循环后再调 show()，避免冷启动双击 exe 时窗口句柄尚未就绪。
-  if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+  if (!kIsWeb &&
+      (BreezePlatform.isWindows ||
+          BreezePlatform.isMacOS ||
+          BreezePlatform.isLinux)) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _revealDesktopWindow());
   }
 }

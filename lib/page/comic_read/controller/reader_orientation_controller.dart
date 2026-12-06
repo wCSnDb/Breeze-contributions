@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:zephyr/util/device/responsive.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 管理阅读页临时使用的屏幕方向。
 ///
@@ -17,7 +16,7 @@ class ReaderOrientationController {
   }
 
   bool get _isSupportedPhone {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
+    if (kIsWeb || (!BreezePlatform.isAndroid && !BreezePlatform.isIOS)) {
       return false;
     }
 

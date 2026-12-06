@@ -10,6 +10,9 @@ import 'package:zephyr/network/http/plugin/qjs_image_runtime.dart';
 import 'package:zephyr/page/setting/real_sr/service/real_sr_super_resolution.dart';
 import 'package:zephyr/service/download/download_asset_store.dart';
 import 'package:zephyr/service/download/download_cancel_signal.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
+import 'package:zephyr/network/server/server_session.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 import 'package:zephyr/src/rust/api/simple.dart';
 import 'package:zephyr/src/rust/decode/decode.dart';
 import 'package:zephyr/type/enum.dart';
@@ -91,6 +94,23 @@ bool _parseIsJmResult(Object? decoded) {
   return decoded == true;
 }
 
+/// Web 图片地址：优先走 `breeze-server` 的插件图片代理，其次退回原始 URL。
+///
+/// 代理端点由服务端执行插件取图（带 Referer/UA 等插件内设置的请求头，并按需
+/// 做禁漫反混淆），浏览器只负责按 URL 渲染，不需要 `dart:io` 或本地字节日志。
+String _webPictureSource({required String from, required String url}) {
+  final trimmedUrl = url.trim();
+  final session = ServerSession.instance;
+  if (session.isConnected) {
+    final proxy = session.requireClient.buildPluginImageProxyUrl(
+      uuid: from,
+      url: trimmedUrl,
+    );
+    if (proxy.isNotEmpty) return proxy;
+  }
+  return trimmedUrl;
+}
+
 Future<String> getCachePicture({
   required String from,
   String url = '',
@@ -113,6 +133,13 @@ Future<String> getCachePicture({
   final directPath = path.trim();
   if (directPath.isEmpty) {
     return '404';
+  }
+
+  // Web：浏览器没有本地文件系统，也没有本地 QJS / FRB 解码能力。图片统一交给
+  // `breeze-server` 的插件图片代理端点（服务端执行插件、带请求头、按需反混淆），
+  // 这里只返回 HTTP URL，由 `NetworkImage` 直接渲染（见 `util/io/local_image.dart`）。
+  if (isWeb) {
+    return _webPictureSource(from: resolvedFrom, url: url);
   }
 
   final assetStore = DownloadAssetStore(
@@ -165,11 +192,39 @@ Future<String> getCachePicture({
     }
   }
 
+  final newCacheFilePath = await assetStore.canonicalCachePath();
+
+  // 3) 服务端已下载的资产：直接取字节写入本地 canonical 缓存。
+  //
+  // 服务端落盘前已经做过禁漫反混淆，这里不需要再走 decodeAndSaveImage，
+  // 也不依赖插件运行时（插件未安装 / 已禁用时仍可读服务端下载）。
+  final serverAssetBytes = await DownloadServiceManager.instance
+      .fetchServerAsset(
+        source: resolvedFrom,
+        comicId: cartoonId,
+        path: directPath,
+        chapterId: chapterId,
+        storageChapterId: storageChapterId,
+      );
+  if (serverAssetBytes != null && serverAssetBytes.isNotEmpty) {
+    try {
+      await saveImage(serverAssetBytes, newCacheFilePath);
+      if (pictureType == PictureType.page && applyRealSr) {
+        await RealSrSuperResolution.upscaleAndConvertToWebp(newCacheFilePath);
+      }
+      return newCacheFilePath;
+    } catch (e, s) {
+      logger.w(
+        'getCachePicture: 服务端图片写入缓存失败，回退在线下载: $newCacheFilePath',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  }
+
   if (url.isEmpty) {
     throw Exception('404');
   }
-
-  final newCacheFilePath = await assetStore.canonicalCachePath();
 
   extern = {...?extern};
   extern['priority'] ??= 0;

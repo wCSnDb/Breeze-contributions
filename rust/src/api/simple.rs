@@ -7,7 +7,6 @@ use rquickjs_playground::{configure_http_client, current_http_client_config};
 use std::sync::Once;
 use std::sync::atomic::Ordering;
 use tokio::sync::Semaphore;
-use xxhash_rust::xxh3::xxh3_128;
 
 static ENABLE_STACKTRACE: Once = Once::new();
 static ENABLE_LOG: Once = Once::new();
@@ -65,7 +64,7 @@ pub async fn anti_obfuscation_picture(image_info: decode::ImageInfo) -> Result<(
         .spawn_blocking(move || {
             // 许可必须覆盖整个阻塞任务的生命周期，而不是只覆盖任务提交过程。
             let _permit = permit;
-            decode::segmentation_picture_to_disk(image_info)
+            decode::segmentation_picture_to_disk(image_info.into())
         })
         .await
         .map_err(|err| anyhow!("anti-obfuscation task failed: {err}"))?
@@ -104,12 +103,12 @@ pub async fn zstd_decompress_bytes(encoded: Vec<u8>) -> Result<Vec<u8>> {
 
 #[frb]
 pub async fn pack_folder(dest_path: &str, pack_info: compressed::PackInfo) -> Result<()> {
-    compressed::pack_folder_zip(dest_path, pack_info).await
+    compressed::pack_folder(dest_path, pack_info.into()).await
 }
 
 #[frb]
 pub async fn pack_folder_zip(dest_path: &str, pack_info: compressed::PackInfo) -> Result<()> {
-    compressed::pack_folder_zip(dest_path, pack_info).await
+    compressed::pack_folder_zip(dest_path, pack_info.into()).await
 }
 
 #[frb]
@@ -150,8 +149,7 @@ pub async fn decompress_extreme(data: Vec<u8>) -> Result<Vec<u8>> {
 
 #[frb(sync)]
 pub fn encode_path(path: &str) -> Result<String> {
-    let hash = xxh3_128(path.as_bytes()).to_string();
-    Ok(format!("f_{hash}"))
+    Ok(breeze_core::paths::encode_path(path))
 }
 
 #[frb]

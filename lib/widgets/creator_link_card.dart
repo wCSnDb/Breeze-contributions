@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +7,7 @@ import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
 import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 import 'package:zephyr/type/enum.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 /// 作者（创作者）信息卡片：头像 + 昵称 + 附加信息行 + 可点击进入详情。
 ///
@@ -198,8 +197,8 @@ class _CreatorAvatarImage extends StatelessWidget {
                           child: SizedBox(
                             width: _size,
                             height: _size,
-                            child: Image.file(
-                              File(state.imagePath!),
+                            child: localImage(
+                              state.imagePath,
                               fit: BoxFit.cover,
                             ),
                           ),

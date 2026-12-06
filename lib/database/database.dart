@@ -10,7 +10,7 @@ import 'package:zephyr/database/repositories/reader_repository.dart';
 import 'package:zephyr/database/repositories/search_bookmark_repository.dart';
 import 'package:zephyr/database/repositories/unified_comic_repository.dart';
 import 'package:zephyr/database/repositories/user_setting_repository.dart';
-import 'package:zephyr/database/sqlite_database.dart';
+import 'package:zephyr/database/database_opener.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/model/comic_info_meta.dart';
 
@@ -19,8 +19,8 @@ import 'package:zephyr/model/comic_info_meta.dart';
 /// 业务侧（UI / BLoC / service）只依赖这层业务语义接口与 `repositories/` 下的
 /// 仓库接口，不接触 SQLite 句柄、裸 SQL、显式事务、`BreezeDatabase` 或 worker
 /// isolate 的重建细节：这些都留在 `lib/database/` 内部（SQLite 实现见
-/// [SqliteDatabase] / [SqlDatabase]），后续换成 C/S 实现时只需要提供另一个
-/// `Database` 实现，由服务端保证原子性。
+/// `SqliteDatabase`），Web（WASM）换成连 `breeze-server` 的 `RemoteDatabase`。
+/// 具体实现由 `database_opener.dart` 按平台选择。
 abstract interface class Database {
   /// 打开（或创建）应用数据库。
   static Future<Database> open({
@@ -28,7 +28,7 @@ abstract interface class Database {
     required String legacyObjectBoxDir,
     bool archiveLegacyData = false,
   }) {
-    return SqliteDatabase.open(
+    return openDatabase(
       path: path,
       legacyObjectBoxDir: legacyObjectBoxDir,
       archiveLegacyData: archiveLegacyData,

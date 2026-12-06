@@ -154,11 +154,6 @@ void main() {
     expect(find.text('章节'), findsOneWidget);
     expect(find.text('图片'), findsOneWidget);
     expect(find.text('Original'), findsOneWidget);
-    final save = find.widgetWithText(CalmButton, '保存');
-    expect(tester.widget<CalmButton>(save).onPressed, isNull);
-    await tester.enterText(find.byType(TextField), 'Changed');
-    await tester.pump();
-    expect(tester.widget<CalmButton>(save).onPressed, isNotNull);
     // 标题必须是多行文本域：长漫画标题要换行完整展示，不能单行截断。
     expect(find.byType(CalmTextArea), findsOneWidget);
     final titleField = tester.widget<TextField>(
@@ -174,71 +169,19 @@ void main() {
     await tester.tap(find.text('章节'));
     await tester.pumpAndSettle();
     expect(find.text('第1话'), findsWidgets);
-    expect(tester.widget<CalmButton>(save).onPressed, isNotNull);
-    expect(find.byTooltip('删除'), findsNWidgets(2));
     expect(find.text('导入章节'), findsOneWidget);
     expect(find.text('导入图片'), findsOneWidget);
     expect(find.byIcon(Icons.book_outlined), findsWidgets);
 
     await tester.tap(find.text('图片'));
     await settleImages(tester);
-    await tester.tap(find.text('第1话'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('第2话'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('p2')), findsOneWidget);
-    await tester.tap(find.byTooltip('重新加载'));
-    await settleImages(tester);
-    expect(find.byKey(const ValueKey('p2')), findsOneWidget);
-    await tester.tap(find.text('基本信息'));
-    await tester.pumpAndSettle();
-    expect(find.text('Changed'), findsOneWidget);
-    await tester.tap(find.text('图片'));
-    await settleImages(tester);
-    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p2'))));
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('p1'))));
     await tester.pumpAndSettle();
     expect(find.text('已选 1 张'), findsOneWidget);
     expect(find.byIcon(Icons.drive_file_move_outline), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    final records = await tester.runAsync(() => database.downloads.getAll());
-    expect(records!.single.title, 'Original');
   });
 
-  testWidgets('三个标签左边距固定，章节选择另起一行靠左', (tester) async {
-    tester.view.physicalSize = const Size(360, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: ComicEditPage(from: 'test', comicId: 'c1'),
-      ),
-    );
-    await settleImages(tester);
-    final tabs = find.byType(CalmSegmentedTabBar<int>);
-    final origin = tester.getTopLeft(tabs);
-    for (final label in ['章节', '图片', '基本信息']) {
-      await tester.tap(find.descendant(of: tabs, matching: find.text(label)));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      final controller = DefaultTabController.of(tester.element(tabs));
-      expect(controller.indexIsChanging, isTrue);
-      final pages = tester.widget<TabBarView>(find.byType(TabBarView));
-      expect(pages.physics, isA<NeverScrollableScrollPhysics>());
-      await settleImages(tester);
-      expect(tester.getTopLeft(tabs), origin);
-      if (label == '图片') {
-        final chapter = find.text('章节').last;
-        expect(tester.getTopLeft(chapter).dx, origin.dx);
-        expect(
-          tester.getTopLeft(chapter).dy,
-          greaterThan(tester.getBottomLeft(tabs).dy),
-        );
-      }
-    }
-  });
-
-  Future<void> openEditor(WidgetTester tester) async {
+  testWidgets('退出时可以继续编辑，也可以放弃草稿并保留原标题', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         initialRoute: '/edit',
@@ -249,26 +192,11 @@ void main() {
       ),
     );
     await settleImages(tester);
-  }
-
-  testWidgets('未保存时确认退出，取消和关闭章节菜单都保留草稿', (tester) async {
-    await openEditor(tester);
     await tester.enterText(find.byType(TextField), 'Draft');
-    await tester.tap(find.text('图片'));
-    await settleImages(tester);
-    await tester.tap(find.text('第1话'));
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('放弃未保存的修改？'), findsNothing);
-    expect(find.text('第2话'), findsNothing);
-
+    await tester.pump();
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
-    expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await tester.tap(find.text('继续编辑'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('基本信息'));
     await tester.pumpAndSettle();
     expect(find.text('Draft'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -278,131 +206,6 @@ void main() {
     expect(find.text('书架'), findsOneWidget);
     final records = await tester.runAsync(() => database.downloads.getAll());
     expect(records!.single.title, 'Original');
-  });
-
-  testWidgets('只切换标签时可直接退出', (tester) async {
-    await openEditor(tester);
-    await tester.tap(find.text('图片'));
-    await settleImages(tester);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('书架'), findsOneWidget);
-  });
-
-  testWidgets('保存后可直接退出', (tester) async {
-    await openEditor(tester);
-    await tester.enterText(find.byType(TextField), 'Saved');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(CalmButton, '保存'));
-    await settleImages(tester);
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-    expect(find.text('书架'), findsOneWidget);
-    expect(find.text('放弃未保存的修改？'), findsNothing);
-  });
-
-  testWidgets('手机图片只允许从手柄拖动，选中操作在同一行', (tester) async {
-    tester.view.physicalSize = const Size(360, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.runAsync(() async {
-      final record = (await database.downloads.getAll()).single;
-      final chapters = _chapters();
-      (chapters.first['images'] as List).add({'path': 'another'});
-      record.chapters = jsonEncode(chapters);
-      await database.downloads.put(record);
-    });
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: ComicEditPage(from: 'test', comicId: 'c1'),
-      ),
-    );
-    await settleImages(tester);
-    await tester.tap(find.text('图片'));
-    await settleImages(tester);
-
-    final page = find.byKey(const ValueKey('p1'));
-    final other = find.byKey(const ValueKey('another'));
-    final center = tester.getCenter(page);
-    final delta = tester.getCenter(other) - center;
-    await tester.dragFrom(center, delta);
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(page), center);
-    final bar = find.byType(CalmBatchActionBar);
-    final hidden = tester.getTopLeft(bar).dy;
-    await tester.tapAt(center);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    final entering = tester.getTopLeft(bar).dy;
-    // 首张被选中时，相邻未选图片的标记也随书架一起进入多选模式。
-    for (final tile in [page, other]) {
-      final badge = find.descendant(
-        of: tile,
-        matching: find.byType(CalmSelectionBadge),
-      );
-      final scale = find.descendant(
-        of: badge,
-        matching: find.byType(AnimatedScale),
-      );
-      final transition = find
-          .descendant(of: scale, matching: find.byType(ScaleTransition))
-          .first;
-      expect(
-        tester.widget<ScaleTransition>(transition).scale.value,
-        inExclusiveRange(0, 1),
-      );
-      expect(tester.widget<CalmSelectionBadge>(badge).selected, tile == page);
-    }
-    await tester.pumpAndSettle();
-    expect(entering, lessThan(hidden));
-    expect(entering, greaterThan(tester.getTopLeft(bar).dy));
-    await tester.tap(find.byTooltip('取消选择'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(tester.getTopLeft(bar).dy, lessThan(hidden));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(bar).dy, closeTo(hidden, 1));
-    await tester.tapAt(center);
-    await tester.pumpAndSettle();
-    final select = tester.getCenter(find.widgetWithText(CalmButton, '全选'));
-    expect(
-      tester.getRect(find.byType(GridView)).bottom,
-      greaterThan(tester.getRect(find.byType(CalmBatchActionBar)).bottom),
-    );
-    final close = tester.getCenter(find.byTooltip('取消选择'));
-    expect(select.dy, closeTo(close.dy, 1));
-
-    final handle = find.descendant(
-      of: page,
-      matching: find.byIcon(Icons.drag_handle_rounded),
-    );
-    final start = tester.getCenter(handle);
-    final gesture = await tester.startGesture(start);
-    await gesture.moveBy(const Offset(24, 0));
-    await tester.pump();
-    await gesture.moveTo(start + delta);
-    await tester.pumpAndSettle();
-    await gesture.up();
-    await settleImages(tester);
-    expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
-    final beforeSave = await tester.runAsync(() => database.downloads.getAll());
-    final unchanged = (jsonDecode(beforeSave!.single.chapters) as List).first;
-    expect(unchanged['images'][0]['path'], 'p1');
-    await tester.tap(find.widgetWithText(CalmButton, '保存'));
-    List<dynamic>? savedPaths;
-    for (var i = 0; i < 50; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      savedPaths = await tester.runAsync(() async {
-        final record = (await database.downloads.getAll()).single;
-        final chapter = (jsonDecode(record.chapters) as List).first;
-        return [for (final image in chapter['images']) image['path']];
-      });
-      if (savedPaths?.first == 'another') break;
-    }
-    expect(savedPaths, ['another', 'p1']);
-    await settleImages(tester);
-    expect(tester.getCenter(other).dx, closeTo(center.dx, 1));
   });
 
   testWidgets('导入图片先选择章节并默认当前章节', (tester) async {

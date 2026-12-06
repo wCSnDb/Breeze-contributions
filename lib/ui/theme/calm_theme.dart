@@ -60,6 +60,10 @@ class CalmColors extends ThemeExtension<CalmColors> {
   final Color surface;
   final Color surface2;
   final Color surfaceHover;
+
+  // Keep the tint while fading alpha. Transparent black produces a gray mid-frame.
+  Color hoverStart(Color tint) =>
+      isCalmWindows ? tint.withValues(alpha: 0) : Colors.transparent;
   final Color border;
   final Color borderStrong;
   final Color text;
@@ -140,7 +144,7 @@ class CalmColors extends ThemeExtension<CalmColors> {
         surface: surface,
         surface2: surface2,
         surfaceHover: Color.alphaBlend(
-          Colors.white.withValues(alpha: 0.06),
+          (isCalmWindows ? palette.accent : Colors.white).withValues(alpha: 0.06),
           surface2,
         ),
         border: Colors.white.withValues(alpha: 0.07),
@@ -169,7 +173,7 @@ class CalmColors extends ThemeExtension<CalmColors> {
       surface: surface,
       surface2: surface2,
       surfaceHover: Color.alphaBlend(
-        const Color(0xFF0F172A).withValues(alpha: 0.045),
+        (isCalmWindows ? palette.accent : const Color(0xFF0F172A)).withValues(alpha: isCalmWindows ? 0.09 : 0.045),
         surface2,
       ),
       border: const Color(0xFF0F172A).withValues(alpha: 0.06),
@@ -793,6 +797,11 @@ class CalmMetrics {
       forMode(resolveLayoutMode(context));
 }
 
+bool get isCalmWindows => defaultTargetPlatform == TargetPlatform.windows;
+
+Duration calmHoverDuration(Duration usual) =>
+    isCalmWindows ? const Duration(milliseconds: 90) : usual;
+
 class CalmTheme {
   const CalmTheme._();
 
@@ -800,8 +809,8 @@ class CalmTheme {
     switch (defaultTargetPlatform) {
       case TargetPlatform.windows:
         return (
-          'Microsoft YaHei UI',
-          const ['Microsoft YaHei', 'Segoe UI', 'Noto Sans CJK SC'],
+          'Noto Sans SC',
+          const ['Noto Sans CJK SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI'],
         );
       case TargetPlatform.macOS:
       case TargetPlatform.iOS:
@@ -915,6 +924,7 @@ class CalmTheme {
       tabBarTheme: const TabBarThemeData(dividerColor: Colors.transparent),
       // 默认去掉水波纹：墨水屏不会糊残影，其他平台也更克制。
       splashFactory: splashFactory,
+      hoverColor: isCalmWindows ? calm.accentSoft : null,
       highlightColor: Colors.transparent,
       tooltipTheme: TooltipThemeData(
         waitDuration: const Duration(milliseconds: 450),
@@ -955,6 +965,10 @@ extension CalmThemeContextX on BuildContext {
 }
 
 /// 统一 CJK / 拉丁混排的居中行高配置，避免 Windows 微软雅黑在胶囊内偏下。
+TextHeightBehavior get calmLabelHeightBehavior => isCalmWindows
+    ? const TextHeightBehavior(leadingDistribution: TextLeadingDistribution.even)
+    : kCalmTextHeightBehavior;
+
 const TextHeightBehavior kCalmTextHeightBehavior = TextHeightBehavior(
   applyHeightToFirstAscent: false,
   applyHeightToLastDescent: false,
@@ -962,6 +976,8 @@ const TextHeightBehavior kCalmTextHeightBehavior = TextHeightBehavior(
 );
 
 StrutStyle calmStrut(double fontSize, {double height = 1.2}) {
+  // Let Windows shape the line with its actual font, including user-selected fonts.
+  if (isCalmWindows) return StrutStyle.disabled;
   return StrutStyle(
     fontSize: fontSize,
     height: height,

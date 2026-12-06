@@ -403,13 +403,14 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
       stream: sceneCubit?.stream,
       builder: (context, _) {
         Widget? actions;
-        if (sceneCubit != null && sceneCubit.state.scene?.filter != null) {
+        if (sceneCubit != null && sceneCubit.state.canOpenFilter) {
           actions = Padding(
             key: const ValueKey('scene-filter'),
             padding: const EdgeInsetsDirectional.only(end: 6),
             child: CalmIconButton(
               icon: Icons.tune_rounded,
               tooltip: t.comicList.filter,
+              selected: sceneCubit.state.hasActiveFilter,
               onPressed: () => openPluginHomeFilterDialog(context, sceneCubit),
             ),
           );

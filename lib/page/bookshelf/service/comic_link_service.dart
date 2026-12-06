@@ -70,6 +70,31 @@ class ComicLinkService {
     return database.links.listActiveByComic(comicUniqueKey, type.name);
   }
 
+  /// 漫画在某类型下第一条 active 链接所在的路径。
+  ///
+  /// 根目录返回 [kComicFolderRootPath]（空串），没有任何链接返回 null；
+  /// 文件夹已被软删除时按根目录处理，避免把悬空 syncId 当成有效路径。
+  static Future<String?> firstActivePath(
+    String comicUniqueKey,
+    ComicFolderType type, {
+    Database? db,
+  }) async {
+    final links = await (db ?? database).links.listActiveByComic(
+      comicUniqueKey,
+      type.name,
+    );
+    if (links.isEmpty) return null;
+    final folderSyncId = links.first.folderSyncId;
+    if (folderSyncId == null || folderSyncId.isEmpty) {
+      return kComicFolderRootPath;
+    }
+    final folders = await (db ?? database).folders.listActiveByType(type.name);
+    final syncIdMap = {for (final folder in folders) folder.syncId: folder};
+    final folder = syncIdMap[folderSyncId];
+    if (folder == null) return kComicFolderRootPath;
+    return ComicFolderService.folderPath(folder, syncIdMap: syncIdMap);
+  }
+
   /// 把漫画添加到指定路径
   static Future<ComicLink> addComic(
     String comicUniqueKey,

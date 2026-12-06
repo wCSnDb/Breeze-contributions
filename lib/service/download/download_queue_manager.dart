@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/main.dart';
@@ -18,6 +17,7 @@ import 'package:zephyr/util/error/error_filter.dart';
 import 'package:zephyr/util/system/macos_activity.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const _kQjsRuntimeCancelledMessage = '__QJS_RUNTIME_CANCELLED__';
 
@@ -218,17 +218,17 @@ class DownloadQueueManager {
         _isProcessing = false;
         return;
       }
-      if (Platform.isMacOS) {
+      if (BreezePlatform.isMacOS) {
         MacOSActivity.stop();
       }
       _isProcessing = false;
-      if (Platform.isAndroid) {
+      if (BreezePlatform.isAndroid) {
         await ForegroundTaskService.instance.stop();
       }
       return;
     }
 
-    if (Platform.isMacOS) {
+    if (BreezePlatform.isMacOS) {
       MacOSActivity.start();
     }
     _isProcessing = true;
@@ -298,7 +298,7 @@ class DownloadQueueManager {
         ),
       );
 
-      if (!Platform.isAndroid) {
+      if (!BreezePlatform.isAndroid) {
         showSuccessToast(
           t.download.toastDownloadComplete(comicName: displayName),
         );
@@ -360,7 +360,7 @@ class DownloadQueueManager {
           task: currentDbTask,
           error: e,
         );
-        if (!failureDialogShown && !Platform.isAndroid) {
+        if (!failureDialogShown && !BreezePlatform.isAndroid) {
           showErrorToast(
             t.download.toastDownloadFailed(
               comicName: displayName,
@@ -639,35 +639,4 @@ Future<bool> _isTaskGoneOrCompleted(int id) async {
   }
 
   return task.isCompleted || !task.isDownloading;
-}
-
-/// 启动一个单章节下载任务。
-///
-/// 所有平台都会把任务写入数据库，由 [DownloadQueueManager] 统一调度。
-/// Android 端会确保前台服务在跑（若保活已开启则复用），前台服务本身不管理下载逻辑。
-Future<void> startDownloadTask(DownloadTaskJson task) async {
-  logger.d(
-    'startDownloadTask: comicId=${task.comicId}, chapter=${task.chapterKey}',
-  );
-
-  await DownloadQueueManager.instance.addTask(task);
-
-  if (Platform.isAndroid) {
-    await ForegroundTaskService.instance.start();
-  }
-}
-
-/// 批量启动单章节下载任务（多选下载）。
-Future<void> startDownloadTasks(List<DownloadTaskJson> tasks) async {
-  for (final task in tasks) {
-    logger.d(
-      'startDownloadTasks: comicId=${task.comicId}, chapter=${task.chapterKey}',
-    );
-  }
-
-  await DownloadQueueManager.instance.addTasks(tasks);
-
-  if (tasks.isNotEmpty && Platform.isAndroid) {
-    await ForegroundTaskService.instance.start();
-  }
 }

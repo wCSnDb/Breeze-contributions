@@ -69,6 +69,9 @@ class Ncnn {
   /// ncnn 枚举到的 Vulkan 设备数；-1 表示当前库没有导出该诊断符号。
   int get gpuCount => _bindings.getGpuCount?.call() ?? -1;
 
+  /// 当前加载的 `libncnn.so` 是否编入了 Vulkan 支持。
+  bool get supportsVulkan => _bindings.netSetVulkanDevice != null;
+
   /// 跑一个单层 ReLU 图，验证 param/model/extractor/mat 全链路。
   ///
   /// param 用内存加载，不依赖模型文件；返回值应与
@@ -95,8 +98,7 @@ class Ncnn {
       throw const NcnnException('ncnn_option_create failed');
     }
 
-    final param =
-        '7767517\n1 2\nReLU relu 1 1 input output\n'.toNativeUtf8();
+    final param = '7767517\n1 2\nReLU relu 1 1 input output\n'.toNativeUtf8();
     // ReLU 没有权重，ncnn 仍要求走一次 load_model；给一个空 buffer 即可。
     final model = calloc<Uint8>(1);
     final inputName = 'input'.toNativeUtf8();
@@ -190,9 +192,8 @@ class Ncnn {
     }
 
     final paramText = utf8.decode(param).toNativeUtf8();
-    final modelPtr = model.isEmpty
-        ? calloc<Uint8>(1)
-        : malloc<Uint8>(model.length);
+    final modelPtr =
+        model.isEmpty ? calloc<Uint8>(1) : malloc<Uint8>(model.length);
     if (model.isNotEmpty) {
       modelPtr.asTypedList(model.length).setAll(0, model);
     }
@@ -229,8 +230,7 @@ class Ncnn {
       }
 
       final netOption = _bindings.netGetOption(net);
-      final vulkanActive =
-          netOption != nullptr &&
+      final vulkanActive = netOption != nullptr &&
           _bindings.optionGetUseVulkanCompute(netOption) != 0;
 
       keep = true;
@@ -343,8 +343,7 @@ class Ncnn {
       // ncnn 在 Vulkan 设备无效时会静默把 use_vulkan_compute 改成 false，
       // 因此 load 之后必须回读 net 的实际 option，不能只看请求参数。
       final netOption = _bindings.netGetOption(net);
-      final vulkanActive =
-          netOption != nullptr &&
+      final vulkanActive = netOption != nullptr &&
           _bindings.optionGetUseVulkanCompute(netOption) != 0;
 
       inputMat = _bindings.matFromPixels(
@@ -447,14 +446,14 @@ class Waifu2xModel {
     required Pointer<Utf8> inputNamePtr,
     required Pointer<Utf8> outputNamePtr,
     required bool vulkanActive,
-  }) : _bindings = bindings,
-       _net = net,
-       _option = option,
-       _paramPtr = paramPtr,
-       _modelPtr = modelPtr,
-       _inputNamePtr = inputNamePtr,
-       _outputNamePtr = outputNamePtr,
-       _vulkanActive = vulkanActive;
+  })  : _bindings = bindings,
+        _net = net,
+        _option = option,
+        _paramPtr = paramPtr,
+        _modelPtr = modelPtr,
+        _inputNamePtr = inputNamePtr,
+        _outputNamePtr = outputNamePtr,
+        _vulkanActive = vulkanActive;
 
   final NcnnBindings _bindings;
   final Pointer<Void> _net;

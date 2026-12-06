@@ -49,19 +49,19 @@ void main() {
       findsOneWidget,
     );
 
-    // 向下滚动以覆盖其余分组
-    await tester.scrollUntilVisible(
-      find.text(t.settings.sectionAdvanced),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text(t.settings.sectionGeneralAndNetwork), findsOneWidget);
-    expect(find.text(t.settings.sectionDataAndStorage), findsOneWidget);
-    expect(find.text(t.settings.sectionAdvanced), findsOneWidget);
+    // 逐组滚动到可见再断言：ListView 会回收离屏分组，不能一次滚到底再回头找。
+    Future<void> scrollTo(String text) async {
+      await tester.scrollUntilVisible(
+        find.text(text),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
 
     // 第 2 组：常规与网络（书架设置、应用行为、内容与网络）
+    await scrollTo(t.settings.sectionGeneralAndNetwork);
     final generalCard = find.ancestor(
       of: find.text(t.settings.bookshelf),
       matching: find.byType(CalmCard),
@@ -82,6 +82,7 @@ void main() {
     );
 
     // 第 3 组：数据与存储（存储）
+    await scrollTo(t.settings.sectionDataAndStorage);
     final storageCard = find.ancestor(
       of: find.text(t.settings.storage),
       matching: find.byType(CalmCard),
@@ -95,7 +96,14 @@ void main() {
       findsNothing,
     );
 
-    // 第 4 组：高级选项（调试）
+    // 第 4 组：远程下载（服务器地址、连接测试、下载位置）
+    await scrollTo(t.settings.sectionRemoteDownload);
+    expect(find.text(t.settings.serverUrl), findsOneWidget);
+    expect(find.text(t.settings.serverUrlTest), findsOneWidget);
+    expect(find.text(t.settings.downloadTarget), findsOneWidget);
+
+    // 第 5 组：高级选项（调试）
+    await scrollTo(t.settings.sectionAdvanced);
     final advancedCard = find.ancestor(
       of: find.text(t.settings.debug),
       matching: find.byType(CalmCard),
@@ -105,5 +113,26 @@ void main() {
       find.descendant(of: advancedCard, matching: find.text(t.settings.realSr)),
       findsNothing,
     );
+  });
+
+  testWidgets('GlobalSettingPage 在非开发模式下隐藏 C/S 与远程下载入口', (tester) async {
+    await LocaleSettings.setLocale(AppLocale.zhCn);
+    final cubit = _TestGlobalSettingCubit();
+
+    await tester.pumpWidget(
+      BlocProvider<GlobalSettingCubit>.value(
+        value: cubit,
+        child: MaterialApp(
+          theme: ThemeData.light(useMaterial3: true),
+          home: const GlobalSettingPage(showServerEntriesOverride: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.settings.sectionRemoteDownload), findsNothing);
+    expect(find.text(t.settings.clientModeTitle), findsNothing);
+    expect(find.text(t.settings.serverUrl), findsNothing);
+    expect(find.text(t.settings.downloadTarget), findsNothing);
   });
 }

@@ -388,7 +388,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
   void initState() {
     super.initState();
     _activeIndex = widget.metrics.selectedIndex;
-    _scrollController = ScrollController(initialScrollOffset: _initialOffset());
+    _scrollController = CalmScrollController(initialScrollOffset: _initialOffset());
     // 菜单挂在 OverlayEntry 里，是路由 FocusScope 的兄弟节点而不是子节点，
     // 所以 autofocus 会被 FocusManager 丢弃（scope.focusedChild 非空）。
     // 必须等首帧挂载完成后显式请求焦点，键盘导航才可用。
@@ -569,7 +569,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
         ? selectedColor
         : isActive
         ? hoverColor
-        : Colors.transparent;
+        : c.hoverStart(hoverColor);
     final disabledColor = c.text3;
     final iconColor = entry.enabled ? c.text2 : disabledColor;
 
@@ -587,7 +587,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
             fit: StackFit.passthrough,
             children: [
               AnimatedContainer(
-                duration: _kItemAnimationDuration,
+                duration: calmHoverDuration(_kItemAnimationDuration),
                 curve: Curves.easeOut,
                 padding: const EdgeInsets.symmetric(
                   horizontal: _kItemHPadding,
@@ -1160,7 +1160,7 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
                 ? () => setState(() => _isPressed = false)
                 : null,
             child: AnimatedContainer(
-              duration: _kItemAnimationDuration,
+              duration: calmHoverDuration(_kItemAnimationDuration),
               curve: Curves.easeOut,
               constraints: BoxConstraints(
                 maxWidth: 180,
@@ -1180,7 +1180,7 @@ class _FluentDropdownState<T> extends State<FluentDropdown<T>>
                       widget.displayValue,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textHeightBehavior: kCalmTextHeightBehavior,
+                      textHeightBehavior: calmLabelHeightBehavior,
                       strutStyle: calmStrut(m.body),
                       style: textStyle?.copyWith(
                         fontSize: m.body,

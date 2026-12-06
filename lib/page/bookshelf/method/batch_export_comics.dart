@@ -14,6 +14,7 @@ import 'package:zephyr/util/ohos/file_bridge.dart';
 import 'package:zephyr/util/system/permission.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 批量导出选中的已下载漫画。
 ///
@@ -100,7 +101,7 @@ Future<String> _createBatchStagingDir() async {
 }
 
 Future<ExportType?> _pickBatchExportType(BuildContext context) async {
-  if (Platform.isIOS || isOhos) return ExportType.zip;
+  if (BreezePlatform.isIOS || isOhos) return ExportType.zip;
   // CalmUI 自适应弹窗：手机底部抽屉、平板与桌面居中卡片，与全应用选型弹窗一致。
   return showCalmDialog<ExportType>(
     context,
@@ -142,14 +143,14 @@ Future<ExportType?> _pickBatchExportType(BuildContext context) async {
 
 Future<String?> _resolveBatchExportDirectory() async {
   // iOS 无目录选择器，导出到应用 Documents（可在「文件」App 中访问）
-  if (Platform.isIOS) {
+  if (BreezePlatform.isIOS) {
     return createDownloadDir();
   }
   final customPath = globalSetting.customExportPath.trim();
   if (customPath.isNotEmpty) {
     return customPath;
   }
-  if (Platform.isAndroid) {
+  if (BreezePlatform.isAndroid) {
     final granted = await requestExportPermission();
     if (!granted) {
       throw StateError(t.comicInfo.exportPermissionDenied);

@@ -1,7 +1,7 @@
 name: zephyr
 description: "使用Flutter开发的漫画阅读应用，使用插件提供漫画源支持。"
 publish_to: none
-version: 3.1.2+2226
+version: 3.1.3+2226
 
 environment:
   sdk: ^3.13.0
@@ -42,10 +42,12 @@ dependencies:
     path: third_party/desktop_webview_linux # 网络: Linux专用的webview
   url_launcher: ^6.3.1 # 网络: 调起系统链接
   connectivity_plus: ^7.1.0 # 网络: 状态监听
-  html: ^0.15.5+1 # 网络: HTML 解析
   flutter_socks_proxy: ^0.0.3 # 网络: SOCKS5 代理配置
   minio: ^3.5.8 # 网络: 对象存储
   typed_data: ^1.4.0 # 类型扩展
+  http: ^1.6.0 # 网络: breeze-server HTTP 客户端（纯 Dart，Web 可复用）
+  web_socket_channel: ^3.0.3 # 网络: breeze-server 实时事件（纯 Dart，Web 可复用）
+  web: ^1.1.2 # 网络: Web 端浏览器下载（package:web + dart:js_interop，WASM 安全）
 
   # 数据模型与本地存储
   json_annotation: ^4.12.0 # 模型: JSON 注解

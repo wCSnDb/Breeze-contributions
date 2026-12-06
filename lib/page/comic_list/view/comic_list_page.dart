@@ -6,6 +6,7 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/comic_list/cubit/comic_list_cubit.dart';
 import 'package:zephyr/page/comic_list/models/comic_list_scene.dart';
 import 'package:zephyr/page/comic_list/scene_filter/plugin_list_filter_dialog.dart';
+import 'package:zephyr/page/comic_list/scene_filter/plugin_list_filter_schema.dart';
 import 'package:zephyr/page/comic_list/view/plugin_paged_comic_list_view.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/error_view.dart';
@@ -69,11 +70,11 @@ class _ComicListViewState extends State<_ComicListView>
           maxContentWidth: null,
           actions: [
             CalmAnimatedAction(
-              child: state.requiresFilter
+              child: state.canOpenFilter
                   ? CalmIconButton(
                       icon: Icons.tune_rounded,
                       tooltip: t.comicList.filter,
-                      selected: _hasActiveFilter(state),
+                      selected: state.hasActiveFilter,
                       onPressed: () => _openFilterDialog(context),
                     )
                   : null,
@@ -83,21 +84,6 @@ class _ComicListViewState extends State<_ComicListView>
         );
       },
     );
-  }
-
-  /// 当前筛选是否偏离插件给的默认值（用于顶栏筛选入口的激活态）。
-  bool _hasActiveFilter(ComicListState state) {
-    final bundle = state.filterBundle;
-    if (bundle == null || state.filterSelections.isEmpty) {
-      return false;
-    }
-    final defaults = bundle.defaultSelections;
-    for (final entry in state.filterSelections.entries) {
-      if (defaults[entry.key] != entry.value) {
-        return true;
-      }
-    }
-    return false;
   }
 
   Widget _buildBody(BuildContext context, ComicListState state) {
@@ -176,10 +162,15 @@ class _ComicListViewState extends State<_ComicListView>
     );
 
     return PluginPagedComicListView(
-      key: ValueKey('${request.fnPath}_${listCore}_$listExtern'),
+      key: ValueKey(
+        '${request.fnPath}_${listCore}_${listExtern}_${state.startPage}_${state.pageJumpNonce}',
+      ),
       pluginId: state.currentFrom,
       fnPath: request.fnPath,
-      coreBuilder: (page) => {'page': page, ...listCore},
+      initialPage: state.startPage,
+      onPageChanged: (page) =>
+          context.read<ComicListCubit>().updateCurrentPage(page),
+      coreBuilder: (page) => {...listCore, 'page': page},
       externBuilder: (_) => listExtern,
       collectionTargetId: collectionTargetId,
       detailed: context
@@ -209,27 +200,36 @@ class _ComicListViewState extends State<_ComicListView>
   Future<void> _openFilterDialog(BuildContext context) async {
     final cubit = context.read<ComicListCubit>();
 
-    if (!cubit.state.hasResolvedFilter) {
+    if (cubit.state.requiresFilter && !cubit.state.hasResolvedFilter) {
       await cubit.loadFilter();
     }
 
+    if (!context.mounted) {
+      return;
+    }
+
     final bundle = cubit.state.filterBundle;
-    if (!context.mounted || bundle == null) {
+    if (cubit.state.requiresFilter && bundle == null) {
       return;
     }
 
     final result = await PluginListFilterDialog.show(
       context,
-      scheme: bundle.scheme,
+      scheme:
+          bundle?.scheme ?? const PluginListFilterSchema(title: '', fields: []),
       initialSelections: cubit.state.filterSelections.isNotEmpty
           ? cubit.state.filterSelections
-          : bundle.defaultSelections,
+          : (bundle?.defaultSelections ?? const <String, String>{}),
+      currentPage: cubit.state.currentPage,
     );
 
     if (result == null || !context.mounted) {
       return;
     }
 
-    cubit.applyFilterSelections(result);
+    cubit.applyFilterResult(
+      selections: result.selections,
+      jumpPage: result.jumpPage,
+    );
   }
 }

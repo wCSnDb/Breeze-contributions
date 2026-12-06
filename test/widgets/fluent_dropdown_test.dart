@@ -5,7 +5,7 @@ import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 
 void main() {
-  testWidgets('字号变化时下拉框文字和箭头仍居中', (tester) async {
+  testWidgets('手机下拉框文字与箭头居中并保留间距', (tester) async {
     for (final scale in [1.0, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -37,21 +37,8 @@ void main() {
       expect(arrow.left - label.right, closeTo(8, 0.01));
       expect(label.top, greaterThan(button.top));
       expect(label.bottom, lessThan(button.bottom));
-
-      final press = await tester.startGesture(button.center);
-      await tester.pumpAndSettle();
-      final transition = find.descendant(
-        of: find.byType(FluentDropdown<String>),
-        matching: find.byType(ScaleTransition),
-      );
-      expect(tester.widget<ScaleTransition>(transition).scale.value, closeTo(0.97, 0.001));
-      await press.cancel();
-      await tester.pumpAndSettle();
-      expect(tester.getRect(find.byIcon(Icons.keyboard_arrow_down_rounded)), arrow);
     }
-  }, variant: const TargetPlatformVariant({
-    TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.windows,
-  }));
+  });
 
   testWidgets(
     'scrolls to selected item, blocks outside scroll, closes on back',

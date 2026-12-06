@@ -3,6 +3,7 @@ export 'package:zephyr/page/comic_info/widgets/comic_operation.dart';
 export 'package:zephyr/page/comic_info/widgets/cover.dart';
 export 'package:zephyr/page/comic_info/widgets/creator_info.dart';
 export 'package:zephyr/page/comic_info/widgets/eps.dart';
+export 'package:zephyr/page/comic_info/widgets/chapter_download_picker.dart';
 export 'package:zephyr/page/comic_info/widgets/episode_download_controller.dart';
 export 'package:zephyr/page/comic_info/widgets/particulars.dart';
 export 'package:zephyr/page/comic_info/widgets/recommend.dart';

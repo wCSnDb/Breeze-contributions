@@ -3,8 +3,11 @@ import 'dart:io';
 
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global.dart';
 import 'package:zephyr/network/http/picture/picture.dart';
+import 'package:zephyr/service/download/remote_export.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/download/models/download_chapter.dart';
 import 'package:zephyr/page/download/models/unified_comic_download.dart';
@@ -15,6 +18,7 @@ import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/widgets/toast.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const Set<String> _kWindowsReservedNames = {
   'CON',
@@ -53,16 +57,16 @@ const int _kMinTitleLength = 20;
 const int _kMinChapterLength = 30;
 
 int _getMaxPathLength() {
-  if (Platform.isWindows) return _kWindowsMaxPath;
-  if (Platform.isMacOS) return _kMacOSMaxPath;
-  if (Platform.isIOS) return _kIOSMaxPath;
-  if (Platform.isLinux) return _kLinuxMaxPath;
-  if (Platform.isAndroid) return _kAndroidMaxPath;
+  if (BreezePlatform.isWindows) return _kWindowsMaxPath;
+  if (BreezePlatform.isMacOS) return _kMacOSMaxPath;
+  if (BreezePlatform.isIOS) return _kIOSMaxPath;
+  if (BreezePlatform.isLinux) return _kLinuxMaxPath;
+  if (BreezePlatform.isAndroid) return _kAndroidMaxPath;
   return _kLinuxMaxPath;
 }
 
 int _pathLength(String value) {
-  if (Platform.isWindows) return value.length;
+  if (BreezePlatform.isWindows) return value.length;
   return _utf8Length(value);
 }
 
@@ -73,7 +77,7 @@ String _truncateToPathLength(
   int maxLength, {
   String suffix = '',
 }) {
-  if (Platform.isWindows) {
+  if (BreezePlatform.isWindows) {
     return _truncateToUtf16CodeUnits(value, maxLength, suffix: suffix);
   }
   return _truncateToUtf8Bytes(value, maxLength, suffix: suffix);
@@ -134,7 +138,35 @@ Future<String> exportComic(
   ExportType type,
   String from, {
   String? path,
-}) {
+}) async {
+  // 本机没有下载记录、但服务端有时，直接走服务端流式导出：
+  // ZIP 直接把字节流写到目标文件，文件夹模式先落临时 ZIP 再解压，
+  // 都不再逐张图片回源。
+  //
+  // 完整 C/S 模式下「本地库」本身就是服务端那份库，记录一定存在但文件不在本机，
+  // 因此必须优先走服务端导出。
+  final manager = DownloadServiceManager.instance;
+  final serverBacked = AppClientModeStore.isServerMode;
+  if (serverBacked ||
+      !await manager.isLocalComic(from: from, comicId: comicId)) {
+    final client = manager.serverClient;
+    if (client != null &&
+        await manager.isServerComic(from: from, comicId: comicId)) {
+      final result = await exportServerComic(
+        client: client,
+        source: from,
+        comicId: comicId,
+        type: type,
+        exportPath: path,
+      );
+      if (type == ExportType.folder) {
+        showSuccessToast(t.comicInfo.exportFolderComplete(title: result.title));
+      } else {
+        showSuccessToast(t.comicInfo.exportZipComplete(title: result.title));
+      }
+      return result.path;
+    }
+  }
   if (type == ExportType.folder) {
     return _exportComicAsFolder(comicId, from: from, exportPath: path);
   }

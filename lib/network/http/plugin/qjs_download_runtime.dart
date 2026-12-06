@@ -5,6 +5,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/network/http/plugin/qjs_call_exception.dart';
 import 'package:zephyr/plugin/plugin_registry_service.dart';
+import 'package:zephyr/plugin/plugin_runtime_bridge.dart';
 import 'package:zephyr/plugin/plugin_runtime_manager.dart';
 import 'package:zephyr/service/download/download_cancel_signal.dart';
 import 'package:zephyr/src/rust/api/qjs.dart';
@@ -253,7 +254,7 @@ Future<QjsCallResult> executeQjsCall({
     argsJson: argsJson,
     runtimeName: runtimeName,
     taskGroupKey: taskGroupKey,
-    call: qjsTaskCall,
+    call: PluginRuntimeBridge.I.taskCall,
   );
 }
 
@@ -304,7 +305,7 @@ Future<void> cancelTrackedQjsTasks({
   await Future.wait(
     runtimeNames.map((runtimeName) async {
       try {
-        final result = await qjsCancelTasksByGroup(
+        final result = await PluginRuntimeBridge.I.cancelTasksByGroup(
           runtimeName: runtimeName,
           taskGroupKey: taskGroupKey,
         );

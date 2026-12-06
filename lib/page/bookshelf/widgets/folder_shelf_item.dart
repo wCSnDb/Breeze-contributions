@@ -5,7 +5,7 @@ import 'package:zephyr/type/pipe.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart'
-    show kComicCardBorderRadius;
+    show buildComicCardShadow, kComicCardBorderRadius;
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 
@@ -77,7 +77,7 @@ class FolderShelfItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: radius,
-          boxShadow: isSelected ? c.shadowMd : c.shadowSm,
+          boxShadow: buildComicCardShadow(context, selected: isSelected),
         ),
         // 描边用 foregroundDecoration：普通 decoration 的边框会被封面盖住。
         child: Container(
@@ -262,7 +262,10 @@ class FolderShelfItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected && selectionMode ? c.accentSoft : c.surface,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: c.shadowSm,
+                boxShadow: buildComicCardShadow(
+                  context,
+                  selected: isSelected && selectionMode,
+                ),
               ),
               // 同样用 foregroundDecoration 画选中描边：不能被左侧封面盖住。
               foregroundDecoration: BoxDecoration(

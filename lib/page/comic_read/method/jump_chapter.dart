@@ -7,7 +7,7 @@ import 'package:zephyr/page/comic_info/comic_info.dart';
 import 'package:zephyr/page/download/adapters/download_chapter_adapter.dart';
 import 'package:zephyr/page/download/adapters/download_chapter_matcher.dart';
 import 'package:zephyr/page/download/models/download_chapter.dart';
-import 'package:zephyr/service/download/download_task_repository.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/page/comic_read/type/chapter_extern.dart';
 import 'package:zephyr/type/enum.dart';
@@ -76,13 +76,13 @@ class JumpChapter {
     DownloadChapter useChapter = chapter;
     if (resolvedEntryType == ComicEntryType.normal ||
         resolvedEntryType == ComicEntryType.history) {
-      const repository = DownloadTaskRepository();
-      final lookup = await repository.lookupDownloadedChapter(
-        from: from,
-        comicId: comicId,
-        chapterKeys: <String>[chapter.id, chapter.effectiveRequestId],
-        includeRecord: true,
-      );
+      final lookup = await DownloadServiceManager.instance
+          .lookupDownloadedChapter(
+            from: from,
+            comicId: comicId,
+            chapterKeys: <String>[chapter.id, chapter.effectiveRequestId],
+            includeRecord: true,
+          );
       final local = lookup.chapter;
       final record = lookup.record;
       if (local != null && record != null) {

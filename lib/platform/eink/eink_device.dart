@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:zephyr/config/global/global_setting.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 墨水屏阅读器识别。
 ///
@@ -26,7 +25,7 @@ class EinkDevice {
 
   static Future<bool>? _cached;
 
-  static bool get isDetectable => !kIsWeb && Platform.isAndroid;
+  static bool get isDetectable => !kIsWeb && BreezePlatform.isAndroid;
 
   static Future<bool> detect() => _cached ??= _detect();
 

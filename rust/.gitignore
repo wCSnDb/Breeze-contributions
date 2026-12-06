@@ -1,3 +1,5 @@
 /target
 **/dist/**
 /assets/**/*
+# breeze-core 编译期下载的内置插件 bundle（见 breeze-core/build.rs）
+/breeze-core/assets/**/*

@@ -365,7 +365,7 @@ class _FollowList extends StatelessWidget {
                 unreadChapterCount: state.unreadChapterCount(follow),
               );
             },
-          );
+          ).withWindowsWheel();
         },
       ),
     );

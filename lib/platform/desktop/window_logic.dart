@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,8 +9,12 @@ import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/platform/desktop/desktop_window.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
-bool isDesktop = Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+bool isDesktop =
+    BreezePlatform.isWindows ||
+    BreezePlatform.isLinux ||
+    BreezePlatform.isMacOS;
 
 enum DesktopCloseBehavior {
   ask,
@@ -115,7 +118,9 @@ class WindowLogic {
   }
 
   static Future<void> _saveWindowState(BuildContext context) async {
-    if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
+    if (!BreezePlatform.isWindows &&
+        !BreezePlatform.isMacOS &&
+        !BreezePlatform.isLinux) {
       return;
     }
 

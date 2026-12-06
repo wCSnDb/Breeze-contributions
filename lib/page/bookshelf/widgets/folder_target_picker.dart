@@ -123,7 +123,32 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
   late List<ComicFolder> _folders = widget.initialFolders;
   late Map<String, ComicFolder> _syncIdMap = widget.initialSyncIdMap;
   late Map<String, String> _pathMap = widget.initialPathMap;
-  final Set<String> _expandedPaths = <String>{};
+
+  /// 展开状态按路径存：新建文件夹后路径集合会重建，用路径做 key 才不会丢。
+  late final Set<String> _expandedPaths = _initialExpandedPaths();
+
+  /// 预选中子文件夹时把祖先链一并展开，否则用户看到「已勾选」却找不到它。
+  Set<String> _initialExpandedPaths() {
+    final expanded = <String>{};
+    for (final path in widget.selected.value) {
+      var candidate = _parentPathOf(path);
+      while (candidate.isNotEmpty) {
+        expanded.add(candidate);
+        candidate = _parentPathOf(candidate);
+      }
+    }
+    return expanded;
+  }
+
+  static String _parentPathOf(String path) {
+    if (path.isEmpty) return '';
+    final trimmed = path.endsWith('/')
+        ? path.substring(0, path.length - 1)
+        : path;
+    final index = trimmed.lastIndexOf('/');
+    if (index <= 0) return kComicFolderRootPath;
+    return trimmed.substring(0, index);
+  }
 
   Future<void> _reloadFolders() async {
     _folders = await ComicFolderService.listAllFolders(
@@ -151,12 +176,15 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
         : (Set<String>.from(current)..add(path));
   }
 
-  Future<void> _createFolderAtRoot() async {
+  Future<void> _createFolderAtRoot() => _createFolder(kComicFolderRootPath);
+
+  /// 在 [parentPath] 下新建文件夹；成功后展开父级并选中新文件夹。
+  Future<void> _createFolder(String parentPath) async {
     final name = await _askFolderName(context);
     if (name == null || name.trim().isEmpty) return;
     try {
       final folder = await ComicFolderService.createFolder(
-        kComicFolderRootPath,
+        parentPath,
         name.trim(),
         widget.type,
       );
@@ -166,7 +194,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
         folder,
         syncIdMap: _syncIdMap,
       );
-      setState(() {});
+      setState(() {
+        if (parentPath != kComicFolderRootPath) _expandedPaths.add(parentPath);
+      });
       widget.selected.value = widget.multiSelect
           ? (Set<String>.from(widget.selected.value)..add(newPath))
           : <String>{newPath};
@@ -227,11 +257,22 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                   }
                 }),
                 onSelect: _togglePath,
+                onCreateSubfolder: widget.allowCreateFolder
+                    ? _createSubfolder
+                    : null,
               ),
           ],
         );
       },
     );
+  }
+
+  /// 子文件夹按钮：父级未展开时先展开，再弹出命名框。
+  void _createSubfolder(String parentPath) {
+    if (!_expandedPaths.contains(parentPath)) {
+      setState(() => _expandedPaths.add(parentPath));
+    }
+    _createFolder(parentPath);
   }
 }
 
@@ -406,6 +447,9 @@ Widget buildFolderTreeTile({
   String? currentSyncId,
   required ValueChanged<String> onToggleExpand,
   required ValueChanged<String> onSelect,
+
+  /// 在该节点下新建子文件夹；为 null 时不在行上提供入口。
+  ValueChanged<String>? onCreateSubfolder,
 }) {
   final c = context.calm;
   final m = context.calmMetrics;
@@ -447,14 +491,29 @@ Widget buildFolderTreeTile({
                   ),
                 ),
           onTap: isForbidden ? null : () => onSelect(path),
-          trailing: Opacity(
-            opacity: isForbidden ? 0.45 : 1,
-            child: singleSelect
-                ? _CalmRadioDot(selected: isSelected, enabled: !isForbidden)
-                : CalmCheckbox(
-                    value: isSelected,
-                    onChanged: isForbidden ? null : (_) => onSelect(path),
-                  ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onCreateSubfolder != null && !isForbidden) ...[
+                CalmIconButton(
+                  icon: Icons.create_new_folder_outlined,
+                  tooltip: t.bookshelf.createSubfolder,
+                  size: m.isMobile ? 30 : 26,
+                  iconSize: m.isMobile ? 16 : 14,
+                  onPressed: () => onCreateSubfolder(path),
+                ),
+                SizedBox(width: m.isMobile ? 12 : 10),
+              ],
+              Opacity(
+                opacity: isForbidden ? 0.45 : 1,
+                child: singleSelect
+                    ? _CalmRadioDot(selected: isSelected, enabled: !isForbidden)
+                    : CalmCheckbox(
+                        value: isSelected,
+                        onChanged: isForbidden ? null : (_) => onSelect(path),
+                      ),
+              ),
+            ],
           ),
         ),
       ),
@@ -476,6 +535,7 @@ Widget buildFolderTreeTile({
                     currentSyncId: currentSyncId,
                     onToggleExpand: onToggleExpand,
                     onSelect: onSelect,
+                    onCreateSubfolder: onCreateSubfolder,
                   ),
                 )
                 .toList(),

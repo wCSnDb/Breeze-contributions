@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/ui/components/calm_button.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
@@ -689,7 +691,7 @@ class CalmBatchActionOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned(
-    bottom: 8,
+    bottom: 8 + MediaQuery.paddingOf(context).bottom,
     left: 8,
     right: 8,
     child: IgnorePointer(
@@ -717,7 +719,13 @@ class CalmBatchActionOverlay extends StatelessWidget {
 }
 
 /// 多选态底部悬浮批量操作胶囊栏。
-class CalmBatchActionBar extends StatelessWidget {
+///
+/// 布局契约：**永远单行**。左侧选中计数、右侧关闭按钮固定可见，
+/// 中间 [actions] 在剩余空间内横向滚动（触摸拖动 + 鼠标/触控板拖动 +
+/// 鼠标滚轮纵向转横向），因此 320px 窄屏或长语种文案都不会把按钮挤成
+/// 两行、也不会让关闭按钮被推出屏幕。可滚动方向上有内容时用一层很浅的
+/// 边缘渐隐提示「还能继续拖」。
+class CalmBatchActionBar extends StatefulWidget {
   const CalmBatchActionBar({
     super.key,
     required this.selectedCount,
@@ -730,65 +738,227 @@ class CalmBatchActionBar extends StatelessWidget {
   });
 
   final int selectedCount;
-  final String? selectedLabel;
   final String? closeTooltip;
   final String? selectAllLabel;
   final VoidCallback? onSelectAll;
   final List<Widget> actions;
   final VoidCallback? onClose;
 
+  /// 自定义选中计数文案；为空时使用本地化的「已选 N 项」。
+  final String? selectedLabel;
+
+  @override
+  State<CalmBatchActionBar> createState() => _CalmBatchActionBarState();
+}
+
+class _CalmBatchActionBarState extends State<CalmBatchActionBar> {
+  /// 边缘渐隐宽度：够看出「还有内容」，又不至于吃掉按钮。
+  static const double _edgeFadeExtent = 16;
+
+  final ScrollController _controller = ScrollController();
+  bool _canScrollBack = false;
+  bool _canScrollForward = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_syncScrollAffordances);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScrollAffordances();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CalmBatchActionBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.actions.length != widget.actions.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _syncScrollAffordances();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_syncScrollAffordances);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// 只在方向可用状态真正变化时才 setState，滚动过程本身不重建子树。
+  void _syncScrollAffordances() {
+    if (!mounted) return;
+    var back = false;
+    var forward = false;
+    if (_controller.hasClients) {
+      final position = _controller.position;
+      back = position.pixels > position.minScrollExtent + 0.5;
+      forward = position.pixels < position.maxScrollExtent - 0.5;
+    }
+    if (back == _canScrollBack && forward == _canScrollForward) return;
+    setState(() {
+      _canScrollBack = back;
+      _canScrollForward = forward;
+    });
+  }
+
+  /// 鼠标滚轮 / 触控板纵向滚动 -> 横向滚动。
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    if (position.maxScrollExtent <= position.minScrollExtent) return;
+    final delta = event.scrollDelta.dy.abs() >= event.scrollDelta.dx.abs()
+        ? event.scrollDelta.dy
+        : event.scrollDelta.dx;
+    if (delta == 0) return;
+    final next = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (next == position.pixels) return;
+    _controller.jumpTo(next.toDouble());
+    _syncScrollAffordances();
+  }
+
+  Widget _buildScrollable(BuildContext context) {
+    final scrollable = NotificationListener<ScrollMetricsNotification>(
+      // 窗口缩放、横竖屏切换或字号变化改变 maxScrollExtent 时自动刷新渐隐提示。
+      onNotification: (_) {
+        _syncScrollAffordances();
+        return false;
+      },
+      child: ScrollConfiguration(
+        // 桌面端默认不允许鼠标拖动滚动，胶囊栏必须两种输入都能拖。
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.trackpad,
+            PointerDeviceKind.stylus,
+            PointerDeviceKind.invertedStylus,
+          },
+          scrollbars: false,
+        ),
+        child: SingleChildScrollView(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          physics: const ClampingScrollPhysics(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.selectAllLabel != null) ...[
+                CalmButton(
+                  label: widget.selectAllLabel!,
+                  variant: CalmButtonVariant.ghost,
+                  size: CalmButtonSize.xs,
+                  onPressed: widget.onSelectAll,
+                ),
+                const SizedBox(width: 6),
+              ],
+              for (var i = 0; i < widget.actions.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                widget.actions[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return Listener(
+      onPointerSignal: _handlePointerSignal,
+      child: _buildEdgeFade(scrollable),
+    );
+  }
+
+  Widget _buildEdgeFade(Widget child) {
+    if (!_canScrollBack && !_canScrollForward) return child;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) {
+        // 渐隐宽度固定 16px：换算成 0..1 的 stop，宽按钮不会被整块吃掉。
+        final fade = rect.width <= 0
+            ? 0.0
+            : (_edgeFadeExtent / rect.width).clamp(0.0, 0.5);
+        return LinearGradient(
+          colors: [
+            _canScrollBack ? Colors.transparent : Colors.white,
+            Colors.white,
+            Colors.white,
+            _canScrollForward ? Colors.transparent : Colors.white,
+          ],
+          stops: <double>[0.0, fade, 1.0 - fade, 1.0],
+        ).createShader(rect);
+      },
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.borderStrong),
-        boxShadow: c.shadowMd,
-      ),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              selectedLabel ?? '已选 $selectedCount 项',
-              textHeightBehavior: kCalmTextHeightBehavior,
-              strutStyle: calmStrut(m.bodyCompact),
-              style: TextStyle(
-                fontSize: m.bodyCompact,
-                fontWeight: FontWeight.w600,
-                color: c.accent,
-                height: 1.2,
-                leadingDistribution: TextLeadingDistribution.even,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    final label =
+        widget.selectedLabel ??
+        t.common.selectedCount(count: widget.selectedCount);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 极端情况下（无界宽度）用屏幕宽度兜底，保证 Flexible 仍有上界。
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: c.borderStrong),
+              boxShadow: c.shadowMd,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textHeightBehavior: kCalmTextHeightBehavior,
+                    strutStyle: calmStrut(m.bodyCompact),
+                    style: TextStyle(
+                      fontSize: m.bodyCompact,
+                      fontWeight: FontWeight.w600,
+                      color: c.accent,
+                      height: 1.2,
+                      leadingDistribution: TextLeadingDistribution.even,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Container(width: 1, height: 16, color: c.borderStrong),
+                ),
+                Flexible(child: _buildScrollable(context)),
+                if (widget.onClose != null) ...[
+                  const SizedBox(width: 6),
+                  CalmIconButton(
+                    icon: Icons.close_rounded,
+                    size: m.isPhone ? 30 : 26,
+                    iconSize: m.isPhone ? 16 : 14,
+                    tooltip: widget.closeTooltip,
+                    onPressed: widget.onClose,
+                  ),
+                ],
+              ],
             ),
           ),
-          Container(width: 1, height: 16, color: c.borderStrong),
-          if (selectAllLabel != null)
-            CalmButton(
-              label: selectAllLabel!,
-              variant: CalmButtonVariant.ghost,
-              size: CalmButtonSize.xs,
-              onPressed: onSelectAll,
-            ),
-          ...actions,
-          if (onClose != null)
-            CalmIconButton(
-              icon: Icons.close_rounded,
-              tooltip: closeTooltip,
-              size: m.isPhone ? 30 : 26,
-              iconSize: m.isPhone ? 16 : 14,
-              onPressed: onClose,
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

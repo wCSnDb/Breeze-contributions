@@ -18,6 +18,44 @@ import 'package:zephyr/widgets/comic_simplify_entry/favorite_badge.dart';
 /// 漫画封面卡片统一圆角：轻盈柔和，与 CalmCard 的 14/18 同族。
 const double kComicCardBorderRadius = 10.0;
 
+/// 漫画与文件夹列表卡片统一投影：
+/// - 浅色模式下比全局 `shadowSm` 更清晰可辨，模糊半径收敛在行距范围内；
+/// - 深色模式下提升暗部投影浓度，避免与深色底融为一体；
+/// - 选中态增强浮起层级。
+List<BoxShadow> buildComicCardShadow(
+  BuildContext context, {
+  bool selected = false,
+}) {
+  final c = context.calm;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  if (selected) {
+    return [
+      BoxShadow(
+        color: c.shadowColor.withValues(alpha: isDark ? 0.42 : 0.16),
+        blurRadius: 14,
+        offset: const Offset(0, 5),
+      ),
+      BoxShadow(
+        color: c.shadowColor.withValues(alpha: isDark ? 0.24 : 0.07),
+        blurRadius: 4,
+        offset: const Offset(0, 1),
+      ),
+    ];
+  }
+  return [
+    BoxShadow(
+      color: c.shadowColor.withValues(alpha: isDark ? 0.32 : 0.10),
+      blurRadius: 10,
+      offset: const Offset(0, 3),
+    ),
+    BoxShadow(
+      color: c.shadowColor.withValues(alpha: isDark ? 0.18 : 0.05),
+      blurRadius: 3,
+      offset: const Offset(0, 1),
+    ),
+  ];
+}
+
 class ComicFixedSizeHorizontalList extends StatelessWidget {
   final List<ComicSimplifyEntryInfo> entries;
   final double spacing; // 卡片之间的横向间距
@@ -44,10 +82,11 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     // MediaQuery.orientation 随宽高比切换而导致高度跳变
     final double itemHeight = itemWidth / 0.75;
 
-    // 最外层需要限制高度，否则横向 ListView 会报错
+    // 预留垂直阴影空间，避免横向 ListView 默认裁切上下投影。
     return SizedBox(
-      height: itemHeight,
+      height: itemHeight + 14,
       child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
         scrollDirection: Axis.horizontal,
         itemCount: entries.length,
         itemBuilder: (context, index) {
@@ -93,6 +132,7 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     Key coverKey,
   ) {
     return CoverWidget(
+      showCardFrame: true,
       key: coverKey,
       fileServer: info.fileServer,
       path: info.path,
@@ -159,6 +199,12 @@ class ComicSimplifyEntry extends StatelessWidget {
   final String? collectionTargetName;
   final bool detailed;
 
+  /// 一键下载入口（目前只给收藏页用）。
+  ///
+  /// 单本下载要选章节 + 选目标文件夹，卡片上只留一个轻量触发点，
+  /// 真正的流程由调用方在收藏页内完成，不跳详情页。
+  final VoidCallback? onDownload;
+
   const ComicSimplifyEntry({
     super.key,
     required this.info,
@@ -177,6 +223,7 @@ class ComicSimplifyEntry extends StatelessWidget {
     this.detailed = false,
     this.collectionTargetId,
     this.collectionTargetName,
+    this.onDownload,
   });
 
   @override
@@ -239,6 +286,7 @@ class ComicSimplifyEntry extends StatelessWidget {
         selectionMode: selectionMode,
         isHighlighted: isHighlighted,
         showFavoriteBadge: type != ComicEntryType.favorite,
+        onDownload: selectionMode ? null : onDownload,
       ),
     );
   }
@@ -248,65 +296,49 @@ class ComicSimplifyEntry extends StatelessWidget {
     double width,
     double height,
   ) {
-    final c = context.calm;
-    final circular = roundedCorner ? kComicCardBorderRadius : 0.0;
     final selected = (isSelected && selectionMode) || isHighlighted;
     final badgeVisible = selectionMode || isHighlighted;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(circular),
-      // 选中边框常驻（透明/主色切换）+ 隐式动画：进入多选模式时边框层
-      // 本来就存在，只是颜色从透明变过来，不会出现整表同时弹边框的闪。
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        foregroundDecoration: BoxDecoration(
-          border: Border.all(
-            color: selected ? c.accent : Colors.transparent,
-            width: 3,
-          ),
-          borderRadius: BorderRadius.circular(circular),
-        ),
-        child: CoverWidget(
-          fileServer: info.fileServer,
-          path: info.path,
-          id: info.id,
-          pictureType: info.pictureType,
-          from: info.from,
-          width: width,
-          height: height,
-          roundedCorner: roundedCorner,
-          foreground: Stack(
-            children: [
-              // 游标揭示时压暗非锚点封面，让锚点一眼可见。
-              if (dimmed)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      color: Colors.black.withValues(alpha: 0.45),
-                    ),
-                  ),
-                ),
-              _CoverCaption(title: info.title),
-              // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
-              // 同时淡入，比凭空 if 出来少一次整表闪。
-              Positioned(
-                top: 8,
-                right: 8,
-                child: CalmSelectionBadge(
-                  visible: badgeVisible,
-                  selected: selected,
+    return CoverWidget(
+      showCardFrame: true,
+      selected: selected,
+      fileServer: info.fileServer,
+      path: info.path,
+      id: info.id,
+      pictureType: info.pictureType,
+      from: info.from,
+      width: width,
+      height: height,
+      roundedCorner: roundedCorner,
+      foreground: Stack(
+        children: [
+          // 游标揭示时压暗非锚点封面，让锚点一眼可见。
+          if (dimmed)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  color: Colors.black.withValues(alpha: 0.45),
                 ),
               ),
-              if (type != ComicEntryType.favorite)
-                Positioned(
-                  left: 6,
-                  top: 6,
-                  child: ComicFavoriteBadge(from: info.from, comicId: info.id),
-                ),
-            ],
+            ),
+          _CoverCaption(title: info.title),
+          // 徽章常驻，用缩放+淡出控制显隐：进入多选模式时所有徽章
+          // 同时淡入，比凭空 if 出来少一次整表闪。
+          Positioned(
+            top: 8,
+            right: 8,
+            child: CalmSelectionBadge(
+              visible: badgeVisible,
+              selected: selected,
+            ),
           ),
-        ),
+          if (type != ComicEntryType.favorite)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: ComicFavoriteBadge(from: info.from, comicId: info.id),
+            ),
+        ],
       ),
     );
   }
@@ -503,6 +535,7 @@ class _DetailedRowBody extends StatelessWidget {
     required this.selectionMode,
     this.isHighlighted = false,
     this.showFavoriteBadge = true,
+    this.onDownload,
   });
 
   final ComicSimplifyEntryInfo info;
@@ -511,6 +544,7 @@ class _DetailedRowBody extends StatelessWidget {
   final bool selectionMode;
   final bool isHighlighted;
   final bool showFavoriteBadge;
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -534,15 +568,14 @@ class _DetailedRowBody extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.surface,
             borderRadius: BorderRadius.circular(14),
-            boxShadow: c.shadowSm,
+            boxShadow: buildComicCardShadow(context, selected: selected),
           ),
-          // 选中边框常驻（透明/主色切换）+ 隐式动画：进入多选模式时
-          // 边框层本来就存在，只是颜色从透明变过来，不闪。
-          // 书签揭示的高亮走同一层（网格模式同逻辑）。
+          // 选中边框常驻（浅边/主色切换）+ 隐式动画：进入多选模式时
+          // 边框层本来就存在，不会闪；同时与详情模式文件夹保持统一卡片轮廓。
           foregroundDecoration: BoxDecoration(
             border: Border.all(
-              color: selected ? c.accent : Colors.transparent,
-              width: 2,
+              color: selected ? c.accent : c.border,
+              width: selected ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(14),
           ),
@@ -618,6 +651,14 @@ class _DetailedRowBody extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onDownload != null) ...[
+                const SizedBox(width: 6),
+                CalmIconButton(
+                  icon: Icons.download_outlined,
+                  tooltip: t.download.downloadChapters,
+                  onPressed: onDownload,
+                ),
+              ],
             ],
           ),
         ),

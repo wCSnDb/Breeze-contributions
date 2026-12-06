@@ -26,7 +26,7 @@ class ChangelogPage extends StatefulWidget {
 }
 
 class _ChangelogPageState extends State<ChangelogPage> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
 
   List<GithubReleaseJson> _releases = [];
   bool _isLoading = true; // 首次加载状态

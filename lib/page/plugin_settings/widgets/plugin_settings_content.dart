@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/plugin_settings/cubit/plugin_settings_cubit.dart';
 import 'package:zephyr/page/plugin_settings/widgets/plugin_settings_sections.dart';
@@ -488,9 +489,14 @@ class PluginSettingsContent extends StatelessWidget {
   }
 
   Widget _buildDebugUrlRow(BuildContext context) {
+    final baseSubtitle = debugUrl.isNotEmpty ? debugUrl : t.settings.notSet;
+    // 完整 C/S 模式下调试地址由服务端抓取，提示一下避免误以为客户端直连。
+    final subtitle = AppClientModeStore.isServerMode
+        ? '$baseSubtitle | ${t.plugin.debugUrlServerHint}'
+        : baseSubtitle;
     return PluginSettingsFieldRow(
       title: t.plugin.debugAddress,
-      subtitle: debugUrl.isNotEmpty ? debugUrl : t.settings.notSet,
+      subtitle: subtitle,
       icon: Icons.link_rounded,
       onTap: deleted
           ? null

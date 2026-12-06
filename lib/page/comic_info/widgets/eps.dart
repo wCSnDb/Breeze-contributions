@@ -9,7 +9,7 @@ import 'package:zephyr/page/download/models/download_chapter.dart';
 import 'package:zephyr/page/comic_info/cubit/episode_download_status_cubit.dart';
 import 'package:zephyr/page/comic_info/cubit/episode_selection_cubit.dart';
 import 'package:zephyr/page/comic_info/widgets/episode_download_controller.dart';
-import 'package:zephyr/service/download/download_task_repository.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/text/chinese_convert.dart';
@@ -168,12 +168,13 @@ class EpButtonWidget extends StatelessWidget {
     final wantRecord =
         type == ComicEntryType.normal || type == ComicEntryType.history;
     // 一次 worker 调用：读下载记录 + 解析章节 + 匹配 + 章节总数。
-    final lookup = await const DownloadTaskRepository().lookupDownloadedChapter(
-      from: from,
-      comicId: comicId,
-      chapterKeys: <String>[chapter.id],
-      includeRecord: wantRecord,
-    );
+    final lookup = await DownloadServiceManager.instance
+        .lookupDownloadedChapter(
+          from: from,
+          comicId: comicId,
+          chapterKeys: <String>[chapter.id],
+          includeRecord: wantRecord,
+        );
     final local = lookup.chapter;
     if (local != null && local.images.isEmpty) {
       showErrorToast(t.comicEdit.emptyChapter);
@@ -390,7 +391,7 @@ class _EpisodeCardSurfaceState extends State<_EpisodeCardSurface> {
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: calmHoverDuration(const Duration(milliseconds: 140)),
           curve: Curves.easeOut,
           width: double.infinity,
           constraints: const BoxConstraints(

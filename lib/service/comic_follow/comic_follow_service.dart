@@ -5,6 +5,7 @@ import 'package:zephyr/util/ohos/notification.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
 import 'package:zephyr/i18n/strings.g.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 import 'package:zephyr/widgets/toast.dart';
 
 const _kMaxRetryCount = 3;
@@ -97,20 +98,23 @@ class ComicFollowService {
         ? t.comicFollow.updatedComicsSingle
         : t.comicFollow.updatedComicsMultiple(count: updateCount);
 
-    try {
-      final id = DateTime.now().millisecondsSinceEpoch % 2147483647;
-      if (isOhos) {
-        await publishOhosNotification(id: id, title: title, body: body);
-      } else {
-        await flutterLocalNotificationsPlugin.show(
-          id: id,
-          title: title,
-          body: body,
-          notificationDetails: _notificationDetails(),
-        );
+    // 浏览器没有本地通知插件实现，追更结果只走下面的应用内 toast。
+    if (!isWeb) {
+      try {
+        final id = DateTime.now().millisecondsSinceEpoch % 2147483647;
+        if (isOhos) {
+          await publishOhosNotification(id: id, title: title, body: body);
+        } else {
+          await flutterLocalNotificationsPlugin.show(
+            id: id,
+            title: title,
+            body: body,
+            notificationDetails: _notificationDetails(),
+          );
+        }
+      } catch (e, s) {
+        logger.e('追更通知发送失败', error: e, stackTrace: s);
       }
-    } catch (e, s) {
-      logger.e('追更通知发送失败', error: e, stackTrace: s);
     }
 
     try {

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/widgets/comic_entry/models/models.dart';
@@ -8,6 +6,7 @@ import 'package:zephyr/util/device/responsive.dart';
 
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_mapper.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 class _DesktopDragScrollBehavior extends MaterialScrollBehavior {
   @override
@@ -24,7 +23,9 @@ class RecommendWidget extends StatelessWidget {
   const RecommendWidget({super.key, required this.comicList});
 
   bool get _isDesktop =>
-      Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+      BreezePlatform.isWindows ||
+      BreezePlatform.isMacOS ||
+      BreezePlatform.isLinux;
 
   @override
   Widget build(BuildContext context) {

@@ -1,12 +1,14 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/setting/common/setting_ui.dart';
 import 'package:zephyr/page/setting/global/widgets.dart';
 import 'package:zephyr/util/network/network_policy.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 
 @RoutePage()
@@ -17,6 +19,9 @@ class ContentNetworkSettingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.watch<GlobalSettingCubit>();
     final state = cubit.state;
+    // 浏览器由自身管理网络：本机代理 / DoH / 内网策略在 Web 上没有意义，
+    // 只有「服务端网络」可配置。原生在纯本地模式保持原有 UI。
+    final serverBacked = AppClientModeStore.isServerMode;
 
     return SettingPageShell(
       title: t.settings.contentAndNetwork,
@@ -35,41 +40,74 @@ class ContentNetworkSettingPage extends StatelessWidget {
               _searchBookmarkProbePages(state, cubit),
             _chineseConvertMode(state, cubit),
           ]),
+          if (!isWeb) ...[
+            settingSectionTitle(
+              context,
+              serverBacked ? t.settings.clientNetwork : t.settings.network,
+              icon: Icons.wifi_outlined,
+            ),
+            if (serverBacked)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: CalmStatusBanner(
+                  title: t.settings.clientNetworkSubtitle,
+                  tone: CalmTone.info,
+                ),
+              ),
+            settingCardGroup([
+              proxyToggle(
+                context,
+                enabled: state.proxySetting.enabled,
+                type: state.proxySetting.type,
+                currentProxy: state.proxySetting.address,
+              ),
+              settingCategoryTile(
+                icon: Icons.dns_outlined,
+                title: t.settings.doh,
+                subtitle: state.dohSetting.enabled
+                    ? t.settings.dohProviderCount(
+                        count: state.dohSetting.providers.length,
+                      )
+                    : t.common.disabled,
+                onTap: () => context.pushRoute(const DohSettingRoute()),
+              ),
+              settingSwitchTile(
+                icon: Icons.lan_outlined,
+                title: t.settings.blockPrivateNetwork,
+                subtitle: t.settings.blockPrivateNetworkSubtitle,
+                value: state.blockPrivateNetwork,
+                onChanged: (value) {
+                  cubit.updateState(
+                    (current) => current.copyWith(blockPrivateNetwork: value),
+                  );
+                  // 立刻生效：配置变更会同步到已加载的插件。
+                  applyPrivateNetworkPolicy(blockPrivateNetwork: value);
+                },
+              ),
+            ]),
+          ],
+          if (isWeb || serverBacked) ...[
+            settingSectionTitle(
+              context,
+              t.settings.serverNetwork,
+              icon: Icons.cloud_outlined,
+            ),
+            if (isWeb)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: CalmStatusBanner(
+                  title: t.settings.serverNetworkWebHint,
+                  tone: CalmTone.info,
+                ),
+              ),
+            const ServerNetworkSection(),
+          ],
           settingSectionTitle(
             context,
-            t.settings.network,
-            icon: Icons.wifi_outlined,
+            t.settings.downloadBehavior,
+            icon: Icons.download_outlined,
           ),
           settingCardGroup([
-            proxyToggle(
-              context,
-              enabled: state.proxySetting.enabled,
-              type: state.proxySetting.type,
-              currentProxy: state.proxySetting.address,
-            ),
-            settingCategoryTile(
-              icon: Icons.dns_outlined,
-              title: t.settings.doh,
-              subtitle: state.dohSetting.enabled
-                  ? t.settings.dohProviderCount(
-                      count: state.dohSetting.providers.length,
-                    )
-                  : t.common.disabled,
-              onTap: () => context.pushRoute(const DohSettingRoute()),
-            ),
-            settingSwitchTile(
-              icon: Icons.lan_outlined,
-              title: t.settings.blockPrivateNetwork,
-              subtitle: t.settings.blockPrivateNetworkSubtitle,
-              value: state.blockPrivateNetwork,
-              onChanged: (value) {
-                cubit.updateState(
-                  (current) => current.copyWith(blockPrivateNetwork: value),
-                );
-                // 立刻生效：配置变更会同步到已加载的插件。
-                applyPrivateNetworkPolicy(blockPrivateNetwork: value);
-              },
-            ),
             settingSwitchTile(
               icon: Icons.download_outlined,
               title: t.settings.retryDownloadUntilSuccess,
@@ -142,18 +180,4 @@ class ContentNetworkSettingPage extends StatelessWidget {
       ),
     );
   }
-
-  // Widget _updateAccelerate(GlobalSettingState state, GlobalSettingCubit cubit) {
-  //   return settingSwitchTile(
-  //     icon: Icons.rocket_launch_outlined,
-  //     title: t.settings.updateAccelerate,
-  //     subtitle: t.settings.updateAccelerateSubtitle,
-  //     value: state.updateAccelerate,
-  //     onChanged: (bool value) {
-  //       cubit.updateState(
-  //         (current) => current.copyWith(updateAccelerate: value),
-  //       );
-  //     },
-  //   );
-  // }
 }

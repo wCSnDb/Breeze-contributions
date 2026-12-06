@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:zephyr/platform/desktop/desktop_window.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 阅读器桌面端全屏服务。
 ///
@@ -15,7 +14,10 @@ class ReaderDesktopFullscreenService {
   final ValueNotifier<bool> fullscreenNotifier = ValueNotifier(false);
 
   bool get _isDesktopPlatform =>
-      !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+      !kIsWeb &&
+      (BreezePlatform.isWindows ||
+          BreezePlatform.isLinux ||
+          BreezePlatform.isMacOS);
 
   /// 查询当前窗口是否处于全屏状态。
   Future<bool> isFullscreen() async {

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +13,7 @@ import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/error_view.dart';
 import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
 import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 @RoutePage(name: 'PluginCommentsScaffoldRoute')
 class PluginCommentsScaffold extends StatefulWidget {
@@ -34,7 +33,7 @@ class PluginCommentsScaffold extends StatefulWidget {
 }
 
 class _PluginCommentsScaffoldState extends State<PluginCommentsScaffold> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   final TextEditingController _composeController = TextEditingController();
   CommentsCubit? _commentsCubit;
 
@@ -398,10 +397,7 @@ class _PluginCommentsScaffoldState extends State<PluginCommentsScaffold> {
                     child: SizedBox(
                       width: size,
                       height: size,
-                      child: Image.file(
-                        File(state.imagePath!),
-                        fit: BoxFit.cover,
-                      ),
+                      child: localImage(state.imagePath, fit: BoxFit.cover),
                     ),
                   ),
                 );

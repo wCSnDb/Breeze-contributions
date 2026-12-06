@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:zephyr/widgets/comic_cover_transition.dart';
 
@@ -13,6 +12,7 @@ import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
 import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 class CoverWidget extends StatefulWidget {
   final String? title;
@@ -23,6 +23,8 @@ class CoverWidget extends StatefulWidget {
   final PictureType pictureType;
   final String from;
   final bool roundedCorner;
+  final bool showCardFrame;
+  final bool selected;
   final double? width;
   final double? height;
 
@@ -36,6 +38,8 @@ class CoverWidget extends StatefulWidget {
     required this.pictureType,
     required this.from,
     this.roundedCorner = true,
+    this.showCardFrame = false,
+    this.selected = false,
     this.width,
     this.height,
   });
@@ -64,6 +68,7 @@ class CoverWidget extends StatefulWidget {
           pendingImage: image == null ? state._awaitThumbnail() : null,
           start: start,
           radius: state._radius,
+          sourceShadows: state._shadows,
           foreground: state.widget.foreground == null
               ? null
               : InheritedTheme.captureAll(element, state.widget.foreground!),
@@ -172,6 +177,10 @@ class _CoverWidgetState extends State<CoverWidget> {
     );
   }
 
+  List<BoxShadow>? get _shadows => widget.showCardFrame
+      ? buildComicCardShadow(context, selected: widget.selected)
+      : null;
+
   double get _radius => widget.roundedCorner ? kComicCardBorderRadius : 0.0;
 
   @override
@@ -210,7 +219,8 @@ class _CoverWidgetState extends State<CoverWidget> {
                   _imageProviderPath != state.imagePath) {
                 _imageProviderPath = state.imagePath;
                 _imageProvider = ResizeImage(
-                  FileImage(File(state.imagePath!)),
+                  localImageProvider(state.imagePath) ??
+                      const AssetImage(kLocalImageFallbackAsset),
                   width: decodeWidth < 1 ? 1 : decodeWidth,
                   height: decodeHeight < 1 ? 1 : decodeHeight,
                   policy: ResizeImagePolicy.fit,
@@ -288,6 +298,40 @@ class _CoverWidgetState extends State<CoverWidget> {
       ),
     );
 
+    Widget card = image;
+    if (widget.foreground != null) {
+      card = ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [image, widget.foreground!],
+        ),
+      );
+    }
+    // 投影和边框跟随原卡片一起隐藏，避免飞出后原位置留下一层空框。
+    if (widget.showCardFrame) {
+      final corners = BorderRadius.circular(radius);
+      card = AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: corners,
+          boxShadow: _shadows,
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: corners,
+          border: Border.all(
+            color: widget.selected
+                ? c.accent
+                : (widget.roundedCorner ? c.border : Colors.transparent),
+            width: widget.selected ? 3 : 1,
+          ),
+        ),
+        child: card,
+      );
+    }
+
     final animation = _coverRoute?.animation ?? kAlwaysDismissedAnimation;
     return SizedBox(
       width: width,
@@ -296,15 +340,7 @@ class _CoverWidgetState extends State<CoverWidget> {
         animation: animation,
         builder: (_, child) =>
             Opacity(opacity: animation.isDismissed ? 1 : 0, child: child),
-        child: widget.foreground == null
-            ? image
-            : ClipRRect(
-                borderRadius: BorderRadius.circular(radius),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [image, widget.foreground!],
-                ),
-              ),
+        child: card,
       ),
     );
   }

@@ -19,13 +19,15 @@
 
 - 应用本身不包含具体漫画内容，漫画数据通过**插件**获取。
 - 插件运行在技术栈 `Dart → Flutter Rust Bridge → Rust → QuickJS` 的 Rust 侧运行时中。
-- 默认内置插件（Bika、禁漫等）在 `rust/build.rs` 编译时从 CDN 下载并打包进二进制。
+- 默认内置插件（Bika、禁漫等）在 `rust/breeze-core/build.rs` 编译时从 CDN 下载（产物在 `rust/breeze-core/assets/`，已 gitignore）并打包进二进制。
 
 ### 1.2 主要仓库
 
 - **Dart/Flutter 应用**：`lib/`
-- **Rust FFI 库**：`rust/`（crate 名 `windcore`）
-- **QuickJS 运行时封装**：`rust/rquickjs_playground/`（独立子 crate，可整体抽离）
+- **Rust FFI 库**：`rust/`（workspace 根包，crate 名 `windcore`）
+- **纯 Rust 内核**：`rust/breeze-core/`（无 `flutter_rust_bridge`，App 与后端服务共用）
+- **后端服务**：`rust/breeze-server/`（单用户、无鉴权的 HTTP/WebSocket 服务，复用 breeze-core）
+- **QuickJS 运行时封装**：`rust/rquickjs_playground/`（独立子 crate，可整体抽离，不在 workspace 内）
 - **HarmonyOS 宿主工程**：`ohos/`（ArkTS 入口、`BreezeOhosPlugin`、hvigor 配置）
 - **OHOS 调试探针**：`tool/ohos/`（运行期、通知、WebView、音量键等最小启动验证）
 - **Windows 安装器**：`windows-installer/breeze.iss`（Inno Setup 7）
@@ -45,7 +47,9 @@
 
 ### 2.2 Rust
 
-- **主库 crate**：`rust/` 下的 `windcore`
+- **workspace 布局**：`rust/Cargo.toml` 既是 `windcore` 的包清单，也是 workspace 根（`members = ["breeze-core", "breeze-server"]`）。
+  `flutter_rust_bridge.yaml` 的 `rust_root: rust/`、`hook/build.dart` 的 `RustBuilder`、`script/build/build_ohos.dart` 的 `cargo build -p windcore` 都依赖「rust/ 根包 = windcore」，因此不能改成虚拟 workspace
+- **主库 crate**：`rust/` 下的 `windcore`（FRB + 平台 FFI 外壳，业务实现全部在 `breeze-core`）
 - **Rust edition**：2024
 - **Rust 工具链**：由 `rust/rust-toolchain.toml` 固定为 **1.96.1**，并在该工具链下声明 Android / iOS / Windows / Linux / OHOS / macOS target；不要假设跟随系统 stable
 - **Flutter Rust Bridge**：`2.13.0`（Rust 侧通过 `=2.13.0` 精确锁定）
@@ -60,7 +64,7 @@
 
 ### 2.4 数据持久化与网络
 
-- **本地数据库**：SQLite。Rust 侧 `rusqlite`（`rust/src/db/sql.rs`、`rust/src/api/database.rs`）负责连接/事务/执行，Dart 门面在 `lib/database/`（`BreezeDatabase` + 各领域 Repository）；初始化时只读导入旧 ObjectBox LMDB（`rust/src/db/obx_reader.rs`），完成后可归档 `data.mdb`
+- **本地数据库**：SQLite。建表/迁移、事务、全部业务 SQL 与行形状转换都在 `rust/breeze-core/src/db/`（`schema.rs`、`sql.rs`、`row.rs`、`repos/`），经 `rust/src/api/database.rs` 暴露为 FRB；Dart 侧 `lib/database/` 只是薄包装（`BreezeDatabase` + 各领域 Repository 负责把模型 `toJson()` 交给 Rust、把返回 JSON 交给 `fromJson`）。初始化时只读导入旧 ObjectBox LMDB（`rust/breeze-core/src/db/obx_reader.rs`），完成后可归档 `data.mdb`
 - **HTTP 客户端**：Rust `reqwest`（经 FRB 暴露为 `HttpClient` / Dart `WindHttp`）
 - **图片加载/缓存**：`photo_view`
 - **后台下载**：自研下载队列（`lib/service/download/`）
@@ -93,16 +97,19 @@
 │   ├── util/                   # 工具类、路由、桌面端适配、下载队列等
 │   │   └── ohos/               # OHOS 平台实现（path_provider / shared_preferences / file_selector / 系统桥）
 │   └── widgets/                # 通用 UI 组件
-├── rust/                       # Rust FFI 主库（windcore）
-│   ├── src/api/                # 暴露给 Dart 的 API
-│   ├── src/compressed/         # 压缩/打包（tar/zip/brotli/zstd）
-│   ├── src/db/                 # SQLite（rusqlite）、旧 ObjectBox LMDB 导入与归档
-│   ├── src/decode/             # 禁漫图片反混淆
-│   ├── src/memory/             # 内存统计
-│   ├── src/qjs/                # QuickJS runtime 管理
-│   ├── build.rs                # 编译时从 CDN 下载内置插件 bundle（Bika/禁漫），失败回退缓存
+├── rust/                       # workspace 根：根包 = windcore（FRB + FFI 外壳）
+│   ├── src/api/                # 暴露给 Dart 的 API（FRB 签名保持不变）
+│   ├── src/{db,decode,compressed,memory,qjs}/
+│   │                           # 只做 `pub use breeze_core::…` 转发 + FRB 侧同构 DTO
+│   ├── build.rs                # 平台链接指令（Android --pack-dyn-relocs、Windows advapi32）
+│   ├── breeze-core/            # 纯 Rust 内核（无 FRB）：db/qjs/decode/compressed/memory/paths
+│   │   ├── build.rs            # 编译时从 CDN 下载内置插件 bundle（Bika/禁漫），失败回退缓存
+│   │   ├── src/db/schema_v3.sql # 唯一的建表脚本（schema.rs 负责版本迁移）
+│   │   ├── src/db/repos/        # 各领域仓库的全部业务 SQL（Dart 只做薄包装）
+│   │   └── assets/             # 编译期下载的 bundle（gitignore）
+│   ├── breeze-server/          # 单用户无鉴权 HTTP/WebSocket 服务（routes/ + services/ + db/）
 │   ├── rust-toolchain.toml     # 固定 Rust 1.96.1 与各平台 target
-│   ├── Cargo.toml
+│   ├── Cargo.toml              # workspace 根 + windcore 包清单
 │   └── rquickjs_playground/    # QuickJS 宿主运行时封装 crate（独立子 crate）
 ├── ohos/                       # HarmonyOS NEXT 宿主工程（ArkTS Ability + BreezeOhosPlugin）
 ├── tool/ohos/                  # OHOS 最小运行期/系统能力探针
@@ -150,7 +157,7 @@ page/comic_info/
 - **freezed / json_serializable**：各目录下的 `*.freezed.dart`、`*.g.dart`
 - **OHOS 插件注册**：`ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets`（构建生成、已在 `.gitignore` 中忽略）
 
-> `lib/object_box/model.g.dart` 现在由 `json_serializable` 生成，只承载统一数据模型；SQLite 表结构是手写 SQL（`lib/database/schema.dart`），没有 ObjectBox 代码生成。
+> `lib/object_box/model.g.dart` 现在由 `json_serializable` 生成，只承载统一数据模型；SQLite 建表脚本与全部业务 SQL 都在 Rust（`rust/breeze-core/src/db/schema_v3.sql`、`src/db/repos/`），Dart 侧 `lib/database/` 只是薄包装，没有 ObjectBox 代码生成。
 
 ---
 
@@ -349,7 +356,32 @@ dart ./script/build/sign_ohos_hap.dart \
 | hvigor 报 `00305010 Syntax Error` / `Cannot read properties of undefined (reading 'filter')` | `.flutter-plugins-dependencies` 缺 `plugins.ohos`（官方 Flutter 的 pub get 会这样重写）。`ohos/hvigorconfig.ts` 已 try/catch 跳过注入，`build_ohos.dart` 构建前也会补齐该键 |
 | AOT 报 `Type 'ui.Hyphens' not found` | `.dart_tool/package_config.json` 的 `flutter` / `sky_engine` 指向了官方 Flutter（IDE 在构建期间对临时 pubspec 跑了 pub get）。`build_ohos.dart` 已固定 `FLUTTER_ROOT` 并在检测到覆盖时重试一次；仍失败就关掉 IDE 的自动 pub get 再构建 |
 
-### 5.5 调试代理
+### 5.5 后端服务（breeze-server）
+
+单用户、无鉴权的 Rust 后端：复用 `breeze-core`，把插件运行时、下载库与用户数据
+以 HTTP + WebSocket 暴露给 C/S 原生客户端与 Web 瘦客户端。协议与部署细节见
+`rust/breeze-server/README.md`。
+
+```bash
+cd rust
+cargo run -p breeze-server -- --host 0.0.0.0 --port 8080 --data-dir ./breeze_data
+# 等价环境变量：BREEZE_HOST / BREEZE_PORT / BREEZE_DATA_DIR
+```
+
+- 数据库固定为 `<data-dir>/breeze.sqlite3`（v3 schema，与 App 同一个建表脚本）；
+  下载资产在 `<data-dir>/downloads`，按 `f_<hash(source)>/f_<hash(comicId)>/f_<hash(chapterId)>/f_<hash(key)>` 布局。
+- 首次启动会把内置插件（Bika / 禁漫）写进 `PluginInfo` + `PluginScript`。
+- 缓存 / 临时目录在 `<data-dir>/cache` 与 `<data-dir>/temp`：`GET /api/v1/storage/stats`
+  统计占用，`POST /api/v1/storage/clear-cache` 只清这两个目录（下载资产与数据库不动）。
+- 插件云端列表、插件资源、更新版本与 `getInfo` 都由服务端代抓
+  （`/api/v1/plugins/fetch-url` / `cloud-list` / `check-update` / `inspect`），
+  因此 C/S 模式下浏览器不直连第三方 CDN，服务端代理 / DoH 也一并生效。
+- 运行时网络配置（HTTP / SOCKS5 代理、DoH、TLS 校验、内网放行、请求阻断）由
+  `PUT /api/v1/runtime/network` 写入服务端 SQLite 的 `app_meta`（键
+  `server.network_config`），`AppState::new` 启动时读回并应用，重启后保留。
+- 不支持鉴权，**不要直接暴露到公网**；仅用于本机或可信局域网。
+
+### 5.6 调试代理
 
 开发模式下应用会读取 `.env.proxy` 资源文件中的 `proxy=` 配置，自动探测并设置 HTTP 代理，方便调试网络请求。
 
@@ -388,7 +420,10 @@ dart ./script/build/sign_ohos_hap.dart \
 ## 7. 测试策略
 
 - **单元/widget 测试**：`test/`（`flutter test`），覆盖下载队列、同步核心、搜索框、漫画跟随/阅读、书架、设置等；`test/test_helper.dart` 为共享 fixture。`test/widget_test.dart` 仅为占位空壳。
-- **Rust 测试**：在 `rust/` 下运行 `cargo test`；涉及 `host-fronting` 等可选 feature 时，分别跑带/不带 feature 的配置。
+- **Rust 测试**：在 `rust/`（workspace 根）下按 crate 跑：
+  `cargo test -p breeze-core`（内核：schema/迁移、路径、QJS）、`cargo test -p breeze-server`（HTTP + 下载 worker 端到端，含本地 mock 图源与 ZIP 校验）、`cargo test -p windcore`（FRB 外壳）；
+  涉及 `host-fronting` 等可选 feature 时，分别跑带/不带 feature 的配置（`cargo check -p windcore --features host-fronting`）。
+  `rquickjs_playground` / `lmdb_vl32` 不在 workspace 内，需要时单独 `cargo test --manifest-path rquickjs_playground/Cargo.toml`。
 - **集成测试**：`integration_test/`（Android RealSR / CoreML 超分端到端验证）。
 - **OHOS 验证**：没有宿主机自动化覆盖 ArkTS 侧；先跑 `dart ./script/build/build_ohos.dart --check`，再构建 HAP 并用 `sign_ohos_hap.dart --install` 安装到模拟器/真机。系统能力可用 `tool/ohos/*_probe.dart` 作为 `--entry` 单独启动验证（例如 `runtime_probe`、`notification_probe`、`volume_probe`）。
 - **安装器**：`windows-installer/breeze.iss` 通过 `ISCC.exe` 编译；本地验证需运行 `dart ./script/build/build_windows.dart` 后执行生成的安装器，覆盖全新安装、旧 Tauri 版本升级、运行中安装与卸载。
@@ -446,10 +481,14 @@ dart ./script/build/sign_ohos_hap.dart \
 
 | 新增页面 / 路由 | `lib/page/`、`lib/config/router/router.dart`，然后运行 `dart ./script/codegen/code_generate.dart`（§5.1） |
 | 新增数据源/插件支持 | `lib/network/http/plugin/unified_comic_plugin.dart`、`rust/src/api/qjs.rs` |
-| 修改数据库表结构 / 模型 | `lib/database/schema.dart`（表/索引）、`lib/database/app_database.dart`（schema 版本与迁移）、`lib/object_box/model.dart`（JSON 模型）、`rust/src/db/sql.rs`、`rust/src/api/database.rs`；改 Dart 模型后运行 codegen（§5.1） |
+| 修改数据库表结构 / 模型 | `rust/breeze-core/src/db/schema_v3.sql`（表/索引）、`rust/breeze-core/src/db/schema.rs`（schema 版本与迁移）、`rust/breeze-core/src/db/repos/`（领域 SQL）、`rust/breeze-core/src/db/row.rs`（列与模型 JSON 的形状）、`lib/object_box/model.dart`（JSON 模型）、`rust/src/api/database.rs`（FRB 签名）；改 Dart 模型后运行 codegen（§5.1） |
 | 修改全局设置 | `lib/config/global/global_setting.dart` |
+| 修改运行模式 / C/S 引导 | `lib/config/client_mode/app_client_mode.dart`（`SharedPreferences`，先于 `Database.open` 读取）、`lib/network/server/server_bootstrap.dart`、`lib/main.dart`（`_prepareNativeClientMode`） |
+| 修改 HTTP 客户端分层 | `lib/network/http/wind_http.dart`（门面）、`wind_http_io.dart` / `wind_http_web.dart`（平台实现）、`wind_http_client_adapter.dart`（`http.Client` 适配） |
 | 修改图片/下载逻辑 | `lib/service/download/`、`lib/network/http/picture/` |
-| 修改 Rust 侧能力 | `rust/src/api/`、`rust/src/qjs/`，然后运行 `dart ./script/codegen/code_generate.dart`（§5.1） |
+| 修改 Rust 侧能力 | `rust/breeze-core/src/`（纯实现）+ `rust/src/api/`（FRB 签名），然后运行 `dart ./script/codegen/code_generate.dart`（§5.1） |
+| 修改后端服务 / HTTP 协议 | `rust/breeze-server/src/{routes,services,db}/`、`rust/breeze-server/README.md`，补 `rust/breeze-server/tests/` 用例 |
+| 修改 SQLite 表结构 | `rust/breeze-core/src/db/schema_v3.sql`（唯一建表脚本），并同步 `rust/breeze-core/src/db/schema.rs` 的迁移分支与 `CURRENT_SCHEMA_VERSION`、`lib/database/app_database.dart` 的 `currentSchemaVersion` |
 | 修改国际化文案 | `lib/i18n/*.i18n.json`，然后运行 `dart ./script/codegen/code_generate.dart`（§5.1） |
 | 修改 OHOS 构建 / 签名 | `script/build/build_ohos.dart`、`script/build/ohos_env.dart`、`script/build/sign_ohos_hap.dart`、`ohos/`、`docs/ohos_build.md` |
 | 修改 OHOS 原生桥 / 平台实现 | `ohos/entry/src/main/ets/plugins/BreezeOhosPlugin.ets`、`lib/util/ohos/`、`lib/util/ohos/platform_plugins.dart`；用 `tool/ohos/*_probe.dart` 验证 |

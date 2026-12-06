@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// 待反混淆的图片信息。
 class ImageInfo {
   final Uint8List imgData;
   final int chapterId;

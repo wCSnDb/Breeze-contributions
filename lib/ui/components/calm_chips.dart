@@ -58,7 +58,7 @@ class CalmBadge extends StatelessWidget {
           ],
           Text(
             label,
-            textHeightBehavior: kCalmTextHeightBehavior,
+            textHeightBehavior: calmLabelHeightBehavior,
             strutStyle: calmStrut(m.badge),
             style: TextStyle(
               fontSize: m.badge,
@@ -120,7 +120,7 @@ class CalmFilterChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textHeightBehavior: kCalmTextHeightBehavior,
+                  textHeightBehavior: calmLabelHeightBehavior,
                   strutStyle: calmStrut(m.label),
                   style: TextStyle(
                     fontSize: m.label,
@@ -194,7 +194,7 @@ class CalmInputChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textHeightBehavior: kCalmTextHeightBehavior,
+                  textHeightBehavior: calmLabelHeightBehavior,
                   strutStyle: calmStrut(m.label),
                   style: TextStyle(
                     fontSize: m.label,
@@ -369,6 +369,10 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
         ),
         labelPadding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 1),
         splashBorderRadius: radius,
+        overlayColor: isCalmWindows
+            ? WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.hovered) ? c.accentSoft : null)
+            : null,
         onTap: onChanged == null ? null : (i) => onChanged!(options[i].value),
         tabs: [
           for (final (i, option) in options.indexed)
@@ -396,7 +400,7 @@ class CalmSegmentedTabBar<T> extends StatelessWidget {
                   Text(
                     option.label,
                     maxLines: 1,
-                    textHeightBehavior: kCalmTextHeightBehavior,
+                    textHeightBehavior: calmLabelHeightBehavior,
                     strutStyle: calmStrut(m.label),
                   ),
                 ],
@@ -512,7 +516,7 @@ class _PillTabItem extends StatelessWidget {
                       ),
                   ],
                 ),
-                textHeightBehavior: kCalmTextHeightBehavior,
+                textHeightBehavior: calmLabelHeightBehavior,
                 strutStyle: calmStrut(m.bodyCompact),
               ),
             ],

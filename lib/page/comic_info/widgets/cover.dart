@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +7,7 @@ import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 class Cover extends StatefulWidget {
   final PictureInfo pictureInfo;
@@ -127,8 +126,8 @@ class _CoverState extends State<Cover> {
                         },
                     child: ClipRRect(
                       borderRadius: radius,
-                      child: Image.file(
-                        File(state.imagePath!),
+                      child: localImage(
+                        state.imagePath,
                         frameBuilder: widget.preview == null
                             ? null
                             : (_, child, frame, synchronous) => DetailCoverReveal(

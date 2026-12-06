@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/util/ohos/file_bridge.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.dart';
 import 'package:zephyr/config/router/router.gr.dart' show ComicEditRoute;
@@ -36,6 +37,7 @@ import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_entry/models/models.dart';
 import 'package:zephyr/widgets/error_view.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 enum MenuOption { export, follow, edit }
 
@@ -138,7 +140,7 @@ class _ComicInfoState extends State<_ComicInfo>
   String _title = "";
   late final EpisodeDownloadController _dlController =
       EpisodeDownloadController();
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   final ValueNotifier<bool> _scrolledPastHero = ValueNotifier<bool>(false);
   // 已折叠的章节组（存组标题 key）。默认全展开；漫画切换时清空。
   final Set<String> _collapsedGroups = {};
@@ -464,11 +466,12 @@ class _ComicInfoState extends State<_ComicInfo>
             : Icons.notifications_active_rounded,
       ),
       if (_type == ComicEntryType.download) ...[
-        CalmPopupMenuEntry<MenuOption>.item(
-          value: MenuOption.edit,
-          label: t.comicEdit.title,
-          icon: Icons.edit_outlined,
-        ),
+        if (AppClientModeStore.isLocalMode)
+          CalmPopupMenuEntry<MenuOption>.item(
+            value: MenuOption.edit,
+            label: t.comicEdit.title,
+            icon: Icons.edit_outlined,
+          ),
         CalmPopupMenuEntry<MenuOption>.item(
           value: MenuOption.export,
           label: t.comicInfo.exportComic,
@@ -568,6 +571,10 @@ class _ComicInfoState extends State<_ComicInfo>
       comicId: _comicId,
       comicTitle: comicInfo.title,
       allowDownload: showDownloadUi,
+      // 封面随任务一起入队：批量下载时用户可能还没进过详情页，
+      // 任务卡片与下载记录都能直接拿到封面。
+      coverUrl: comicInfo.cover.url,
+      coverPath: comicInfo.cover.path,
     );
     final comicKey = '${widget.from}:$_comicId';
     if (_collapsedForComic != comicKey) {
@@ -750,6 +757,11 @@ class _ComicInfoState extends State<_ComicInfo>
                           countText: _chapterCountLabel(chapters, readProgress),
                           reversed: _isReversed,
                           onToggleOrder: _toggleOrder,
+                          onDownloadChapters: _type != ComicEntryType.download &&
+                                  normalComicAllInfo.allowDownload &&
+                                  displayEps.isNotEmpty
+                              ? () => _openChapterDownloadPicker(displayEps)
+                              : null,
                         ),
                       ],
                     ),
@@ -854,7 +866,7 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   Future<ExportType?> _pickExportType() async {
-    if (Platform.isIOS || isOhos) return ExportType.zip;
+    if (BreezePlatform.isIOS || isOhos) return ExportType.zip;
 
     return showCalmDialog<ExportType>(
       context,
@@ -888,14 +900,14 @@ class _ComicInfoState extends State<_ComicInfo>
 
   Future<String?> _resolveExportDirectory() async {
     // iOS / OHOS 无可用目录选择器，导出到缓存后再系统保存/分享。
-    if (Platform.isIOS || isOhos) {
+    if (BreezePlatform.isIOS || isOhos) {
       return getCachePath();
     }
     final customPath = globalSetting.customExportPath.trim();
     if (customPath.isNotEmpty) {
       return customPath;
     }
-    if (Platform.isAndroid) {
+    if (BreezePlatform.isAndroid) {
       final granted = await requestExportPermission();
       if (!granted) {
         throw StateError(t.comicInfo.exportPermissionDenied);
@@ -906,14 +918,14 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   void _logExportPath(String path) {
-    if (!(Platform.isAndroid ||
-        Platform.isMacOS ||
-        Platform.isWindows ||
-        Platform.isLinux)) {
+    if (!(BreezePlatform.isAndroid ||
+        BreezePlatform.isMacOS ||
+        BreezePlatform.isWindows ||
+        BreezePlatform.isLinux)) {
       return;
     }
 
-    final displayPath = Platform.isAndroid
+    final displayPath = BreezePlatform.isAndroid
         ? _simplifyAndroidPathForLog(path)
         : path;
     logger.d('Exported comic path: $displayPath');
@@ -929,17 +941,17 @@ class _ComicInfoState extends State<_ComicInfo>
   }
 
   void _showExportDirectory(String exportedPath, ExportType exportType) {
-    if (!(Platform.isAndroid ||
-        Platform.isMacOS ||
-        Platform.isWindows ||
-        Platform.isLinux)) {
+    if (!(BreezePlatform.isAndroid ||
+        BreezePlatform.isMacOS ||
+        BreezePlatform.isWindows ||
+        BreezePlatform.isLinux)) {
       return;
     }
 
     final exportDirectory = exportType == ExportType.zip
         ? p.dirname(exportedPath)
         : exportedPath;
-    final displayPath = Platform.isAndroid
+    final displayPath = BreezePlatform.isAndroid
         ? _simplifyAndroidPathForLog(exportDirectory)
         : exportDirectory;
     showInfoToast(
@@ -999,7 +1011,7 @@ class _ComicInfoState extends State<_ComicInfo>
         return;
       }
 
-      if (Platform.isIOS) {
+      if (BreezePlatform.isIOS) {
         // 不写入 cacheZipPath：open_file 在分享面板弹出后即返回，
         // finally 里删除会导致用户还没保存文件就被删掉。
         final iosZipPath = targetZipPath;
@@ -1373,6 +1385,20 @@ class _ComicInfoState extends State<_ComicInfo>
     return _dlController.downloadChapters(context, groupChapters);
   }
 
+  /// 打开批量章节下载选择器（章节多选 -> 目标文件夹 -> 入队）。
+  ///
+  /// 选择器内部自带正/倒序切换（`descending == false` 时按传入顺序显示），
+  /// 因此这里始终传入正序章节列表，避免详情页已倒序时发生二次翻转。
+  Future<void> _openChapterDownloadPicker(List<dynamic> displayEps) {
+    final adapted = _dlController.adaptEps(displayEps);
+    final ascending = _isReversed ? adapted.reversed.toList() : adapted;
+    return _dlController.pickChaptersAndDownload(
+      context,
+      ascending,
+      descending: _isReversed,
+    );
+  }
+
   /// 按下标分组：返回与 displayEps 对齐的下标组（组顺序=首次出现顺序）。
   ///
   /// 带引用缓存：displayEps 同引用时直接复用上次切段。下载进度 tick、
@@ -1618,19 +1644,23 @@ bool _isWideDesktop(double viewportWidth) {
   return contentWidth >= 820;
 }
 
-/// 章节列表头：轻盈分组头 + 计数 + 倒序切换。
+/// 章节列表头：轻盈分组头 + 计数 + 批量下载 + 倒序切换。
 class _EpisodeHeader extends StatelessWidget {
   const _EpisodeHeader({
     required this.title,
     required this.countText,
     required this.reversed,
     required this.onToggleOrder,
+    this.onDownloadChapters,
   });
 
   final String title;
   final String countText;
   final bool reversed;
   final VoidCallback onToggleOrder;
+
+  /// 「下载章节」入口；为 null 时不渲染（插件不允许下载 / 下载类型页面）。
+  final VoidCallback? onDownloadChapters;
 
   @override
   Widget build(BuildContext context) {
@@ -1639,11 +1669,26 @@ class _EpisodeHeader extends StatelessWidget {
       child: CalmSectionHeader(
         title: title,
         countText: countText,
-        trailing: CalmIconButton(
-          icon: Icons.north_rounded,
-          turns: reversed ? 0.5 : 0,
-          tooltip: t.bookshelf.sort,
-          onPressed: onToggleOrder,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onDownloadChapters != null) ...[
+              CalmButton(
+                label: t.download.downloadChapters,
+                icon: Icons.download_outlined,
+                variant: CalmButtonVariant.tonal,
+                size: CalmButtonSize.xs,
+                onPressed: onDownloadChapters,
+              ),
+              const SizedBox(width: 6),
+            ],
+            CalmIconButton(
+              icon: Icons.north_rounded,
+              turns: reversed ? 0.5 : 0,
+              tooltip: t.bookshelf.sort,
+              onPressed: onToggleOrder,
+            ),
+          ],
         ),
       ),
     );
@@ -1814,70 +1859,67 @@ class _SelectionActionBar extends StatelessWidget {
     final inSelection = controller.selectionMode;
     return CalmBatchActionOverlay(
       visible: inSelection,
-      child: SafeArea(
-        top: false,
-        child: CalmBatchActionBar(
-          selectedCount: controller.selectedIds.length,
-          onClose: controller.exitSelection,
-          selectAllLabel: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
-          onSelectAll: chapters.isEmpty
-              ? null
-              : () {
-                  if (allSelected) {
-                    controller.clearSelection();
-                  } else {
-                    controller.selectAll(chapters.map((c) => c.id));
-                  }
-                },
-          actions: [
-            CalmIconButton(
-              glyph: const MarkUnreadIcon(),
-              tooltip: t.comicInfo.markUnread,
-              size: m.isMobile ? 34 : 28,
-              iconSize: m.isMobile ? 18 : 15,
-              onPressed: readIds.isEmpty || state.comicId == null
-                  ? null
-                  : () async {
-                      try {
-                        await database.readChapters.markUnread(source.trim(), state.comicId!, readIds);
-                      } catch (error) {
-                        if (context.mounted) showErrorToast(error.toString());
+      child: CalmBatchActionBar(
+        selectedCount: controller.selectedIds.length,
+        onClose: controller.exitSelection,
+        selectAllLabel: allSelected ? t.bookshelf.deselectAll : t.common.selectAll,
+        onSelectAll: chapters.isEmpty
+            ? null
+            : () {
+                if (allSelected) {
+                  controller.clearSelection();
+                } else {
+                  controller.selectAll(chapters.map((c) => c.id));
+                }
+              },
+        actions: [
+          CalmIconButton(
+            glyph: const MarkUnreadIcon(),
+            tooltip: t.comicInfo.markUnread,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
+            onPressed: readIds.isEmpty || state.comicId == null
+                ? null
+                : () async {
+                    try {
+                      await database.readChapters.markUnread(source.trim(), state.comicId!, readIds);
+                    } catch (error) {
+                      if (context.mounted) showErrorToast(error.toString());
+                    }
+                  },
+          ),
+          CalmIconButton(
+            tooltip: t.comicInfo.download,
+            icon: Icons.download_outlined,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
+            onPressed: downloadable.isEmpty
+                ? null
+                : () async {
+                    await controller.downloadChapters(context, selected);
+                  },
+          ),
+          CalmIconButton(
+            tooltip: t.common.delete,
+            icon: Icons.delete_outline_rounded,
+            size: m.isMobile ? 34 : 28,
+            iconSize: m.isMobile ? 18 : 15,
+            onPressed: deletable.isEmpty
+                ? null
+                : () async {
+                    final wholeDeleted = await controller.deleteChapters(
+                      context,
+                      selected,
+                    );
+                    if (wholeDeleted) {
+                      controller.exitSelection();
+                      if (isDownloadType && context.mounted) {
+                        context.pop();
                       }
-                    },
-            ),
-            CalmIconButton(
-              tooltip: t.comicInfo.download,
-              icon: Icons.download_outlined,
-              size: m.isMobile ? 34 : 28,
-              iconSize: m.isMobile ? 18 : 15,
-              onPressed: downloadable.isEmpty
-                  ? null
-                  : () async {
-                      await controller.downloadChapters(context, selected);
-                    },
-            ),
-            CalmIconButton(
-              tooltip: t.common.delete,
-              icon: Icons.delete_outline_rounded,
-              size: m.isMobile ? 34 : 28,
-              iconSize: m.isMobile ? 18 : 15,
-              onPressed: deletable.isEmpty
-                  ? null
-                  : () async {
-                      final wholeDeleted = await controller.deleteChapters(
-                        context,
-                        selected,
-                      );
-                      if (wholeDeleted) {
-                        controller.exitSelection();
-                        if (isDownloadType && context.mounted) {
-                          context.pop();
-                        }
-                      }
-                    },
-            ),
-          ],
-        ),
+                    }
+                  },
+          ),
+        ],
       ),
     );
   }

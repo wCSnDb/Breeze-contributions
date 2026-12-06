@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:zephyr/config/global/global.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/util/ohos/platform.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 // 内部目录统一走 path_provider；OHOS 实现在
 // lib/util/ohos/path_provider.dart（support=应用 files，cache=临时目录），
@@ -15,10 +16,10 @@ import 'package:zephyr/util/ohos/platform.dart';
 // =========================================================
 
 /// 是否采用“便携式/绿色版”路径策略
-bool get _isPortableStrategy => Platform.isWindows;
+bool get _isPortableStrategy => BreezePlatform.isWindows;
 
 /// 是否为需要遵循 XDG 或沙盒规范的桌面系统
-bool get _isStandardDesktop => Platform.isLinux || Platform.isMacOS;
+bool get _isStandardDesktop => BreezePlatform.isLinux || BreezePlatform.isMacOS;
 
 // =========================================================
 // 核心路径获取
@@ -28,8 +29,8 @@ bool get _isStandardDesktop => Platform.isLinux || Platform.isMacOS;
 Future<String> getAppDirectory() async {
   if (_isPortableStrategy) {
     // Windows: 保持原样 (exe 所在目录)
-    return p.dirname(Platform.resolvedExecutable);
-  } else if (Platform.isAndroid) {
+    return p.dirname(BreezePlatform.resolvedExecutable);
+  } else if (BreezePlatform.isAndroid) {
     // Android: ⚠️ 严禁修改，维持旧逻辑
     final Directory tempDir = await getApplicationSupportDirectory();
     return p.normalize(p.join(tempDir.path, '..'));
@@ -49,7 +50,7 @@ Future<String> getDbPath() async {
   if (_isPortableStrategy) {
     final appDir = await getAppDirectory();
     dbDirPath = p.join(appDir, '..', 'db');
-  } else if (Platform.isAndroid) {
+  } else if (BreezePlatform.isAndroid) {
     // Android: ⚠️ 严禁修改
     final appDir = await getAppDirectory();
     dbDirPath = p.join(appDir, "app_flutter");
@@ -79,7 +80,15 @@ Future<String> getFilePath() async {
 }
 
 /// 获取缓存路径
+/// 测试用：覆盖缓存根目录，与 [debugDownloadRootPath] 同款。
+String? debugCacheRootPath;
+
 Future<String> getCachePath() async {
+  final override = debugCacheRootPath?.trim() ?? '';
+  if (override.isNotEmpty) {
+    await _ensureDirExists(override);
+    return override;
+  }
   if (_isPortableStrategy) {
     final appDir = await getAppDirectory();
     final path = p.join(appDir, '..', 'cache');
@@ -134,7 +143,7 @@ Future<String> getLogDirectoryPath() async {
   if (_isPortableStrategy) {
     final appDir = await getAppDirectory();
     logDirPath = p.join(appDir, '..', 'log');
-  } else if (Platform.isAndroid) {
+  } else if (BreezePlatform.isAndroid) {
     final docDir = await getApplicationDocumentsDirectory();
     logDirPath = p.join(docDir.path, 'log');
   } else {
@@ -162,7 +171,9 @@ Future<String> createDownloadDir() async {
   }
   try {
     // 1. Desktop (Windows/Linux/macOS)
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (BreezePlatform.isWindows ||
+        BreezePlatform.isLinux ||
+        BreezePlatform.isMacOS) {
       final downloadDir = await getDownloadsDirectory();
       if (downloadDir != null) {
         final path = p.join(downloadDir.path, appName);
@@ -172,7 +183,8 @@ Future<String> createDownloadDir() async {
 
       // 回退逻辑：避免强解包导致异常
       final home =
-          Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+          BreezePlatform.environment['HOME'] ??
+          BreezePlatform.environment['USERPROFILE'];
       if (home != null && home.isNotEmpty) {
         return p.join(home, 'Downloads', appName);
       } else {
@@ -183,7 +195,7 @@ Future<String> createDownloadDir() async {
     }
 
     // 2. Android
-    if (Platform.isAndroid) {
+    if (BreezePlatform.isAndroid) {
       const String standardPath = "/storage/emulated/0/Download";
       final String savePath = p.join(standardPath, appName);
 

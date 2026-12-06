@@ -1,7 +1,7 @@
 part of '../comic_read.dart';
 
 extension _ComicReadSystemUiPart on _ComicReadPageState {
-  bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+  bool get _isAndroid => !kIsWeb && BreezePlatform.isAndroid;
 
   void _toggleVisibility() {
     final cubit = context.read<ReaderCubit>();

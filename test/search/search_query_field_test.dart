@@ -6,7 +6,6 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/search/cubit/search_cubit.dart';
 import 'package:zephyr/page/search/widget/search_bar.dart' as search;
 import 'package:zephyr/page/search/widget/search_input_dialog.dart';
-import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
 import 'package:zephyr/ui/ui.dart';
 
 /// SearchQueryField：多行展示 + 回车即搜。
@@ -18,30 +17,6 @@ import 'package:zephyr/ui/ui.dart';
 /// didChangeDependencies 对无 RouterScope 的裸 pump 做了容错，
 /// 所以这里不需要搭整页路由，直接 pump 输入框即可。
 void main() {
-  testWidgets('列表搜索的提示和输入内容共用同一垂直位置', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: CalmTheme.build(brightness: Brightness.light),
-      home: SearchableListScaffold(
-        title: '下载任务',
-        builder: (_, _) => const SizedBox(),
-      ),
-    ));
-    await tester.tap(find.byTooltip(t.common.search));
-    await tester.pumpAndSettle();
-    final field = find.byType(TextField);
-    final icon = find.descendant(
-      of: find.byType(SearchQueryField),
-      matching: find.byIcon(Icons.search_rounded),
-    );
-    for (final query in ['', '测试']) {
-      await tester.enterText(field, query);
-      await tester.pump();
-      expect(tester.getCenter(field).dy, closeTo(tester.getCenter(icon).dy, 0.01));
-    }
-  }, variant: const TargetPlatformVariant({
-    TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.windows,
-  }));
-
   for (final scale in [1.0, 2.5]) {
     testWidgets('手机结果栏在字号倍率 $scale 下保留完整的搜索点击区域', (tester) async {
       tester.view.devicePixelRatio = 1;

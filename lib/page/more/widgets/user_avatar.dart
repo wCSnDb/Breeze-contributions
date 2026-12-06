@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +5,7 @@ import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/picture_bloc/bloc/picture_bloc.dart';
 import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 /// 用户头像（CalmUI 版）：圆角描边环 + 柔和底色兜底，点击可看大图。
 class UserAvatar extends StatelessWidget {
@@ -42,7 +41,7 @@ class UserAvatar extends StatelessWidget {
                             'asset/image/assets/default_cover.png',
                             fit: BoxFit.cover,
                           )
-                        : Image.file(File(state.imagePath!), fit: BoxFit.cover),
+                        : localImage(state.imagePath, fit: BoxFit.cover),
                   ),
                 );
               case PictureLoadStatus.failure:

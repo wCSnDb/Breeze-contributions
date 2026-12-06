@@ -191,7 +191,7 @@ class _CalmButtonState extends State<CalmButton> {
         const <BoxShadow>[],
       ),
       CalmButtonVariant.ghost => (
-        _hovered ? c.surface2 : Colors.transparent,
+        _hovered ? c.surface2 : c.hoverStart(c.surface2),
         _hovered ? c.text : c.text2,
         const <BoxShadow>[],
       ),
@@ -220,7 +220,7 @@ class _CalmButtonState extends State<CalmButton> {
         opacity: enabled || progress != null ? 1.0 : 0.42,
         duration: const Duration(milliseconds: 140),
         child: AnimatedContainer(
-          duration: progress == null ? const Duration(milliseconds: 140) : Duration.zero,
+          duration: progress == null ? calmHoverDuration(const Duration(milliseconds: 140)) : Duration.zero,
           constraints: BoxConstraints(minHeight: height),
           padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 4),
           decoration: BoxDecoration(
@@ -395,7 +395,7 @@ class _CalmIconButtonState extends State<CalmIconButton>
         ? c.accentSoft
         : _hovered && enabled
         ? (widget.ghost ? c.surface2 : c.surfaceHover)
-        : (widget.ghost ? Colors.transparent : c.surface2);
+        : (widget.ghost ? c.hoverStart(c.surface2) : c.surface2);
     final fg = widget.selected
         ? c.accent
         : (_hovered && enabled ? c.text : (widget.ghost ? c.text3 : c.text2));
@@ -408,7 +408,7 @@ class _CalmIconButtonState extends State<CalmIconButton>
           );
     final rotates = widget.turns != null || _spins;
     final face = AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
+      duration: calmHoverDuration(const Duration(milliseconds: 140)),
       width: effectiveSize,
       height: effectiveSize,
       decoration: BoxDecoration(

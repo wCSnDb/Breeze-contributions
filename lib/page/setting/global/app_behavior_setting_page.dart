@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,6 +10,7 @@ import 'package:zephyr/widgets/fluent_dropdown.dart';
 import 'package:zephyr/widgets/gesture_lock.dart';
 import 'package:zephyr/widgets/toast.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 @RoutePage()
 class AppBehaviorSettingPage extends StatefulWidget {
@@ -80,19 +79,22 @@ class _AppBehaviorSettingPageState extends State<AppBehaviorSettingPage> {
           settingCardGroup([
             _splashPage(state, cubit),
             if (isDesktop) _desktopCloseBehaviorTile(),
-            if (Platform.isAndroid) _androidKeepAlive(state, cubit),
-            if (Platform.isAndroid) _backPressExit(state, cubit),
+            if (BreezePlatform.isAndroid) _androidKeepAlive(state, cubit),
+            if (BreezePlatform.isAndroid) _backPressExit(state, cubit),
             _autoFollowOnCollect(state, cubit),
             _autoCloudCollectOnLocalFavorite(state, cubit),
             _leftHandMode(state, cubit),
             _clickCoverToStartReading(state, cubit),
           ]),
-          settingSectionTitle(
-            context,
-            t.settings.appLock,
-            icon: Icons.lock_outline,
-          ),
-          settingCardGroup(_appLockTiles(state, cubit)),
+          // 应用锁依赖原生前后台生命周期与生物识别，浏览器里没有对应能力。
+          if (!isWeb) ...[
+            settingSectionTitle(
+              context,
+              t.settings.appLock,
+              icon: Icons.lock_outline,
+            ),
+            settingCardGroup(_appLockTiles(state, cubit)),
+          ],
           const SizedBox(height: 32),
         ],
       ),

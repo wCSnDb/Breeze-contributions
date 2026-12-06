@@ -80,6 +80,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$download$zh_CN download = Translations$download$zh_CN.internal(_root);
 	late final Translations$foregroundTask$zh_CN foregroundTask = Translations$foregroundTask$zh_CN.internal(_root);
 	late final Translations$notification$zh_CN notification = Translations$notification$zh_CN.internal(_root);
+	late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
 	late final Translations$update$zh_CN update = Translations$update$zh_CN.internal(_root);
 	late final Translations$dialog$zh_CN dialog = Translations$dialog$zh_CN.internal(_root);
 }
@@ -284,6 +285,9 @@ class Translations$common$zh_CN {
 	/// zh-CN: '全选'
 	String get selectAll => '全选';
 
+	/// zh-CN: '已选 $count 项'
+	String selectedCount({required Object count}) => '已选 ${count} 项';
+
 	/// zh-CN: '是'
 	String get yes => '是';
 
@@ -424,6 +428,9 @@ class Translations$settings$zh_CN {
 
 	/// zh-CN: '数据与存储'
 	String get sectionDataAndStorage => '数据与存储';
+
+	/// zh-CN: '远程下载与运行模式'
+	String get sectionRemoteDownload => '远程下载与运行模式';
 
 	/// zh-CN: '高级选项'
 	String get sectionAdvanced => '高级选项';
@@ -643,6 +650,57 @@ class Translations$settings$zh_CN {
 
 	/// zh-CN: '下载失败时持续重试直到成功；返回 404 或空数据时停止重试'
 	String get retryDownloadUntilSuccessSubtitle => '下载失败时持续重试直到成功；返回 404 或空数据时停止重试';
+
+	/// zh-CN: '服务器地址'
+	String get serverUrl => '服务器地址';
+
+	/// zh-CN: 'breeze-server 的 HTTP 地址，留空表示不使用远程下载'
+	String get serverUrlSubtitle => 'breeze-server 的 HTTP 地址，留空表示不使用远程下载';
+
+	/// zh-CN: 'http://192.168.1.10:8080'
+	String get serverUrlHint => 'http://192.168.1.10:8080';
+
+	/// zh-CN: '地址无效，请填写 IP 或域名'
+	String get serverUrlInvalid => '地址无效，请填写 IP 或域名';
+
+	/// zh-CN: '测试连接'
+	String get serverUrlTest => '测试连接';
+
+	/// zh-CN: '正在连接服务器…'
+	String get serverUrlTesting => '正在连接服务器…';
+
+	/// zh-CN: '连接成功：v$version（schema $schemaVersion）'
+	String serverUrlTestSuccess({required Object version, required Object schemaVersion}) => '连接成功：v${version}（schema ${schemaVersion}）';
+
+	/// zh-CN: '连接失败：$error'
+	String serverUrlTestFailed({required Object error}) => '连接失败：${error}';
+
+	/// zh-CN: '请先填写服务器地址'
+	String get serverUrlEmpty => '请先填写服务器地址';
+
+	/// zh-CN: '连接 breeze-server'
+	String get serverConnectTitle => '连接 breeze-server';
+
+	/// zh-CN: 'Web 端没有本地数据库与插件运行时，书架、插件执行与下载都在 breeze-server 上完成。填入服务器地址后开始使用。'
+	String get serverConnectSubtitle => 'Web 端没有本地数据库与插件运行时，书架、插件执行与下载都在 breeze-server 上完成。填入服务器地址后开始使用。';
+
+	/// zh-CN: '连接'
+	String get serverConnectAction => '连接';
+
+	/// zh-CN: '下载位置'
+	String get downloadTarget => '下载位置';
+
+	/// zh-CN: '本地在本机下载；下载到服务器需要先配置服务器地址'
+	String get downloadTargetSubtitle => '本地在本机下载；下载到服务器需要先配置服务器地址';
+
+	/// zh-CN: '本地下载'
+	String get downloadTargetLocal => '本地下载';
+
+	/// zh-CN: '下载到服务器'
+	String get downloadTargetServer => '下载到服务器';
+
+	/// zh-CN: '请先配置服务器地址，再选择下载到服务器'
+	String get downloadTargetNeedServer => '请先配置服务器地址，再选择下载到服务器';
 
 	/// zh-CN: '同步'
 	String get sync => '同步';
@@ -1264,6 +1322,219 @@ class Translations$settings$zh_CN {
 
 	/// zh-CN: '未设置'
 	String get notSet => '未设置';
+
+	/// zh-CN: '运行模式'
+	String get clientMode => '运行模式';
+
+	/// zh-CN: '运行模式与服务器连接'
+	String get clientModeTitle => '运行模式与服务器连接';
+
+	/// zh-CN: '纯本地使用本机数据，或连接 breeze-server 使用完整 C/S 能力'
+	String get clientModeSubtitle => '纯本地使用本机数据，或连接 breeze-server 使用完整 C/S 能力';
+
+	/// zh-CN: '纯本地模式'
+	String get clientModeLocal => '纯本地模式';
+
+	/// zh-CN: '完整 C/S 模式'
+	String get clientModeServer => '完整 C/S 模式';
+
+	/// zh-CN: '数据与插件都在本机运行，无需服务器'
+	String get clientModeLocalDesc => '数据与插件都在本机运行，无需服务器';
+
+	/// zh-CN: '数据与插件执行在 breeze-server，便于多端共享'
+	String get clientModeServerDesc => '数据与插件执行在 breeze-server，便于多端共享';
+
+	/// zh-CN: '当前：$mode'
+	String clientModeCurrent({required Object mode}) => '当前：${mode}';
+
+	/// zh-CN: '浏览器端固定使用服务端模式，无法切换到纯本地'
+	String get clientModeWebForced => '浏览器端固定使用服务端模式，无法切换到纯本地';
+
+	/// zh-CN: '需要重启'
+	String get clientModeRestartTitle => '需要重启';
+
+	/// zh-CN: '运行模式已保存，重启应用后生效。'
+	String get clientModeRestartBody => '运行模式已保存，重启应用后生效。';
+
+	/// zh-CN: '立即重启'
+	String get clientModeRestartNow => '立即重启';
+
+	/// zh-CN: '稍后'
+	String get clientModeRestartLater => '稍后';
+
+	/// zh-CN: '运行模式已保存，重启应用后生效'
+	String get clientModeSwitched => '运行模式已保存，重启应用后生效';
+
+	/// zh-CN: '客户端本机网络（本地 / 连服务端用）'
+	String get clientNetwork => '客户端本机网络（本地 / 连服务端用）';
+
+	/// zh-CN: '本机代理、DoH 与内网策略；连接远端服务端时同样生效'
+	String get clientNetworkSubtitle => '本机代理、DoH 与内网策略；连接远端服务端时同样生效';
+
+	/// zh-CN: '服务端网络（插件与下载出站）'
+	String get serverNetwork => '服务端网络（插件与下载出站）';
+
+	/// zh-CN: '作用于 breeze-server 的插件请求、图片代理与下载'
+	String get serverNetworkSubtitle => '作用于 breeze-server 的插件请求、图片代理与下载';
+
+	/// zh-CN: '服务端 HTTP 代理'
+	String get serverNetworkProxy => '服务端 HTTP 代理';
+
+	/// zh-CN: 'http://127.0.0.1:7890'
+	String get serverNetworkProxyHint => 'http://127.0.0.1:7890';
+
+	/// zh-CN: '服务端 SOCKS5 代理'
+	String get serverNetworkSocks5 => '服务端 SOCKS5 代理';
+
+	/// zh-CN: '127.0.0.1:1080'
+	String get serverNetworkSocks5Hint => '127.0.0.1:1080';
+
+	/// zh-CN: '校验服务端 TLS 证书'
+	String get serverNetworkTlsVerify => '校验服务端 TLS 证书';
+
+	/// zh-CN: '关闭后接受自签名证书（与客户端默认一致）'
+	String get serverNetworkTlsVerifySubtitle => '关闭后接受自签名证书（与客户端默认一致）';
+
+	/// zh-CN: '允许服务端访问内网'
+	String get serverNetworkAllowPrivate => '允许服务端访问内网';
+
+	/// zh-CN: '关闭后服务端拦截内网 / 保留地址段'
+	String get serverNetworkAllowPrivateSubtitle => '关闭后服务端拦截内网 / 保留地址段';
+
+	/// zh-CN: '阻断服务端插件请求'
+	String get serverNetworkBlockedRequests => '阻断服务端插件请求';
+
+	/// zh-CN: '仅用于离线调试'
+	String get serverNetworkBlockedRequestsSubtitle => '仅用于离线调试';
+
+	/// zh-CN: '读取服务端网络配置失败：$error'
+	String serverNetworkLoadFailed({required Object error}) => '读取服务端网络配置失败：${error}';
+
+	/// zh-CN: '未连接服务端，无法读取服务端网络配置'
+	String get serverNetworkUnavailable => '未连接服务端，无法读取服务端网络配置';
+
+	/// zh-CN: '浏览器由自身管理网络；这里配置的是服务端（插件与下载出站）的网络。'
+	String get serverNetworkWebHint => '浏览器由自身管理网络；这里配置的是服务端（插件与下载出站）的网络。';
+
+	/// zh-CN: '切换回纯本地模式'
+	String get serverSwitchToLocal => '切换回纯本地模式';
+
+	/// zh-CN: '服务端连不上时仍可继续使用本地数据'
+	String get serverSwitchToLocalSubtitle => '服务端连不上时仍可继续使用本地数据';
+
+	/// zh-CN: '服务端网络配置已保存'
+	String get serverNetworkSaved => '服务端网络配置已保存';
+
+	/// zh-CN: '服务端存储'
+	String get serverStorage => '服务端存储';
+
+	/// zh-CN: 'breeze-server 的下载资产、缓存与数据库占用'
+	String get serverStorageSubtitle => 'breeze-server 的下载资产、缓存与数据库占用';
+
+	/// zh-CN: '服务端缓存'
+	String get serverStorageCache => '服务端缓存';
+
+	/// zh-CN: '服务端下载资产'
+	String get serverStorageDownloads => '服务端下载资产';
+
+	/// zh-CN: '服务端数据库'
+	String get serverStorageDatabase => '服务端数据库';
+
+	/// zh-CN: '服务端总占用'
+	String get serverStorageTotal => '服务端总占用';
+
+	/// zh-CN: '读取服务端存储失败：$error'
+	String serverStorageLoadFailed({required Object error}) => '读取服务端存储失败：${error}';
+
+	/// zh-CN: '未连接服务端，无法读取服务端存储'
+	String get serverStorageUnavailable => '未连接服务端，无法读取服务端存储';
+
+	/// zh-CN: '刷新服务端存储'
+	String get serverStorageRefresh => '刷新服务端存储';
+
+	/// zh-CN: '清理服务端缓存'
+	String get serverStorageClear => '清理服务端缓存';
+
+	/// zh-CN: '只删服务端的缓存与临时文件，下载资产与数据库不受影响'
+	String get serverStorageClearSubtitle => '只删服务端的缓存与临时文件，下载资产与数据库不受影响';
+
+	/// zh-CN: '已清理服务端缓存：$size'
+	String serverStorageCleared({required Object size}) => '已清理服务端缓存：${size}';
+
+	/// zh-CN: '清理服务端缓存失败：$error'
+	String serverStorageClearFailed({required Object error}) => '清理服务端缓存失败：${error}';
+
+	/// zh-CN: '完整 C/S 模式下数据只存在服务端，云同步交由服务端处理；客户端侧的 WebDAV / S3 在此模式下不启用。'
+	String get syncServerModeNotice => '完整 C/S 模式下数据只存在服务端，云同步交由服务端处理；客户端侧的 WebDAV / S3 在此模式下不启用。';
+
+	/// zh-CN: '服务端云同步'
+	String get syncServerCardTitle => '服务端云同步';
+
+	/// zh-CN: '同步由 breeze-server 执行，出站请求走服务端的代理 / DoH / TLS 设置。'
+	String get syncServerCardSubtitle => '同步由 breeze-server 执行，出站请求走服务端的代理 / DoH / TLS 设置。';
+
+	/// zh-CN: '状态'
+	String get syncServerStatus => '状态';
+
+	/// zh-CN: '从未同步'
+	String get syncServerStatusNever => '从未同步';
+
+	/// zh-CN: '同步中'
+	String get syncServerStatusRunning => '同步中';
+
+	/// zh-CN: '上次同步成功'
+	String get syncServerStatusSucceeded => '上次同步成功';
+
+	/// zh-CN: '上次同步失败'
+	String get syncServerStatusFailed => '上次同步失败';
+
+	/// zh-CN: '服务端同步设备 ID'
+	String get syncServerDeviceId => '服务端同步设备 ID';
+
+	/// zh-CN: '服务端按当前间隔在后台自动同步'
+	String get syncServerAutoSyncOn => '服务端按当前间隔在后台自动同步';
+
+	/// zh-CN: '服务端后台自动同步未启用'
+	String get syncServerAutoSyncOff => '服务端后台自动同步未启用';
+
+	/// zh-CN: '服务端还没有可用的同步服务，请先填写 WebDAV / S3 并保存。'
+	String get syncServerNotConfigured => '服务端还没有可用的同步服务，请先填写 WebDAV / S3 并保存。';
+
+	/// zh-CN: '服务端已有同步在跑，请稍后再试'
+	String get syncServerBusy => '服务端已有同步在跑，请稍后再试';
+
+	/// zh-CN: '最近成功：$time'
+	String syncServerLastSyncedAt({required Object time}) => '最近成功：${time}';
+
+	/// zh-CN: '最近错误：$error'
+	String syncServerLastError({required Object error}) => '最近错误：${error}';
+
+	/// zh-CN: '服务端同步设置'
+	String get syncServerSettingsSection => '服务端同步设置';
+
+	/// zh-CN: '立即同步'
+	String get syncNow => '立即同步';
+
+	/// zh-CN: '测试连接'
+	String get syncTestConnection => '测试连接';
+
+	/// zh-CN: '连接成功'
+	String get syncTestSuccess => '连接成功';
+
+	/// zh-CN: '强制覆盖上传'
+	String get syncForceUpload => '强制覆盖上传';
+
+	/// zh-CN: '跳过解密预检，直接用本机数据覆盖云端'
+	String get syncForceUploadSubtitle => '跳过解密预检，直接用本机数据覆盖云端';
+
+	/// zh-CN: '已强制覆盖云端数据'
+	String get syncForceUploadSuccess => '已强制覆盖云端数据';
+
+	/// zh-CN: '服务端同步完成'
+	String get syncServerSyncSuccess => '服务端同步完成';
+
+	/// zh-CN: '下载行为'
+	String get downloadBehavior => '下载行为';
 }
 
 // Path: bookshelf
@@ -1483,6 +1754,9 @@ class Translations$bookshelf$zh_CN {
 
 	/// zh-CN: '文件夹名称'
 	String get folderName => '文件夹名称';
+
+	/// zh-CN: '在此文件夹下新建子文件夹'
+	String get createSubfolder => '在此文件夹下新建子文件夹';
 
 	/// zh-CN: '• 收藏和书架是联动的：收藏一本漫画，它会出现在书架里；只有把这本漫画从所有收藏文件夹里都删除，才会自动取消收藏。 • 在漫画详情页“取消收藏”，会一次性从所有收藏文件夹里移除这本漫画。 • 下载也是一样：只有把一本漫画从所有下载文件夹里都删除，才会自动删除它的下载文件。'
 	String get helpContent => '• 收藏和书架是联动的：收藏一本漫画，它会出现在书架里；只有把这本漫画从所有收藏文件夹里都删除，才会自动取消收藏。\n• 在漫画详情页“取消收藏”，会一次性从所有收藏文件夹里移除这本漫画。\n• 下载也是一样：只有把一本漫画从所有下载文件夹里都删除，才会自动删除它的下载文件。';
@@ -2000,6 +2274,9 @@ class Translations$comicInfo$zh_CN {
 	/// zh-CN: '未找到可导出的下载漫画: $comicId'
 	String exportComicNotFound({required Object comicId}) => '未找到可导出的下载漫画: ${comicId}';
 
+	/// zh-CN: '服务端导出返回空数据，写文件失败'
+	String get exportZipWriteFailed => '服务端导出返回空数据，写文件失败';
+
 	/// zh-CN: '插件未返回有效 favorited 状态'
 	String get pluginInvalidFavorited => '插件未返回有效 favorited 状态';
 
@@ -2318,6 +2595,15 @@ class Translations$reader$zh_CN {
 	/// zh-CN: '选择章节'
 	String get selectChapter => '选择章节';
 
+	/// zh-CN: '正序'
+	String get chapterOrderAsc => '正序';
+
+	/// zh-CN: '倒序'
+	String get chapterOrderDesc => '倒序';
+
+	/// zh-CN: '定位当前章节'
+	String get locateCurrentChapter => '定位当前章节';
+
 	/// zh-CN: '全屏（f11）'
 	String get enterFullscreen => '全屏（f11）';
 
@@ -2509,6 +2795,9 @@ class Translations$plugin$zh_CN {
 
 	/// zh-CN: '插件调试配置已更新'
 	String get debugConfigUpdated => '插件调试配置已更新';
+
+	/// zh-CN: '完整 C/S 模式下由服务端抓取该地址'
+	String get debugUrlServerHint => '完整 C/S 模式下由服务端抓取该地址';
 
 	/// zh-CN: '删除插件'
 	String get deletePlugin => '删除插件';
@@ -2978,6 +3267,24 @@ class Translations$dataBackup$zh_CN {
 
 	// Translations
 
+	/// zh-CN: '完整 C/S 模式下备份由服务端导出（JSON）'
+	String get serverExportHint => '完整 C/S 模式下备份由服务端导出（JSON）';
+
+	/// zh-CN: '选择服务端导出的 .json 备份文件'
+	String get serverImportHint => '选择服务端导出的 .json 备份文件';
+
+	/// zh-CN: '已开始下载备份文件'
+	String get webDownloadStarted => '已开始下载备份文件';
+
+	/// zh-CN: '浏览器下载失败'
+	String get webDownloadFailed => '浏览器下载失败';
+
+	/// zh-CN: '将从备份恢复服务端数据，当前数据会被覆盖。'
+	String get serverImportConfirm => '将从备份恢复服务端数据，当前数据会被覆盖。';
+
+	/// zh-CN: '服务端数据已恢复'
+	String get serverImportSuccess => '服务端数据已恢复';
+
 	/// zh-CN: '数据导入/导出'
 	String get title => '数据导入/导出';
 
@@ -3223,6 +3530,12 @@ class Translations$realSr$zh_CN {
 
 	/// zh-CN: '遇到崩溃可设置较小值，0为不分块，桌面端可尝试设置为0'
 	String get tileSizeSubtitle => '遇到崩溃可设置较小值，0为不分块，桌面端可尝试设置为0';
+
+	/// zh-CN: '使用 CPU 超分'
+	String get ohosUseCpu => '使用 CPU 超分';
+
+	/// zh-CN: '默认使用 Vulkan GPU 加速，如果超分时出现闪退可以打开此开关'
+	String get ohosUseCpuSubtitle => '默认使用 Vulkan GPU 加速，如果超分时出现闪退可以打开此开关';
 
 	/// zh-CN: '模型'
 	String get modelSection => '模型';
@@ -3922,6 +4235,18 @@ class Translations$comicList$zh_CN {
 
 	/// zh-CN: '列表请求缺少 fnPath'
 	String get missingFnPath => '列表请求缺少 fnPath';
+
+	/// zh-CN: '跳转页面'
+	String get jumpToPage => '跳转页面';
+
+	/// zh-CN: '当前第 $page 页'
+	String currentPage({required Object page}) => '当前第 ${page} 页';
+
+	/// zh-CN: '输入目标页码'
+	String get jumpPageHint => '输入目标页码';
+
+	/// zh-CN: '请输入大于 0 的页码'
+	String get invalidPageNumber => '请输入大于 0 的页码';
 }
 
 // Path: comicEntry
@@ -4454,6 +4779,66 @@ class Translations$download$zh_CN {
 	/// zh-CN: '$comicName 任务已存在'
 	String toastTaskAlreadyExists({required Object comicName}) => '${comicName} 任务已存在';
 
+	/// zh-CN: '下载章节'
+	String get downloadChapters => '下载章节';
+
+	/// zh-CN: '已下载 $done / $total'
+	String downloadedProgress({required Object done, required Object total}) => '已下载 ${done} / ${total}';
+
+	/// zh-CN: '全部章节已下载'
+	String get allDownloaded => '全部章节已下载';
+
+	/// zh-CN: '没有可下载的章节'
+	String get noDownloadableChapters => '没有可下载的章节';
+
+	/// zh-CN: '该漫画不支持下载'
+	String get downloadNotAllowed => '该漫画不支持下载';
+
+	/// zh-CN: '正序'
+	String get orderAscending => '正序';
+
+	/// zh-CN: '倒序'
+	String get orderDescending => '倒序';
+
+	/// zh-CN: '下载中'
+	String get chapterDownloading => '下载中';
+
+	/// zh-CN: '排队中'
+	String get chapterQueued => '排队中';
+
+	/// zh-CN: '失败'
+	String get chapterFailed => '失败';
+
+	/// zh-CN: '已下载'
+	String get chapterDownloaded => '已下载';
+
+	/// zh-CN: '下一步 ($count)'
+	String nextWithCount({required Object count}) => '下一步 (${count})';
+
+	/// zh-CN: '选择下载文件夹'
+	String get selectTargetFolder => '选择下载文件夹';
+
+	/// zh-CN: '获取漫画信息中...'
+	String get fetchingComicDetail => '获取漫画信息中...';
+
+	/// zh-CN: '已加入 $count 部漫画的下载队列'
+	String batchQueued({required Object count}) => '已加入 ${count} 部漫画的下载队列';
+
+	/// zh-CN: '已加入 $count 章的下载队列'
+	String taskQueued({required Object count}) => '已加入 ${count} 章的下载队列';
+
+	/// zh-CN: '全选本组'
+	String get selectGroup => '全选本组';
+
+	/// zh-CN: '取消本组'
+	String get deselectGroup => '取消本组';
+
+	/// zh-CN: '共 $count 章'
+	String groupChapterCount({required Object count}) => '共 ${count} 章';
+
+	/// zh-CN: '失败 $count'
+	String groupFailedCount({required Object count}) => '失败 ${count}';
+
 	/// zh-CN: '下载完成'
 	String get notificationCompleteTitle => '下载完成';
 
@@ -4507,6 +4892,24 @@ class Translations$notification$zh_CN {
 
 	/// zh-CN: '请在系统设置中开启通知权限'
 	String get macPermissionRequired => '请在系统设置中开启通知权限';
+}
+
+// Path: web
+class Translations$web$zh_CN {
+	Translations$web$zh_CN.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh-CN: '当前平台不支持'
+	String get nativeOnly => '当前平台不支持';
+
+	/// zh-CN: '$feature 仅在原生客户端提供，Web 端已省略该能力'
+	String nativeOnlyMessage({required Object feature}) => '${feature} 仅在原生客户端提供，Web 端已省略该能力';
+
+	/// zh-CN: '浏览器无法访问本地文件系统'
+	String get localFileUnsupported => '浏览器无法访问本地文件系统';
 }
 
 // Path: update
@@ -4627,6 +5030,7 @@ extension on Translations {
 			'common.selected' => '已选择',
 			'common.deselect' => '取消选择',
 			'common.selectAll' => '全选',
+			'common.selectedCount' => ({required Object count}) => '已选 ${count} 项',
 			'common.yes' => '是',
 			'common.no' => '否',
 			'common.on' => '开',
@@ -4665,6 +5069,7 @@ extension on Translations {
 			'settings.sectionDisplayAndReading' => '显示与阅读',
 			'settings.sectionGeneralAndNetwork' => '常规与网络',
 			'settings.sectionDataAndStorage' => '数据与存储',
+			'settings.sectionRemoteDownload' => '远程下载与运行模式',
 			'settings.sectionAdvanced' => '高级选项',
 			'settings.appearance' => '外观与显示',
 			'settings.theme' => '主题模式',
@@ -4738,6 +5143,23 @@ extension on Translations {
 			'settings.updateAccelerateSubtitle' => '开启后优先使用代理加速 GitHub 更新链接',
 			'settings.retryDownloadUntilSuccess' => '下载失败后持续重试',
 			'settings.retryDownloadUntilSuccessSubtitle' => '下载失败时持续重试直到成功；返回 404 或空数据时停止重试',
+			'settings.serverUrl' => '服务器地址',
+			'settings.serverUrlSubtitle' => 'breeze-server 的 HTTP 地址，留空表示不使用远程下载',
+			'settings.serverUrlHint' => 'http://192.168.1.10:8080',
+			'settings.serverUrlInvalid' => '地址无效，请填写 IP 或域名',
+			'settings.serverUrlTest' => '测试连接',
+			'settings.serverUrlTesting' => '正在连接服务器…',
+			'settings.serverUrlTestSuccess' => ({required Object version, required Object schemaVersion}) => '连接成功：v${version}（schema ${schemaVersion}）',
+			'settings.serverUrlTestFailed' => ({required Object error}) => '连接失败：${error}',
+			'settings.serverUrlEmpty' => '请先填写服务器地址',
+			'settings.serverConnectTitle' => '连接 breeze-server',
+			'settings.serverConnectSubtitle' => 'Web 端没有本地数据库与插件运行时，书架、插件执行与下载都在 breeze-server 上完成。填入服务器地址后开始使用。',
+			'settings.serverConnectAction' => '连接',
+			'settings.downloadTarget' => '下载位置',
+			'settings.downloadTargetSubtitle' => '本地在本机下载；下载到服务器需要先配置服务器地址',
+			'settings.downloadTargetLocal' => '本地下载',
+			'settings.downloadTargetServer' => '下载到服务器',
+			'settings.downloadTargetNeedServer' => '请先配置服务器地址，再选择下载到服务器',
 			'settings.sync' => '同步',
 			'settings.syncConfig' => '同步配置',
 			'settings.syncConfigSubtitle' => '进入页面，配置地址与鉴权信息',
@@ -4945,6 +5367,77 @@ extension on Translations {
 			'settings.debugMode' => '调试模式',
 			'settings.debugAddress' => '调试地址',
 			'settings.notSet' => '未设置',
+			'settings.clientMode' => '运行模式',
+			'settings.clientModeTitle' => '运行模式与服务器连接',
+			'settings.clientModeSubtitle' => '纯本地使用本机数据，或连接 breeze-server 使用完整 C/S 能力',
+			'settings.clientModeLocal' => '纯本地模式',
+			'settings.clientModeServer' => '完整 C/S 模式',
+			'settings.clientModeLocalDesc' => '数据与插件都在本机运行，无需服务器',
+			'settings.clientModeServerDesc' => '数据与插件执行在 breeze-server，便于多端共享',
+			'settings.clientModeCurrent' => ({required Object mode}) => '当前：${mode}',
+			'settings.clientModeWebForced' => '浏览器端固定使用服务端模式，无法切换到纯本地',
+			'settings.clientModeRestartTitle' => '需要重启',
+			'settings.clientModeRestartBody' => '运行模式已保存，重启应用后生效。',
+			'settings.clientModeRestartNow' => '立即重启',
+			'settings.clientModeRestartLater' => '稍后',
+			'settings.clientModeSwitched' => '运行模式已保存，重启应用后生效',
+			'settings.clientNetwork' => '客户端本机网络（本地 / 连服务端用）',
+			'settings.clientNetworkSubtitle' => '本机代理、DoH 与内网策略；连接远端服务端时同样生效',
+			'settings.serverNetwork' => '服务端网络（插件与下载出站）',
+			'settings.serverNetworkSubtitle' => '作用于 breeze-server 的插件请求、图片代理与下载',
+			'settings.serverNetworkProxy' => '服务端 HTTP 代理',
+			'settings.serverNetworkProxyHint' => 'http://127.0.0.1:7890',
+			'settings.serverNetworkSocks5' => '服务端 SOCKS5 代理',
+			'settings.serverNetworkSocks5Hint' => '127.0.0.1:1080',
+			'settings.serverNetworkTlsVerify' => '校验服务端 TLS 证书',
+			'settings.serverNetworkTlsVerifySubtitle' => '关闭后接受自签名证书（与客户端默认一致）',
+			'settings.serverNetworkAllowPrivate' => '允许服务端访问内网',
+			'settings.serverNetworkAllowPrivateSubtitle' => '关闭后服务端拦截内网 / 保留地址段',
+			'settings.serverNetworkBlockedRequests' => '阻断服务端插件请求',
+			'settings.serverNetworkBlockedRequestsSubtitle' => '仅用于离线调试',
+			'settings.serverNetworkLoadFailed' => ({required Object error}) => '读取服务端网络配置失败：${error}',
+			'settings.serverNetworkUnavailable' => '未连接服务端，无法读取服务端网络配置',
+			'settings.serverNetworkWebHint' => '浏览器由自身管理网络；这里配置的是服务端（插件与下载出站）的网络。',
+			'settings.serverSwitchToLocal' => '切换回纯本地模式',
+			'settings.serverSwitchToLocalSubtitle' => '服务端连不上时仍可继续使用本地数据',
+			'settings.serverNetworkSaved' => '服务端网络配置已保存',
+			'settings.serverStorage' => '服务端存储',
+			'settings.serverStorageSubtitle' => 'breeze-server 的下载资产、缓存与数据库占用',
+			'settings.serverStorageCache' => '服务端缓存',
+			'settings.serverStorageDownloads' => '服务端下载资产',
+			'settings.serverStorageDatabase' => '服务端数据库',
+			'settings.serverStorageTotal' => '服务端总占用',
+			'settings.serverStorageLoadFailed' => ({required Object error}) => '读取服务端存储失败：${error}',
+			'settings.serverStorageUnavailable' => '未连接服务端，无法读取服务端存储',
+			'settings.serverStorageRefresh' => '刷新服务端存储',
+			'settings.serverStorageClear' => '清理服务端缓存',
+			'settings.serverStorageClearSubtitle' => '只删服务端的缓存与临时文件，下载资产与数据库不受影响',
+			'settings.serverStorageCleared' => ({required Object size}) => '已清理服务端缓存：${size}',
+			'settings.serverStorageClearFailed' => ({required Object error}) => '清理服务端缓存失败：${error}',
+			'settings.syncServerModeNotice' => '完整 C/S 模式下数据只存在服务端，云同步交由服务端处理；客户端侧的 WebDAV / S3 在此模式下不启用。',
+			'settings.syncServerCardTitle' => '服务端云同步',
+			'settings.syncServerCardSubtitle' => '同步由 breeze-server 执行，出站请求走服务端的代理 / DoH / TLS 设置。',
+			'settings.syncServerStatus' => '状态',
+			'settings.syncServerStatusNever' => '从未同步',
+			'settings.syncServerStatusRunning' => '同步中',
+			'settings.syncServerStatusSucceeded' => '上次同步成功',
+			'settings.syncServerStatusFailed' => '上次同步失败',
+			'settings.syncServerDeviceId' => '服务端同步设备 ID',
+			'settings.syncServerAutoSyncOn' => '服务端按当前间隔在后台自动同步',
+			'settings.syncServerAutoSyncOff' => '服务端后台自动同步未启用',
+			'settings.syncServerNotConfigured' => '服务端还没有可用的同步服务，请先填写 WebDAV / S3 并保存。',
+			'settings.syncServerBusy' => '服务端已有同步在跑，请稍后再试',
+			'settings.syncServerLastSyncedAt' => ({required Object time}) => '最近成功：${time}',
+			'settings.syncServerLastError' => ({required Object error}) => '最近错误：${error}',
+			'settings.syncServerSettingsSection' => '服务端同步设置',
+			'settings.syncNow' => '立即同步',
+			'settings.syncTestConnection' => '测试连接',
+			'settings.syncTestSuccess' => '连接成功',
+			'settings.syncForceUpload' => '强制覆盖上传',
+			'settings.syncForceUploadSubtitle' => '跳过解密预检，直接用本机数据覆盖云端',
+			'settings.syncForceUploadSuccess' => '已强制覆盖云端数据',
+			'settings.syncServerSyncSuccess' => '服务端同步完成',
+			'settings.downloadBehavior' => '下载行为',
 			'bookshelf.title' => '书架',
 			'bookshelf.favorite' => '收藏',
 			'bookshelf.history' => '历史',
@@ -4987,6 +5480,8 @@ extension on Translations {
 			'bookshelf.deselectAll' => '取消全选',
 			'bookshelf.renameFolder' => '重命名收藏夹',
 			'bookshelf.createFolder' => '新建收藏夹',
+			_ => null,
+		} ?? switch (path) {
 			'bookshelf.multiSelect' => '多选',
 			'bookshelf.copyTo' => '复制到',
 			'bookshelf.batchExport' => '批量导出',
@@ -5015,6 +5510,7 @@ extension on Translations {
 			'bookshelf.moveTo' => '移动到',
 			'bookshelf.addToFolder' => '加入文件夹',
 			'bookshelf.folderName' => '文件夹名称',
+			'bookshelf.createSubfolder' => '在此文件夹下新建子文件夹',
 			'bookshelf.helpContent' => '• 收藏和书架是联动的：收藏一本漫画，它会出现在书架里；只有把这本漫画从所有收藏文件夹里都删除，才会自动取消收藏。\n• 在漫画详情页“取消收藏”，会一次性从所有收藏文件夹里移除这本漫画。\n• 下载也是一样：只有把一本漫画从所有下载文件夹里都删除，才会自动删除它的下载文件。',
 			'bookshelf.folderCreated' => '文件夹创建成功',
 			'bookshelf.noComic' => '还没有漫画',
@@ -5077,8 +5573,6 @@ extension on Translations {
 			'comicEdit.noChapters' => '还没有章节',
 			'comicEdit.moveToChapter' => '移动到章节',
 			'comicEdit.selectedCount' => ({required Object count}) => '已选 ${count} 张',
-			_ => null,
-		} ?? switch (path) {
 			'comicEdit.movedCount' => ({required Object count}) => '已移动 ${count} 张图片',
 			'comicEdit.deleteImagesTitle' => '删除图片',
 			'comicEdit.deleteImagesMessage' => ({required Object count}) => '确定删除选中的 ${count} 张图片吗？',
@@ -5183,6 +5677,7 @@ extension on Translations {
 			'comicInfo.exportFolderComplete' => ({required Object title}) => '漫画${title}导出为文件夹完成',
 			'comicInfo.exportZipComplete' => ({required Object title}) => '漫画${title}导出为 zip 完成',
 			'comicInfo.exportComicNotFound' => ({required Object comicId}) => '未找到可导出的下载漫画: ${comicId}',
+			'comicInfo.exportZipWriteFailed' => '服务端导出返回空数据，写文件失败',
 			'comicInfo.pluginInvalidFavorited' => '插件未返回有效 favorited 状态',
 			'comicInfo.pluginInvalidLiked' => '插件未返回有效 liked 状态',
 			'comicInfo.addToCustomFolder' => '添加到自定义收藏夹',
@@ -5286,6 +5781,9 @@ extension on Translations {
 			'reader.jumpToChapterTitle' => '跳转',
 			'reader.jumpToChapterMessage' => ({required Object chapter}) => '是否要跳转到${chapter}？',
 			'reader.selectChapter' => '选择章节',
+			'reader.chapterOrderAsc' => '正序',
+			'reader.chapterOrderDesc' => '倒序',
+			'reader.locateCurrentChapter' => '定位当前章节',
 			'reader.enterFullscreen' => '全屏（f11）',
 			'reader.exitFullscreen' => '退出全屏',
 			'reader.chapterTransition' => '章节过渡中',
@@ -5347,6 +5845,7 @@ extension on Translations {
 			'plugin.startInstall' => '开始安装',
 			'plugin.pluginSettingsTitle' => ({required Object name}) => '${name} 设置',
 			'plugin.debugConfigUpdated' => '插件调试配置已更新',
+			'plugin.debugUrlServerHint' => '完整 C/S 模式下由服务端抓取该地址',
 			'plugin.deletePlugin' => '删除插件',
 			'plugin.confirmDeletePlugin' => '确认删除该插件？此操作将删除插件及其相关数据。',
 			'plugin.deleteFailed' => ({required Object error}) => '删除失败: ${error}',
@@ -5488,7 +5987,15 @@ extension on Translations {
 			'cache.autoCleanSubtitle' => '关闭后将不再自动清理任何缓存',
 			'cache.calculating' => '计算中...',
 			'cache.calculateFailed' => '计算失败',
+			'dataBackup.serverExportHint' => '完整 C/S 模式下备份由服务端导出（JSON）',
+			'dataBackup.serverImportHint' => '选择服务端导出的 .json 备份文件',
+			'dataBackup.webDownloadStarted' => '已开始下载备份文件',
+			'dataBackup.webDownloadFailed' => '浏览器下载失败',
+			'dataBackup.serverImportConfirm' => '将从备份恢复服务端数据，当前数据会被覆盖。',
+			'dataBackup.serverImportSuccess' => '服务端数据已恢复',
 			'dataBackup.title' => '数据导入/导出',
+			_ => null,
+		} ?? switch (path) {
 			'dataBackup.exportSection' => '导出',
 			'dataBackup.importSection' => '导入',
 			'dataBackup.includeDownloads' => '包含下载的漫画',
@@ -5564,6 +6071,8 @@ extension on Translations {
 			'realSr.concurrencySubtitle' => '高端显卡可适当提高，移动设备或性能较低时不建议设置高于1的并发量',
 			'realSr.tileSize' => '分块大小',
 			'realSr.tileSizeSubtitle' => '遇到崩溃可设置较小值，0为不分块，桌面端可尝试设置为0',
+			'realSr.ohosUseCpu' => '使用 CPU 超分',
+			'realSr.ohosUseCpuSubtitle' => '默认使用 Vulkan GPU 加速，如果超分时出现闪退可以打开此开关',
 			'realSr.modelSection' => '模型',
 			'realSr.model' => '模型',
 			'realSr.modelSubtitle' => '切换模型族会重置对应的变体选项',
@@ -5591,8 +6100,6 @@ extension on Translations {
 			'realSr.downloadModel' => '下载模型',
 			'realSr.manualDownload' => '手动下载模型',
 			'realSr.manualDownloadUnsupported' => '当前平台不支持手动下载超分模型',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.openDownloadUrl' => '打开链接',
 			'realSr.openDownloadUrlFailed' => '打开链接失败',
 			'realSr.importModel' => '导入模型压缩包',
@@ -5775,6 +6282,10 @@ extension on Translations {
 			'comicList.levelCategory' => ({required Object level}) => '第${level}级分类',
 			'comicList.missingListConfig' => '缺少列表请求配置',
 			'comicList.missingFnPath' => '列表请求缺少 fnPath',
+			'comicList.jumpToPage' => '跳转页面',
+			'comicList.currentPage' => ({required Object page}) => '当前第 ${page} 页',
+			'comicList.jumpPageHint' => '输入目标页码',
+			'comicList.invalidPageNumber' => '请输入大于 0 的页码',
 			'comicEntry.updatedAt' => ({required Object time}) => '更新: ${time}',
 			'comicEntry.finished' => '完结',
 			'comicEntry.ongoing' => '连载中',
@@ -5928,6 +6439,26 @@ extension on Translations {
 			'download.toastDownloadComplete' => ({required Object comicName}) => '${comicName} 下载完成',
 			'download.toastDownloadFailed' => ({required Object comicName, required Object error}) => '${comicName} 下载失败 ${error}',
 			'download.toastTaskAlreadyExists' => ({required Object comicName}) => '${comicName} 任务已存在',
+			'download.downloadChapters' => '下载章节',
+			'download.downloadedProgress' => ({required Object done, required Object total}) => '已下载 ${done} / ${total}',
+			'download.allDownloaded' => '全部章节已下载',
+			'download.noDownloadableChapters' => '没有可下载的章节',
+			'download.downloadNotAllowed' => '该漫画不支持下载',
+			'download.orderAscending' => '正序',
+			'download.orderDescending' => '倒序',
+			'download.chapterDownloading' => '下载中',
+			'download.chapterQueued' => '排队中',
+			'download.chapterFailed' => '失败',
+			'download.chapterDownloaded' => '已下载',
+			'download.nextWithCount' => ({required Object count}) => '下一步 (${count})',
+			'download.selectTargetFolder' => '选择下载文件夹',
+			'download.fetchingComicDetail' => '获取漫画信息中...',
+			'download.batchQueued' => ({required Object count}) => '已加入 ${count} 部漫画的下载队列',
+			'download.taskQueued' => ({required Object count}) => '已加入 ${count} 章的下载队列',
+			'download.selectGroup' => '全选本组',
+			'download.deselectGroup' => '取消本组',
+			'download.groupChapterCount' => ({required Object count}) => '共 ${count} 章',
+			'download.groupFailedCount' => ({required Object count}) => '失败 ${count}',
 			'download.notificationCompleteTitle' => '下载完成',
 			'download.notificationFailedTitle' => '下载失败',
 			'foregroundTask.channelName' => '前台任务',
@@ -5940,6 +6471,9 @@ extension on Translations {
 			'foregroundTask.startFailed' => ({required Object error}) => '前台服务启动失败: ${error}',
 			'notification.permissionRequired' => '请开启通知权限',
 			'notification.macPermissionRequired' => '请在系统设置中开启通知权限',
+			'web.nativeOnly' => '当前平台不支持',
+			'web.nativeOnlyMessage' => ({required Object feature}) => '${feature} 仅在原生客户端提供，Web 端已省略该能力',
+			'web.localFileUnsupported' => '浏览器无法访问本地文件系统',
 			'update.newVersion' => '发现新版本',
 			'update.snoozeWeek' => '一周内不再提醒',
 			'update.snoozeWeekSuccess' => '已设置：一周内不再提醒',

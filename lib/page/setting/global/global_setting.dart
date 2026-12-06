@@ -1,17 +1,24 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/i18n/i18n_helper.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/comic_read/widgets/settings/reader_settings_sheet.dart';
 import 'package:zephyr/page/setting/common/setting_ui.dart';
+import 'package:zephyr/page/setting/global/widgets.dart';
 import 'package:zephyr/page/setting/real_sr/service/real_sr_super_resolution.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 @RoutePage()
 class GlobalSettingPage extends StatefulWidget {
-  const GlobalSettingPage({super.key});
+  const GlobalSettingPage({super.key, this.showServerEntriesOverride});
+
+  /// 测试覆盖是否展示 C/S 与服务端下载入口；为空时按 [shouldExposeClientServerEntry] 判定。
+  final bool? showServerEntriesOverride;
 
   @override
   State<GlobalSettingPage> createState() => _GlobalSettingPageState();
@@ -102,14 +109,16 @@ class _GlobalSettingPageState extends State<GlobalSettingPage> {
                             '${t.realSr.autoUpscale} · ${t.realSr.modelManagementSection}',
                         onTap: () => _openSubPage(const RealSrSettingRoute()),
                       ),
-                    settingCategoryTile(
-                      icon: Icons.tablet_mac_outlined,
-                      title: t.settings.eink,
-                      subtitle: state.eInkSetting.enabled
-                          ? '${t.settings.einkEnabled} · ${state.eInkSetting.refreshMode.label}'
-                          : t.settings.einkSubtitle,
-                      onTap: () => _openSubPage(const EInkSettingRoute()),
-                    ),
+                    // 墨水屏刷新依赖原生平台通道，浏览器里没有对应能力。
+                    if (!isWeb)
+                      settingCategoryTile(
+                        icon: Icons.tablet_mac_outlined,
+                        title: t.settings.eink,
+                        subtitle: state.eInkSetting.enabled
+                            ? '${t.settings.einkEnabled} · ${state.eInkSetting.refreshMode.label}'
+                            : t.settings.einkSubtitle,
+                        onTap: () => _openSubPage(const EInkSettingRoute()),
+                      ),
                   ]),
                 ],
               );
@@ -153,6 +162,41 @@ class _GlobalSettingPageState extends State<GlobalSettingPage> {
               onTap: () => _openSubPage(const StorageSettingRoute()),
             ),
           ]),
+          if (widget.showServerEntriesOverride ??
+              shouldExposeClientServerEntry(
+                isDebug: kDebugMode,
+                isWeb: isWeb,
+                isServerMode: AppClientModeStore.isServerMode,
+              )) ...[
+            settingSectionTitle(
+              context,
+              t.settings.sectionRemoteDownload,
+              icon: Icons.cloud_download_outlined,
+            ),
+            _categoryCard([
+              settingCategoryTile(
+                icon: Icons.devices_other_outlined,
+                title: t.settings.clientModeTitle,
+                subtitle: AppClientModeStore.isServerMode
+                    ? t.settings.clientModeServer
+                    : t.settings.clientModeLocal,
+                onTap: () => _openSubPage(ClientModeSettingRoute()),
+              ),
+              serverUrlEdit(context, state),
+              ServerConnectionTestTile(
+                serverUrl: AppClientModeStore.serverUrl.isNotEmpty
+                    ? AppClientModeStore.serverUrl
+                    : state.serverUrl,
+              ),
+              // 完整 C/S 模式全量走服务端，没有「下载落盘目标」这个选择。
+              if (!AppClientModeStore.isServerMode)
+                downloadTargetTile(
+                  context,
+                  state,
+                  context.read<GlobalSettingCubit>(),
+                ),
+            ]),
+          ],
           settingSectionTitle(
             context,
             t.settings.sectionAdvanced,

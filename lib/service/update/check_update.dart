@@ -21,6 +21,7 @@ import 'package:zephyr/util/system/external_link.dart';
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/util/ohos/file_bridge.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 「一周内不再提醒」静默期截止时间的存储键（毫秒时间戳）。
 const String updateSnoozeUntilPrefsKey = 'update_snooze_until_ms';
@@ -225,7 +226,7 @@ Future<void> installApk(String apkUrl) async {
 }
 
 Future<bool> _requestInstallPackagesPermission() async {
-  if (!Platform.isAndroid) return false;
+  if (!BreezePlatform.isAndroid) return false;
   try {
     final status = await Permission.requestInstallPackages.status;
     if (status.isGranted) {
@@ -280,7 +281,7 @@ Future<void> checkUpdate(BuildContext context) async {
         arch = abis.first;
         logger.d(arch);
       }
-    } else if (Platform.isAndroid) {
+    } else if (BreezePlatform.isAndroid) {
       AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
       List<String> abis = androidInfo.supportedAbis;
       if (abis.isNotEmpty) {
@@ -339,7 +340,7 @@ Future<void> checkUpdate(BuildContext context) async {
               context.pop();
             },
           ),
-          if (Platform.isAndroid)
+          if (BreezePlatform.isAndroid)
             TextButton(
               child: Text(t.update.downloadInstall),
               onPressed: () async {

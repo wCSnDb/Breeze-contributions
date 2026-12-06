@@ -1,19 +1,15 @@
+import 'package:zephyr/database/database_errors.dart';
 import 'package:zephyr/database/db.dart';
 import 'package:zephyr/database/migration/objectbox_import.dart';
-import 'package:zephyr/database/schema.dart';
+import 'package:zephyr/src/rust/api/database.dart' as rust;
 
-const int currentSchemaVersion = 5;
+export 'package:zephyr/database/database_errors.dart'
+    show DatabaseIncompatibleException, currentSchemaVersion;
 
-class DatabaseIncompatibleException implements Exception {
-  const DatabaseIncompatibleException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'DatabaseIncompatibleException: $message';
-}
-
-/// 打开应用数据库：建表/索引 → 校验版本 → 一次性导入旧 ObjectBox 数据。
+/// 打开应用数据库：建表/迁移 → 校验版本 → 一次性导入旧 ObjectBox 数据。
+///
+/// 建表脚本、迁移分支与版本判定都在 Rust（`breeze_core::db::schema`），这里
+/// 只负责把「库比应用新」翻译成 Dart 异常，并串起旧数据导入。
 Future<BreezeDatabase> openAppDatabase({
   required String path,
   required String legacyObjectBoxDir,
@@ -35,60 +31,11 @@ Future<BreezeDatabase> openAppDatabase({
 }
 
 Future<void> _ensureSchema(BreezeDatabase db) async {
-  final rows = await db.query('PRAGMA user_version');
-  final version = rows.isEmpty
-      ? 0
-      : (rows.first['user_version'] as num?)?.toInt() ?? 0;
-  if (version == 0) {
-    await db.executeScript(databaseSchemaSql);
-    return;
-  }
+  final version = await rust.dbSchemaVersion(handle: db.activeHandle);
   if (version > currentSchemaVersion) {
     throw DatabaseIncompatibleException(
       'SQLite schema v$version is newer than app v$currentSchemaVersion',
     );
   }
-  // 按版本顺序执行 migration，每一步都自己推进 user_version。
-  if (version < 2) {
-    await db.executeScript('''
-ALTER TABLE "PluginScript" ADD COLUMN "scriptUpdatedAt" INTEGER NOT NULL DEFAULT 0;
-UPDATE "PluginScript" SET "scriptUpdatedAt" = COALESCE(
-  (SELECT "updatedAt" FROM "PluginInfo" WHERE "PluginInfo"."uuid" = "PluginScript"."uuid"),
-  0
-) WHERE "scriptUpdatedAt" = 0;
-PRAGMA user_version = 2;
-''');
-  }
-  if (version < 3) {
-    final columns = await db.query('PRAGMA table_info("ComicFolder")');
-    final hasCoverColumn = columns.any(
-      (row) => row['name'] == 'coverComicUniqueKey',
-    );
-    await db.executeScript('''
-${hasCoverColumn ? '' : 'ALTER TABLE "ComicFolder" ADD COLUMN "coverComicUniqueKey" TEXT;'}
-PRAGMA user_version = 3;
-''');
-  }
-  if (version < 4) {
-    final columns = await db.query('PRAGMA table_info("ComicReadChapter")');
-    final names = columns.map((row) => row['name']).toSet();
-    await db.transaction((tx) async {
-      if (!names.contains('isRead')) {
-        await tx.execute('ALTER TABLE "ComicReadChapter" ADD COLUMN "isRead" INTEGER NOT NULL DEFAULT 1');
-      }
-      if (!names.contains('readPercent')) {
-        await tx.execute('ALTER TABLE "ComicReadChapter" ADD COLUMN "readPercent" INTEGER');
-      }
-      await tx.execute('PRAGMA user_version = 4');
-    });
-  }
-  if (version < 5) {
-    final columns = await db.query('PRAGMA table_info("UnifiedComicHistory")');
-    await db.transaction((tx) async {
-      if (!columns.any((row) => row['name'] == 'chapterCount')) {
-        await tx.execute('ALTER TABLE "UnifiedComicHistory" ADD COLUMN "chapterCount" INTEGER');
-      }
-      await tx.execute('PRAGMA user_version = 5');
-    });
-  }
+  await rust.dbEnsureSchema(handle: db.activeHandle);
 }

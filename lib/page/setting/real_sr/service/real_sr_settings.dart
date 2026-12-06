@@ -1,12 +1,13 @@
-import 'dart:io';
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/page/setting/real_sr/service/android_ncnn_model_config.dart';
 import 'package:zephyr/util/coreml/coreml_model_config.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    BreezePlatform.isWindows ||
+    BreezePlatform.isLinux ||
+    BreezePlatform.isMacOS;
 
 /// RealSR / Real-CUGAN 超分设置
 ///
@@ -26,14 +27,19 @@ class RealSrSettings {
   static const _keyAndroidNcnnNoise = 'realsr_android_ncnn_noise';
   static const _keyDesktopNcnnMode = 'realsr_desktop_ncnn_mode';
   static const _keyDesktopNcnnNoise = 'realsr_desktop_ncnn_noise';
+  static const _keyOhosUseCpu = 'realsr_ohos_use_cpu';
 
   /// 根据当前运行平台返回推荐的默认并发数。
   ///
   /// - 桌面端（Windows / Linux / macOS）：2
   /// - 移动设备（Android / iOS）：1
   static int get defaultConcurrency {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) return 2;
-    if (Platform.isAndroid || Platform.isIOS) return 1;
+    if (BreezePlatform.isWindows ||
+        BreezePlatform.isLinux ||
+        BreezePlatform.isMacOS) {
+      return 2;
+    }
+    if (BreezePlatform.isAndroid || BreezePlatform.isIOS) return 1;
     return 1;
   }
 
@@ -195,5 +201,16 @@ class RealSrSettings {
   static Future<void> saveDesktopNcnnNoise(AndroidNcnnNoise value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyDesktopNcnnNoise, value.name);
+  }
+
+  /// OHOS 是否使用 CPU 超分（默认 false，优先使用 Vulkan GPU）。
+  static Future<bool> loadOhosUseCpu() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyOhosUseCpu) ?? false;
+  }
+
+  static Future<void> saveOhosUseCpu(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyOhosUseCpu, value);
   }
 }

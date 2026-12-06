@@ -5,8 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/util/storage/get_path.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 Future<void> manageCacheSize(BuildContext context) async {
+  // 浏览器没有可枚举的本地缓存目录（`path_provider` 在 Web 上会抛
+  // MissingPluginException），自动清理整体跳过。
+  if (isWeb) return;
   if (!context.mounted) return;
   final settinCubit = context.read<GlobalSettingCubit>();
   final currentState = settinCubit.state;
@@ -27,7 +31,7 @@ Future<void> manageCacheSize(BuildContext context) async {
 
     for (var entity in entities) {
       final bool isSentryFile = entity.path
-          .split(Platform.pathSeparator)
+          .split(BreezePlatform.pathSeparator)
           .contains('sentry');
 
       if (entity is File && !isSentryFile) {
@@ -63,6 +67,8 @@ Future<void> manageCacheSize(BuildContext context) async {
 }
 
 Future<void> clearCache(String cachePath) async {
+  // 浏览器没有本地缓存目录，缓存由 HTTP 层与 Service Worker 自行管理。
+  if (isWeb) return;
   try {
     final directory = Directory(cachePath);
     if (!await directory.exists()) return;
@@ -74,7 +80,7 @@ Future<void> clearCache(String cachePath) async {
     );
 
     for (var entity in entities) {
-      final String name = entity.path.split(Platform.pathSeparator).last;
+      final String name = entity.path.split(BreezePlatform.pathSeparator).last;
       if (name != 'sentry') {
         // 删除文件或文件夹（递归）
         await entity.delete(recursive: true);

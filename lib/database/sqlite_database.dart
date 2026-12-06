@@ -25,7 +25,7 @@ import 'package:zephyr/util/rust/rust_loader.dart';
 /// 本地 SQLite 能力子接口：暴露底层 SQL 执行与显式事务。
 ///
 /// 业务代码只依赖 [Database]，不接触此接口；仅 `lib/database/` 内部与
-/// 专门测试 SQLite 事务/表结构的白盒测试使用。
+/// 专门测试 SQLite 事务/表结构的白盒测试使用。业务 SQL 全部在 Rust。
 abstract interface class SqlDatabase implements Database {
   /// 查询并原样返回 JSON 字符串（第一层形态）。
   Future<String> queryJson(String sql, [List<Object?> params = const []]);
@@ -55,7 +55,8 @@ abstract interface class SqlDatabase implements Database {
 /// SQLite 实现：把 [BreezeDatabase] 与各仓库实现收在数据库层内部。
 ///
 /// 业务代码只看到 [Database] 接口；连接句柄、`initRustLib()` 与 isolate 内的
-/// 门面重建都由这里完成。
+/// 门面重建都由这里完成。跨表原子操作（同步覆盖、备份恢复）在 Rust 侧
+/// 用单事务完成，这里只做参数编码与 isolate 调度。
 class SqliteDatabase implements SqlDatabase {
   SqliteDatabase._(this._db);
 
@@ -224,123 +225,38 @@ class SqliteDatabase implements SqlDatabase {
     required List<ComicFolder> folders,
     required List<ComicLink> links,
   }) {
-    return transaction((_) async {
-      await this.favorites.removeAll();
-      await this.histories.removeAll();
-      await this.follows.removeAll();
-      await this.folders.removeAll();
-      await this.links.removeAll();
-      await this.readPreferences.removeAll();
-      await this.readChapters.removeAll();
-
-      if (favorites.isNotEmpty) {
-        await this.favorites.putMany(favorites);
-      }
-      if (histories.isNotEmpty) {
-        await this.histories.putMany(histories);
-      }
-      if (follows.isNotEmpty) {
-        await this.follows.putMany(follows);
-      }
-      if (readPreferences.isNotEmpty) {
-        await this.readPreferences.putMany(readPreferences);
-      }
-      if (readChapters.isNotEmpty) {
-        await this.readChapters.putMany(readChapters);
-      }
-      if (folders.isNotEmpty) {
-        await this.folders.putMany(folders);
-      }
-      if (links.isNotEmpty) {
-        await this.links.putMany(links);
-      }
-    });
+    return rust.dbReplaceSyncedComicData(
+      handle: _db.activeHandle,
+      payloadJson: jsonEncode(<String, dynamic>{
+        'favorites': _encode(favorites),
+        'histories': _encode(histories),
+        'follows': _encode(follows),
+        'readPreferences': _encode(readPreferences),
+        'readChapters': _encode(readChapters),
+        'folders': _encode(folders),
+        'links': _encode(links),
+      }),
+    );
   }
 
   @override
   Future<String> collectAllDataJson({
     bool removeIds = false,
     bool includeDownloadFolders = true,
-  }) {
-    return transaction((_) async {
-      final exportedFolders = await folders.getAll();
-      final exportedLinks = await links.getAll();
-      if (!includeDownloadFolders) {
-        final downloadType = ComicFolderType.download.name;
-        exportedFolders.removeWhere((item) => item.typeData == downloadType);
-        exportedLinks.removeWhere((item) => item.typeData == downloadType);
-      }
+  }) async {
+    return rust.dbCollectAllDataJson(
+      handle: _db.activeHandle,
+      removeIds: removeIds,
+      includeDownloadFolders: includeDownloadFolders,
+      userSettingJson: await _userSettingJson(),
+    );
+  }
 
-      Future<List<Map<String, dynamic>>> read<T>(
-        Future<List<T>> future,
-        Map<String, dynamic> Function(T value) toJson,
-      ) async {
-        final values = await future;
-        return values.map((value) {
-          final json = Map<String, dynamic>.from(toJson(value));
-          if (removeIds) json.remove('id');
-          return json;
-        }).toList();
-      }
-
-      final data = <String, dynamic>{
-        'bikaComicHistory': await read(
-          legacy.listBikaHistories(),
-          (e) => e.toJson(),
-        ),
-        'bikaComicDownload': await read(
-          legacy.listBikaDownloads(),
-          (e) => e.toJson(),
-        ),
-        'jmFavorite': await read(legacy.listJmFavorites(), (e) => e.toJson()),
-        'jmHistory': await read(legacy.listJmHistories(), (e) => e.toJson()),
-        'jmDownload': await read(legacy.listJmDownloads(), (e) => e.toJson()),
-        'unifiedComicFavorite': await read(
-          favorites.getAll(),
-          (e) => e.toJson(),
-        ),
-        'unifiedComicHistory': await read(
-          histories.getAll(),
-          (e) => e.toJson(),
-        ),
-        'comicFollow': await read(follows.getAll(), (e) => e.toJson()),
-        'unifiedComicDownload': await read(
-          downloads.getAll(),
-          (e) => e.toJson(),
-        ),
-        'userSetting': await () async {
-          final user = await userSettings.get();
-          if (user == null) return <Map<String, dynamic>>[];
-          final json = Map<String, dynamic>.from(user.toJson());
-          if (removeIds) json.remove('id');
-          return <Map<String, dynamic>>[json];
-        }(),
-        'downloadTask': await read(downloadTasks.getAll(), (e) => e.toJson()),
-        'pluginConfig': await read(plugins.listConfigs(), (e) => e.toJson()),
-        'pluginInfo': await read(
-          plugins.listInfosWithScripts(),
-          (e) => e.toJson(),
-        ),
-        'comicFolder': await read(
-          Future<List<ComicFolder>>.value(exportedFolders),
-          (e) => e.toJson(),
-        ),
-        'comicLink': await read(
-          Future<List<ComicLink>>.value(exportedLinks),
-          (e) => e.toJson(),
-        ),
-        'comicReadPreference': await read(
-          readPreferences.getAll(),
-          (e) => e.toJson(),
-        ),
-        'comicReadChapter': await read(
-          readChapters.getAll(),
-          (e) => e.toJson(),
-        ),
-        'searchBookmark': await read(bookmarks.getAll(), (e) => e.toJson()),
-      };
-      return jsonEncode(data);
-    }, write: false);
+  /// `UserSetting.toJson()`：模型的默认值只有 Dart 侧知道（`globalSetting`
+  /// 等对象由 `fromJson` 补齐），所以全库导出时由这里提供这一段。
+  Future<String?> _userSettingJson() async {
+    final setting = await userSettings.get();
+    return setting == null ? null : jsonEncode(setting.toJson());
   }
 
   @override
@@ -349,7 +265,7 @@ class SqliteDatabase implements SqlDatabase {
     bool removeIds = false,
     bool includeDownloadFolders = true,
   }) {
-    final handle = _db.handle;
+    final handle = _db.activeHandle;
     return runInWorker(
       () => _writeAllDataJsonFile(
         handle,
@@ -366,7 +282,7 @@ class SqliteDatabase implements SqlDatabase {
     required bool includeDownloads,
     required String deviceId,
   }) {
-    final handle = _db.handle;
+    final handle = _db.activeHandle;
     return runInWorker(
       () => _restoreBackupDataInWorker(
         handle,
@@ -422,6 +338,12 @@ class SqliteDatabase implements SqlDatabase {
   Future<void> close() => _db.close();
 }
 
+List<Map<String, dynamic>> _encode(
+  Iterable<dynamic> values,
+) => <Map<String, dynamic>>[
+  for (final dynamic value in values) value.toJson() as Map<String, dynamic>,
+];
+
 /// 一次后台数据库任务：连接句柄由调用方 isolate 取好，任务在目标 isolate 执行。
 typedef _DbTaskMessage<R> = ({
   int handle,
@@ -449,7 +371,7 @@ Future<void> _writeAllDataJsonFile(
   await File(path).writeAsString(json);
 }
 
-/// 在 worker 池内重建 SQLite 门面并原子导入备份数据。
+/// 在 worker 池内原子导入备份数据。
 Future<GlobalSettingState?> _restoreBackupDataInWorker(
   int handle, {
   required String? dataJsonPath,
@@ -458,7 +380,7 @@ Future<GlobalSettingState?> _restoreBackupDataInWorker(
 }) async {
   await initRustLib();
   return restoreBackupDataInTransaction(
-    SqliteDatabase.fromHandle(handle),
+    handle,
     dataJsonPath: dataJsonPath,
     includeDownloads: includeDownloads,
     deviceId: deviceId,

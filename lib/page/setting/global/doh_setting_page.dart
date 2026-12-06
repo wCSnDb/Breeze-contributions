@@ -1,24 +1,56 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/setting/common/setting_ui.dart';
+import 'package:zephyr/page/setting/global/widgets.dart';
 import 'package:zephyr/util/network/doh_setting.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 import 'package:zephyr/widgets/toast.dart';
 
 /// DoH（DNS over HTTPS）开关与端点管理。
 ///
 /// 开启且有端点时，Rust 侧所有 HTTP 请求（含 ECH 引导）都会优先走 DoH，
 /// 与是否开启代理无关。每个端点优先用 JSON API，失败时回退 RFC 8484。
+///
+/// 完整 C/S 模式下浏览器 / 远端服务端各自解析 DNS：
+/// - Web：只展示**服务端** DoH（浏览器自己管 DNS）；
+/// - 原生 server 模式：客户端 DoH 与服务端 DoH 两段并列；
+/// - 原生 local 模式：保持原有客户端 DoH 页面。
 @RoutePage()
 class DohSettingPage extends StatelessWidget {
   const DohSettingPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    if (isWeb) {
+      return SettingPageShell(
+        title: t.settings.doh,
+        child: ListView(
+          padding: kSettingPagePadding,
+          children: [
+            settingSectionTitle(
+              context,
+              t.settings.serverNetwork,
+              icon: Icons.cloud_outlined,
+            ),
+            CalmStatusBanner(
+              title: t.settings.serverNetworkWebHint,
+              tone: CalmTone.info,
+            ),
+            const SizedBox(height: 12),
+            const ServerDohSection(),
+            const SizedBox(height: 32),
+          ],
+        ),
+      );
+    }
+
     final cubit = context.watch<GlobalSettingCubit>();
     final setting = cubit.state.dohSetting;
+    final serverBacked = AppClientModeStore.isServerMode;
 
     return SettingPageShell(
       title: t.settings.doh,
@@ -76,6 +108,14 @@ class DohSettingPage extends StatelessWidget {
           CalmStatusBanner(title: t.settings.dohIpHint),
           const SizedBox(height: 8),
           CalmStatusBanner(title: t.settings.dohNote, tone: CalmTone.info),
+          if (serverBacked) ...[
+            settingSectionTitle(
+              context,
+              t.settings.serverNetwork,
+              icon: Icons.cloud_outlined,
+            ),
+            const ServerDohSection(),
+          ],
           const SizedBox(height: 32),
         ],
       ),

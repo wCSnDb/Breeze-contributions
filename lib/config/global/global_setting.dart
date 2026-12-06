@@ -6,11 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zephyr/config/global/color_theme_types.dart';
 import 'package:zephyr/config/global/setting_updated_at.dart';
 import 'package:zephyr/i18n/i18n_helper.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/network/server/server_endpoint.dart';
+import 'package:zephyr/ui/theme/calm_theme.dart';
 import 'package:zephyr/util/json/converter.dart';
 
 part 'global_setting.freezed.dart';
@@ -31,6 +32,24 @@ enum SyncIntervalUnit { second, minute, hour }
 
 /// 代理协议类型。
 enum ProxyType { http, socks5 }
+
+/// 下载落盘目标。
+///
+/// - [local]：原有行为，由应用自己的下载队列把图片写到本机；
+/// - [server]：把任务提交给 `breeze-server`，由服务端下载并存库，
+///   应用只在阅读 / 导出时按需从服务端读取。
+enum DownloadTargetMode { local, server }
+
+extension DownloadTargetModeExtension on DownloadTargetMode {
+  String get label {
+    switch (this) {
+      case DownloadTargetMode.local:
+        return t.settings.downloadTargetLocal;
+      case DownloadTargetMode.server:
+        return t.settings.downloadTargetServer;
+    }
+  }
+}
 
 /// DoH 默认端点，与 Rust 侧 `DEFAULT_DOH_PROVIDERS` 保持一致。
 ///
@@ -182,7 +201,7 @@ abstract class GlobalSettingState with _$GlobalSettingState {
     @Default(false) bool dynamicColor,
     @Default(ThemeMode.system) ThemeMode themeMode,
     @Default(true) bool isAMOLED,
-    @ColorConverter() @Default(Color(0xFFEF5350)) Color seedColor,
+    @ColorConverter() @Default(Color(0xFF2B8CEE)) Color seedColor,
     @Default(0) int themeInitState,
     @LocaleConverter() @Default(Locale('zh', 'CN')) Locale locale,
     @Default(true) bool localeFollowsSystem,
@@ -232,6 +251,12 @@ abstract class GlobalSettingState with _$GlobalSettingState {
     @Default(0) double windowY,
     @Default(ReadSettingState()) ReadSettingState readSetting,
     @Default('') String customExportPath,
+
+    /// 远程下载服务（`breeze-server`）地址；空表示未配置，此时只能本地下载。
+    @Default('') String serverUrl,
+
+    /// 下载落盘目标；[DownloadTargetMode.server] 需要 [serverUrl] 非空。
+    @Default(DownloadTargetMode.local) DownloadTargetMode downloadTargetMode,
     @Default(AppLockSettingState()) AppLockSettingState appLockSetting,
     @Default("") String compatibleVersion,
     @Default(CacheSettingState()) CacheSettingState cacheSetting,
@@ -249,6 +274,18 @@ abstract class GlobalSettingState with _$GlobalSettingState {
 extension GlobalSettingStateScrollbarX on GlobalSettingState {
   /// 实际是否显示滚动条；用户未切换过时按平台默认值。
   bool get effectiveShowScrollbar => showScrollbar ?? defaultShowScrollbar;
+}
+
+extension GlobalSettingStateServerX on GlobalSettingState {
+  /// 是否配置了可用的远程服务地址。
+  bool get hasServerUrl => serverUrl.trim().isNotEmpty;
+
+  /// 是否应该把新下载提交到服务端。
+  ///
+  /// 选了 [DownloadTargetMode.server] 但没填地址时仍按本地处理，调用方负责
+  /// 给用户提示，避免下载直接失败。
+  bool get useServerDownload =>
+      downloadTargetMode == DownloadTargetMode.server && hasServerUrl;
 }
 
 @freezed
@@ -509,8 +546,8 @@ class GlobalSettingCubit extends Cubit<GlobalSettingState> {
 
   // 用于获取 freezed 中定义的默认值的便捷实例
   static const _defaults = GlobalSettingState();
-  // colorThemeList[6].color 是动态的，不能在 const 中，单独处理
-  late final Color _defaultSeedColor = colorThemeList[6].color;
+  // CalmSeed.sky.swatch 是 enum 字段，不能直接放进 const 构造函数默认值里，单独处理
+  late final Color _defaultSeedColor = CalmSeed.sky.swatch;
 
   Future<void> initBox() async {
     final userSetting = await database.userSettings.getOrCreate();
@@ -590,6 +627,20 @@ class GlobalSettingCubit extends Cubit<GlobalSettingState> {
         comicDetailSetting: updates(current.comicDetailSetting),
       ),
     );
+  }
+
+  /// 设置远程下载服务地址。
+  ///
+  /// 写入前统一规范化（补协议、去尾部斜杠）；无法解析的输入存空串，
+  /// 等同于「未配置服务器」。
+  void updateServerUrl(String value) {
+    final normalized = normalizeServerUrl(value);
+    updateState((current) => current.copyWith(serverUrl: normalized));
+  }
+
+  /// 设置下载落盘目标（本地 / 服务器）。
+  void updateDownloadTargetMode(DownloadTargetMode mode) {
+    updateState((current) => current.copyWith(downloadTargetMode: mode));
   }
 
   /// 设置应用显示语言。

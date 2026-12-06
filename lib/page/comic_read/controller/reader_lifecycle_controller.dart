@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +9,7 @@ import 'package:zephyr/page/comic_read/controller/reader_system_ui_controller.da
 import 'package:zephyr/page/comic_read/controller/reader_volume_controller.dart';
 import 'package:zephyr/page/comic_read/cubit/reader_cubit.dart';
 import 'package:zephyr/service/reader/reader_desktop_fullscreen_service.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 阅读器生命周期控制器。
 ///
@@ -48,7 +48,7 @@ class ReaderLifecycleController {
   bool get hasBootstrappedReadState => _hasBootstrappedReadState;
   bool get isDesktopFullscreen => _isDesktopFullscreen;
 
-  bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+  bool get _isAndroid => !kIsWeb && BreezePlatform.isAndroid;
   bool get _mounted => context.mounted;
 
   /// 在 [State.initState] 中调用，完成除各子控制器创建外的初始化工作。

@@ -21,6 +21,7 @@ import 'package:zephyr/util/ohos/file_bridge.dart';
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const double _kWideBreakpoint = 900;
 const double _kCompactMaxWidth = 840;
@@ -394,7 +395,7 @@ class _WideEditLayout extends StatelessWidget {
                     state: state,
                     titleController: titleController,
                   ),
-                ),
+                ).withWindowsWheel(),
               ),
               const CalmDivider(),
               Expanded(
@@ -421,7 +422,7 @@ class _BasicInfoTab extends StatelessWidget {
       children: [
         _BasicInfoSection(state: state, titleController: titleController),
       ],
-    );
+    ).withWindowsWheel();
   }
 }
 
@@ -745,7 +746,7 @@ class _ChaptersList extends StatelessWidget {
           },
         );
       },
-    );
+    ).withWindowsWheel();
   }
 }
 
@@ -957,7 +958,7 @@ class _ImageGridPane extends StatefulWidget {
 }
 
 class _ImageGridPaneState extends State<_ImageGridPane> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   String _loadedChapterId = '';
   String _loadedSignature = '';
   Future<List<_ResolvedImage>> _imagesFuture = Future.value(const []);
@@ -1493,7 +1494,7 @@ class _ChapterPickerList extends StatelessWidget {
               onTap: () => onPick(comicEditChapterId(entry.value)),
             ),
         ],
-      ),
+      ).withWindowsWheel(),
     );
   }
 }
@@ -1773,7 +1774,7 @@ class _CoverImagePickerBodyState extends State<_CoverImagePickerBody> {
                           ),
                         );
                       },
-                    );
+                    ).withWindowsWheel();
                   },
                 ),
         ),
@@ -1826,7 +1827,7 @@ Future<void> _importChapters(BuildContext context, ComicEditCubit cubit) async {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!Platform.isIOS && !isOhos)
+          if (!BreezePlatform.isIOS && !isOhos)
             CalmListTile(
               leading: Icon(
                 Icons.folder_open_outlined,

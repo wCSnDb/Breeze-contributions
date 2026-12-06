@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:auto_route/annotations.dart';
 import 'package:desktop_webview_linux/desktop_webview_linux.dart';
@@ -13,6 +12,7 @@ import 'package:zephyr/util/event/event.dart';
 import 'package:zephyr/util/system/external_link.dart';
 import 'package:zephyr/util/event/webview_observe_bus.dart';
 import 'package:zephyr/util/ohos/platform.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 @RoutePage()
 class WebViewPage extends StatefulWidget {
@@ -65,7 +65,7 @@ class _WebViewPageState extends State<WebViewPage> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isLinux && _isValidUrl) {
+    if (BreezePlatform.isLinux && _isValidUrl) {
       _openLinuxWebView();
     }
   }
@@ -107,7 +107,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
   @override
   void dispose() {
-    if (Platform.isLinux && !_isWebviewClosed && _linuxWebview != null) {
+    if (BreezePlatform.isLinux && !_isWebviewClosed && _linuxWebview != null) {
       _linuxWebview!.close();
     }
     super.dispose();
@@ -134,7 +134,7 @@ class _WebViewPageState extends State<WebViewPage> {
     await _openExternal(uri);
   }
 
-  String get _platformTag => Platform.isLinux ? 'linux' : 'inappwebview';
+  String get _platformTag => BreezePlatform.isLinux ? 'linux' : 'inappwebview';
 
   Future<void> _reportUrlChangeAndCookies(
     String? rawUrl, {
@@ -172,7 +172,7 @@ class _WebViewPageState extends State<WebViewPage> {
   Future<List<WebViewCookieSnapshot>> _collectAllCookieSnapshots(
     String currentUrl,
   ) async {
-    if (Platform.isLinux) {
+    if (BreezePlatform.isLinux) {
       final webview = _linuxWebview;
       if (webview == null) {
         return const [];
@@ -604,7 +604,7 @@ class _WebViewPageState extends State<WebViewPage> {
       title: _title,
       maxContentWidth: null,
       actions: <Widget>[
-        if (Platform.isLinux && !_isWebviewClosed)
+        if (BreezePlatform.isLinux && !_isWebviewClosed)
           CalmIconButton(
             icon: Icons.close_rounded,
             tooltip: t.webview.closeWindow,
@@ -622,7 +622,7 @@ class _WebViewPageState extends State<WebViewPage> {
             onPressed: () => _openExternal(uri),
           ),
       ],
-      body: Platform.isLinux
+      body: BreezePlatform.isLinux
           ? _buildLinuxBody(context)
           : _buildMobileBody(context),
     );

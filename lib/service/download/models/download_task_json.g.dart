@@ -56,6 +56,13 @@ _DownloadTaskJson _$DownloadTaskJsonFromJson(Map<String, dynamic> json) =>
       attempt: (json['attempt'] as num?)?.toInt() ?? 0,
       lastErrorCode: json['lastErrorCode'] as String? ?? '',
       lastErrorMessage: json['lastErrorMessage'] as String? ?? '',
+      targetFolderPaths:
+          (json['targetFolderPaths'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+      coverUrl: json['coverUrl'] as String? ?? '',
+      coverPath: json['coverPath'] as String? ?? '',
     );
 
 Map<String, dynamic> _$DownloadTaskJsonToJson(_DownloadTaskJson instance) =>
@@ -74,4 +81,7 @@ Map<String, dynamic> _$DownloadTaskJsonToJson(_DownloadTaskJson instance) =>
       'attempt': instance.attempt,
       'lastErrorCode': instance.lastErrorCode,
       'lastErrorMessage': instance.lastErrorMessage,
+      'targetFolderPaths': instance.targetFolderPaths,
+      'coverUrl': instance.coverUrl,
+      'coverPath': instance.coverPath,
     };

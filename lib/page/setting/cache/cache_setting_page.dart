@@ -3,15 +3,18 @@ import 'dart:io';
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zephyr/config/client_mode/app_client_mode.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/util/storage/manage_cache.dart';
 import 'package:zephyr/i18n/strings.g.dart';
+import 'package:zephyr/page/setting/global/server_storage_section.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
 import 'package:zephyr/widgets/toast.dart';
 
 import 'package:zephyr/page/setting/common/setting_ui.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const Map<int, String> _cacheLimitLabels = {
   536870912: '512 MB',
@@ -44,6 +47,11 @@ class _CacheSettingPageState extends State<CacheSettingPage> {
 
   Future<void> _calculateCacheSize() async {
     if (_calculating) return;
+    // 浏览器没有本地缓存目录，缓存大小固定显示 0。
+    if (isWeb) {
+      setState(() => _cacheSizeBytes = 0);
+      return;
+    }
     setState(() => _calculating = true);
 
     try {
@@ -62,7 +70,7 @@ class _CacheSettingPageState extends State<CacheSettingPage> {
       final entities = directory.listSync(recursive: true);
       for (final entity in entities) {
         final isSentry = entity.path
-            .split(Platform.pathSeparator)
+            .split(BreezePlatform.pathSeparator)
             .contains('sentry');
         if (entity is File && !isSentry) {
           try {
@@ -155,45 +163,67 @@ class _CacheSettingPageState extends State<CacheSettingPage> {
         _cacheLimitOptions.contains(state.cacheSetting.cacheSizeLimit)
         ? state.cacheSetting.cacheSizeLimit
         : 1073741824;
+    // 完整 C/S 模式：缓存大多在服务端，页面顶部给出服务端缓存与清理入口。
+    final serverMode = AppClientModeStore.isServerMode;
 
     return SettingPageShell(
       title: t.cache.title,
       child: ListView(
         padding: kSettingPagePadding,
         children: [
-          settingSectionTitle(
-            context,
-            t.cache.currentCache,
-            icon: Icons.storage_outlined,
-          ),
-          settingCardGroup([
-            CalmListTile(
-              leading: settingTileIcon(Icons.storage_outlined),
-              title: t.cache.cacheSize,
-              subtitle: _calculating
-                  ? t.cache.calculating
-                  : _formatSize(_cacheSizeBytes),
-              trailing: _calculating
-                  ? const CalmLoading(size: 16)
-                  : CalmIconButton(
-                      icon: Icons.refresh_rounded,
-                      tooltip: t.cache.recalculate,
-                      onPressed: _calculateCacheSize,
-                    ),
+          if (serverMode) ...[
+            settingSectionTitle(
+              context,
+              t.settings.serverStorage,
+              icon: Icons.dns_outlined,
             ),
-            CalmListTile(
-              leading: settingTileIcon(Icons.cleaning_services_outlined),
-              title: t.cache.manualClear,
-              subtitle: t.cache.manualClearSubtitle,
-              trailing: CalmButton(
-                label: t.cache.clear,
-                icon: Icons.delete_outline_rounded,
-                variant: CalmButtonVariant.tonal,
-                size: CalmButtonSize.xs,
-                onPressed: _handleClearCache,
+            CalmStatusBanner(
+              title: t.settings.serverStorageSubtitle,
+              tone: CalmTone.info,
+            ),
+            const SizedBox(height: 12),
+            const ServerStorageSection(
+              fields: [ServerStorageField.cache, ServerStorageField.total],
+            ),
+            const SizedBox(height: 12),
+          ],
+          // 浏览器没有本地缓存目录（`path_provider` 在 Web 上不可用），
+          // 本地缓存大小与清理只在原生平台展示。
+          if (!isWeb) ...[
+            settingSectionTitle(
+              context,
+              t.cache.currentCache,
+              icon: Icons.storage_outlined,
+            ),
+            settingCardGroup([
+              CalmListTile(
+                leading: settingTileIcon(Icons.storage_outlined),
+                title: t.cache.cacheSize,
+                subtitle: _calculating
+                    ? t.cache.calculating
+                    : _formatSize(_cacheSizeBytes),
+                trailing: _calculating
+                    ? const CalmLoading(size: 16)
+                    : CalmIconButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: t.cache.recalculate,
+                        onPressed: _calculateCacheSize,
+                      ),
               ),
-            ),
-          ]),
+              CalmListTile(
+                leading: settingTileIcon(Icons.cleaning_services_outlined),
+                title: t.cache.manualClear,
+                subtitle: t.cache.manualClearSubtitle,
+                trailing: CalmButton(
+                  label: t.cache.clear,
+                  icon: Icons.delete_outline_rounded,
+                  variant: CalmButtonVariant.tonal,
+                  size: CalmButtonSize.xs,
+                  onPressed: _handleClearCache,
+                ),
+              ),
+            ]),
+          ],
           settingSectionTitle(
             context,
             t.cache.cacheLimit,

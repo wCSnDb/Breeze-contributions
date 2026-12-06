@@ -211,6 +211,7 @@ jobs:
           args=(
             ./script/build/build_ohos.dart
             --hap
+            --ncnn-vulkan
             --arch "${{ inputs.arch }}"
             --entry "${{ inputs.entry }}"
             --flutter "$OHOS_FLUTTER"

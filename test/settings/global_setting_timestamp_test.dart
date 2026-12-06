@@ -19,7 +19,8 @@ void main() {
     expect(initial['readSetting.readMode'], 0);
     expect(initial['readSetting.preloadChapterCount'], 0);
 
-    cubit.updateState((current) => current.copyWith(dynamicColor: false));
+    // dynamicColor 默认 false，这里翻成 true 才算真的改了设置项。
+    cubit.updateState((current) => current.copyWith(dynamicColor: true));
     final afterAppearance = cubit.state.settingUpdatedAt;
     expect(afterAppearance['dynamicColor'], greaterThan(0));
     expect(afterAppearance['themeMode'], 0);

@@ -7,7 +7,22 @@ edition = "2024"
 name = "windcore"
 crate-type = ["cdylib", "staticlib"]
 
+# Cargo workspace 根包就是 `windcore`：`flutter_rust_bridge.yaml` 的
+# `rust_root: rust/`、`hook/build.dart` 的 RustBuilder、以及
+# `script/build/build_ohos.dart` 里的 `cargo build -p windcore` 都依赖
+# 「rust/ 根包 = windcore」这个事实，所以不能把根包换成虚拟 workspace。
+#
+# - breeze-core：纯 Rust 内核（无 flutter_rust_bridge），App 与 Server 共用；
+# - breeze-server：单用户无鉴权的 HTTP/WebSocket 后端。
+#
+# rquickjs_playground / lmdb_vl32 是 windcore 的 path 依赖，但保持独立 crate
+# （rquickjs_playground 可整体抽离，见 AGENTS.md §1.2），因此不纳入 workspace。
+[workspace]
+members = ["breeze-core", "breeze-server"]
+exclude = ["rquickjs_playground", "lmdb_vl32"]
+
 [dependencies]
+breeze-core = { path = "breeze-core" }
 flutter_rust_bridge = "=2.13.0"
 image = { version = "0.25.10", default-features = false, features = [
     "jpeg",
@@ -114,7 +129,8 @@ incremental = true
 # 注意：真正的 `#[cfg(feature = "host-fronting")]` 门控在 rquickjs_playground crate 里，
 # 所以这里必须**转发**该 feature，而不是只声明一个空 feature——否则 feature 打开后
 # 门控代码仍不会被编译，三个全局函数不会注册。
-host-fronting = ["rquickjs_playground/host-fronting"]
+# breeze-core 再转发到 rquickjs_playground，因此这里直接转发给它。
+host-fronting = ["breeze-core/host-fronting"]
 
 [patch.crates-io]
 # quickjs-ng 0.15.1 + 安全/性能补丁，补丁清单见 fork 仓库的 PATCHES.md。

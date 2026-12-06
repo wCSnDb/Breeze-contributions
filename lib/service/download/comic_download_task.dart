@@ -7,6 +7,8 @@ import 'package:zephyr/main.dart';
 import 'package:zephyr/network/http/plugin/qjs_download_runtime.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/object_box/model_json_codec.dart';
+import 'package:zephyr/page/bookshelf/service/comic_folder_service.dart';
+import 'package:zephyr/page/bookshelf/service/comic_link_service.dart';
 import 'package:zephyr/page/comic_info/json/normal/normal_comic_all_info.dart'
     as normal;
 import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
@@ -159,6 +161,13 @@ Future<void> unifiedDownloadTask(
 
     // 本地已有本漫画记录时跳过详情和封面，直下本章。
     var existing = await taskRepository.findDownloadRecord(from, comicId);
+    // 这次选了别的下载文件夹：先把已有链接搬过去，让书架立刻反映新位置，
+    // 而不是等整本章节下完（中途失败会留下两个位置）。
+    await _relocateExistingDownloadIfNeeded(
+      comicKey: buildDownloadTaskKey(from, comicId),
+      existing: existing,
+      targetFolderPaths: task.targetFolderPaths,
+    );
     late normal.NormalComicAllInfo normalInfo;
     List<Map<String, dynamic>>? onlineCatalog;
     if (existing == null) {
@@ -391,6 +400,7 @@ Future<void> unifiedDownloadTask(
       chapterResponse: response,
       onlineCatalog: onlineCatalog,
       skippedPaths: skippedPaths,
+      targetFolderPaths: task.targetFolderPaths,
     );
 
     await updateCheckpoint(
@@ -440,6 +450,9 @@ Future<void> _saveUnifiedDownloadChapter({
   required UnifiedPluginChapterResponse chapterResponse,
   List<Map<String, dynamic>>? onlineCatalog,
   Set<String> skippedPaths = const {},
+
+  /// 用户在下载前选择的下载书架文件夹路径（空列表 = 未指定）。
+  List<String> targetFolderPaths = const <String>[],
 }) async {
   final now = DateTime.now().toUtc();
   final key = buildDownloadTaskKey(from, comicId);
@@ -513,12 +526,77 @@ Future<void> _saveUnifiedDownloadChapter({
     deleted: false,
     schemaVersion: 2,
   );
-  await database.downloadTasks.saveDownloadRecordWithRootLink(
+  await database.downloadTasks.saveDownloadRecordWithLinks(
     record: record,
-    linkUniqueKey: '$key||${ComicFolderType.download.name}',
     linkComicKey: key,
+    targetFolderSyncIds: await _resolveTargetFolderSyncIds(targetFolderPaths),
     deviceId: syncDeviceId,
   );
+}
+
+/// 已有下载记录时，把它的下载书架链接搬到新选择的目标文件夹。
+///
+/// 只在用户显式指定了目标文件夹（[targetFolderPaths] 非空）时动作：
+/// 旧行为是任何下载都挂在根目录，所以这里用「当前路径 != 目标路径」判断
+/// 是否真的需要搬，避免每次续传都重复写链接。
+Future<void> _relocateExistingDownloadIfNeeded({
+  required String comicKey,
+  required UnifiedComicDownload? existing,
+  required List<String> targetFolderPaths,
+}) async {
+  if (existing == null || targetFolderPaths.isEmpty) return;
+  final targetPath = targetFolderPaths.first.trim();
+  try {
+    final currentPath = await ComicLinkService.firstActivePath(
+      comicKey,
+      ComicFolderType.download,
+    );
+    // 没有 active 链接时不用搬：落库时会按目标文件夹补一条。
+    if (currentPath == null) return;
+    if (currentPath == targetPath) return;
+    await ComicLinkService.moveComicFromAll(
+      comicKey,
+      targetPath.isEmpty ? null : targetPath,
+      ComicFolderType.download,
+    );
+  } catch (e, st) {
+    // 搬家失败不应阻塞下载本身，落库时还会再按目标文件夹校正一次。
+    logger.w('切换下载目标文件夹失败: $comicKey -> $targetPath', error: e, stackTrace: st);
+  }
+}
+
+/// 把目标文件夹路径解析成 syncId（`null` 表示下载书架根目录）。
+///
+/// 用户选了子文件夹、但下载完成前这些文件夹全被删掉时兜底成根目录，
+/// 否则漫画会既没有链接也没有目录，变成一个点不到的孤儿下载。
+Future<List<String?>> _resolveTargetFolderSyncIds(
+  List<String> targetFolderPaths,
+) async {
+  final requested = <String>[
+    for (final path in targetFolderPaths)
+      if (path.trim().isNotEmpty) path.trim(),
+  ];
+  if (targetFolderPaths.isEmpty) return const <String?>[];
+
+  final syncIds = <String?>[];
+  for (final path in targetFolderPaths) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      // 空串是用户显式选择的根目录。
+      syncIds.add(null);
+      continue;
+    }
+    final syncId = await ComicFolderService.folderSyncIdByPath(
+      trimmed,
+      ComicFolderType.download,
+    );
+    if (syncId != null) syncIds.add(syncId);
+  }
+  if (requested.isNotEmpty && syncIds.isEmpty) {
+    logger.w('目标下载文件夹全部失效，退回下载书架根目录: $requested');
+    return const <String?>[null];
+  }
+  return syncIds;
 }
 
 /// 后台 isolate 里拼下载记录 JSON（纯计算，无 DB/IO/logger）。

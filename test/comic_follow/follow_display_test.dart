@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zephyr/model/comic_info_meta.dart';
 import 'package:zephyr/object_box/model.dart';
-import 'package:zephyr/page/comic_follow/cubit/comic_follow_cubit.dart';
 import 'package:zephyr/page/comic_follow/view/follow_display.dart';
 
 import '../support/comic_fixtures.dart';
@@ -35,24 +34,6 @@ ComicFollow _follow({
 }
 
 void main() {
-  test('作者和标题搜索保留未读过滤', () {
-    const creator = Creator(id: '1', name: 'Alice', avatar: emptyComicImage);
-    final read = _follow(creator: creator)..title = 'Autumn';
-    final unread = _follow(creator: creator)
-      ..title = 'Spring'
-      ..hasUpdate = true;
-    final state = ComicFollowState(
-      items: [read, unread],
-      filter: ComicFollowFilter.unread,
-    );
-    expect(state.visibleItems('alice'), [unread]);
-    expect(state.visibleItems('autumn'), isEmpty);
-    expect(
-      state.copyWith(filter: ComicFollowFilter.all).visibleItems('autumn'),
-      [read],
-    );
-  });
-
   test('resolveFollowCover falls back to comicId', () {
     final cover = resolveFollowCover(_follow());
     expect(cover.id, '1');

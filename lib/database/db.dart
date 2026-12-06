@@ -1,6 +1,7 @@
-/// 第二层数据库包装：异步 SQL、事务、参数归一化、表变更流。
+/// 连接包装层：异步执行、事务、参数归一化、表变更流。
 ///
-/// SQL 由各业务仓库直接书写；这里不做 schema 反射，也不认识实体。
+/// 业务 SQL 全部在 Rust（`breeze_core::db::repos`）；这里只保留通用
+/// `query` / `execute` / 事务与连接句柄管理，供数据库层内部与白盒测试使用。
 /// 第一层 Rust 接口见 `lib/src/rust/api/database.dart`（FRB 生成）。
 library;
 
@@ -44,8 +45,9 @@ class BreezeDatabase {
 
   /// 当前调用应使用的连接句柄：事务回调内为事务连接，否则为主连接。
   ///
-  /// 把读取放进后台 isolate 时（[runDbReadInWorker]）后台 isolate 无法继承
-  /// 调用方的 Zone，因此需要把有效句柄显式带过去，保证事务内的读取仍走事务连接。
+  /// 仓库方法都要把它传给 Rust：把读取/写入放进 worker isolate 时后台
+  /// isolate 无法继承调用方的 Zone，句柄必须由调用方显式取好带过去，
+  /// 保证事务内的仓库调用仍走事务连接。
   int get activeHandle {
     final tx = Zone.current[_txZoneKey];
     return tx is DbTransaction ? tx.handle : handle;

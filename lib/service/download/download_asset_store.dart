@@ -6,6 +6,7 @@ import 'package:zephyr/src/rust/api/simple.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/main.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 /// 资产在本地磁盘上的候选位置。
 ///
@@ -393,8 +394,8 @@ class DownloadAssetStore {
   static bool isWithinRoot(String rootPath, String candidatePath) {
     final root = file_path.normalize(file_path.absolute(rootPath));
     final candidate = file_path.normalize(file_path.absolute(candidatePath));
-    final normalizedRoot = Platform.isWindows ? root.toLowerCase() : root;
-    final normalizedCandidate = Platform.isWindows
+    final normalizedRoot = BreezePlatform.isWindows ? root.toLowerCase() : root;
+    final normalizedCandidate = BreezePlatform.isWindows
         ? candidate.toLowerCase()
         : candidate;
     return normalizedCandidate == normalizedRoot ||

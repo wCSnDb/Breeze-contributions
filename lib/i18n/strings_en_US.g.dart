@@ -75,6 +75,7 @@ class TranslationsEnUs extends Translations with BaseTranslations<AppLocale, Tra
 	@override late final _Translations$download$en_US download = _Translations$download$en_US._(_root);
 	@override late final _Translations$foregroundTask$en_US foregroundTask = _Translations$foregroundTask$en_US._(_root);
 	@override late final _Translations$notification$en_US notification = _Translations$notification$en_US._(_root);
+	@override late final _Translations$web$en_US web = _Translations$web$en_US._(_root);
 	@override late final _Translations$update$en_US update = _Translations$update$en_US._(_root);
 	@override late final _Translations$dialog$en_US dialog = _Translations$dialog$en_US._(_root);
 }
@@ -156,6 +157,7 @@ class _Translations$common$en_US extends Translations$common$zh_CN {
 	@override String get selected => 'Selected';
 	@override String get deselect => 'Deselect';
 	@override String get selectAll => 'Select all';
+	@override String selectedCount({required Object count}) => '${count} selected';
 	@override String get yes => 'Yes';
 	@override String get no => 'No';
 	@override String get on => 'On';
@@ -221,6 +223,7 @@ class _Translations$settings$en_US extends Translations$settings$zh_CN {
 	@override String get sectionDisplayAndReading => 'Display & Reading';
 	@override String get sectionGeneralAndNetwork => 'General & Network';
 	@override String get sectionDataAndStorage => 'Data & Storage';
+	@override String get sectionRemoteDownload => 'Remote downloads & running mode';
 	@override String get sectionAdvanced => 'Advanced';
 	@override String get appearance => 'Appearance';
 	@override String get theme => 'Theme mode';
@@ -294,6 +297,23 @@ class _Translations$settings$en_US extends Translations$settings$zh_CN {
 	@override String get updateAccelerateSubtitle => 'Use proxy to accelerate GitHub update links';
 	@override String get retryDownloadUntilSuccess => 'Keep retrying failed downloads';
 	@override String get retryDownloadUntilSuccessSubtitle => 'Retry failed downloads until they succeed; stop on 404 or empty data';
+	@override String get serverUrl => 'Server URL';
+	@override String get serverUrlSubtitle => 'HTTP address of breeze-server; leave empty to disable remote downloads';
+	@override String get serverUrlHint => 'http://192.168.1.10:8080';
+	@override String get serverUrlInvalid => 'Invalid address; use an IP address or hostname';
+	@override String get serverUrlTest => 'Test connection';
+	@override String get serverUrlTesting => 'Connecting to the server…';
+	@override String serverUrlTestSuccess({required Object version, required Object schemaVersion}) => 'Connected: v${version} (schema ${schemaVersion})';
+	@override String serverUrlTestFailed({required Object error}) => 'Connection failed: ${error}';
+	@override String get serverUrlEmpty => 'Enter the server URL first';
+	@override String get serverConnectTitle => 'Connect to breeze-server';
+	@override String get serverConnectSubtitle => 'The web client has no local database or plugin runtime: bookshelf, plugin execution and downloads all run on breeze-server. Enter the server address to continue.';
+	@override String get serverConnectAction => 'Connect';
+	@override String get downloadTarget => 'Download target';
+	@override String get downloadTargetSubtitle => 'Local downloads on this device; server downloads require a server URL';
+	@override String get downloadTargetLocal => 'Download locally';
+	@override String get downloadTargetServer => 'Download to server';
+	@override String get downloadTargetNeedServer => 'Configure a server URL before choosing server downloads';
 	@override String get sync => 'Sync';
 	@override String get syncConfig => 'Sync config';
 	@override String get syncConfigSubtitle => 'Enter page to configure address and auth';
@@ -502,6 +522,77 @@ class _Translations$settings$en_US extends Translations$settings$zh_CN {
 	@override String get debugMode => 'Debug mode';
 	@override String get debugAddress => 'Debug address';
 	@override String get notSet => 'Not set';
+	@override String get clientMode => 'Running mode';
+	@override String get clientModeTitle => 'Running mode & server connection';
+	@override String get clientModeSubtitle => 'Use local data only, or connect to breeze-server for full C/S';
+	@override String get clientModeLocal => 'Standalone (Local)';
+	@override String get clientModeServer => 'Full C/S (Server)';
+	@override String get clientModeLocalDesc => 'Data and plugins run on this device; no server needed';
+	@override String get clientModeServerDesc => 'Data and plugin execution live on breeze-server, easy to share';
+	@override String clientModeCurrent({required Object mode}) => 'Current: ${mode}';
+	@override String get clientModeWebForced => 'The browser build always runs in server mode';
+	@override String get clientModeRestartTitle => 'Restart required';
+	@override String get clientModeRestartBody => 'Running mode saved. Restart the app to apply.';
+	@override String get clientModeRestartNow => 'Restart now';
+	@override String get clientModeRestartLater => 'Later';
+	@override String get clientModeSwitched => 'Running mode saved. Restart the app to apply.';
+	@override String get clientNetwork => 'Client network (local / to reach the server)';
+	@override String get clientNetworkSubtitle => 'Local proxy, DoH and private-network policy; also used to reach a remote server';
+	@override String get serverNetwork => 'Server network (plugins & downloads)';
+	@override String get serverNetworkSubtitle => 'Applies to breeze-server plugin requests, image proxy and downloads';
+	@override String get serverNetworkProxy => 'Server HTTP proxy';
+	@override String get serverNetworkProxyHint => 'http://127.0.0.1:7890';
+	@override String get serverNetworkSocks5 => 'Server SOCKS5 proxy';
+	@override String get serverNetworkSocks5Hint => '127.0.0.1:1080';
+	@override String get serverNetworkTlsVerify => 'Verify server TLS certificates';
+	@override String get serverNetworkTlsVerifySubtitle => 'Off accepts self-signed certificates (matches the client default)';
+	@override String get serverNetworkAllowPrivate => 'Allow server to reach private networks';
+	@override String get serverNetworkAllowPrivateSubtitle => 'Off blocks private / reserved address ranges on the server';
+	@override String get serverNetworkBlockedRequests => 'Block server plugin requests';
+	@override String get serverNetworkBlockedRequestsSubtitle => 'For offline debugging only';
+	@override String serverNetworkLoadFailed({required Object error}) => 'Failed to read server network config: ${error}';
+	@override String get serverNetworkUnavailable => 'Not connected to a server; cannot read its network config';
+	@override String get serverNetworkWebHint => 'The browser handles its own networking; these settings configure the server (plugins and downloads).';
+	@override String get serverSwitchToLocal => 'Switch to Local Mode';
+	@override String get serverSwitchToLocalSubtitle => 'Keep using local data when the server is unreachable';
+	@override String get serverNetworkSaved => 'Server network config saved';
+	@override String get serverStorage => 'Server storage';
+	@override String get serverStorageSubtitle => 'Downloads, cache and database usage on breeze-server';
+	@override String get serverStorageCache => 'Server cache';
+	@override String get serverStorageDownloads => 'Server downloads';
+	@override String get serverStorageDatabase => 'Server database';
+	@override String get serverStorageTotal => 'Server total';
+	@override String serverStorageLoadFailed({required Object error}) => 'Failed to read server storage: ${error}';
+	@override String get serverStorageUnavailable => 'Server is not connected; storage information is unavailable';
+	@override String get serverStorageRefresh => 'Refresh server storage';
+	@override String get serverStorageClear => 'Clear server cache';
+	@override String get serverStorageClearSubtitle => 'Only server cache and temp files are removed; downloads and the database are kept';
+	@override String serverStorageCleared({required Object size}) => 'Server cache cleared: ${size}';
+	@override String serverStorageClearFailed({required Object error}) => 'Failed to clear server cache: ${error}';
+	@override String get syncServerModeNotice => 'In full C/S mode data lives only on the server and syncing is handled there; client-side WebDAV / S3 sync is disabled.';
+	@override String get syncServerCardTitle => 'Server cloud sync';
+	@override String get syncServerCardSubtitle => 'Sync runs on breeze-server, so outbound requests use the server\'s proxy / DoH / TLS settings.';
+	@override String get syncServerStatus => 'Status';
+	@override String get syncServerStatusNever => 'Never synced';
+	@override String get syncServerStatusRunning => 'Syncing';
+	@override String get syncServerStatusSucceeded => 'Last sync succeeded';
+	@override String get syncServerStatusFailed => 'Last sync failed';
+	@override String get syncServerDeviceId => 'Server sync device ID';
+	@override String get syncServerAutoSyncOn => 'The server syncs in the background at the configured interval';
+	@override String get syncServerAutoSyncOff => 'Background auto-sync is off on the server';
+	@override String get syncServerNotConfigured => 'The server has no usable sync service yet; fill in WebDAV / S3 and save first.';
+	@override String get syncServerBusy => 'A sync is already running on the server, try again later';
+	@override String syncServerLastSyncedAt({required Object time}) => 'Last success: ${time}';
+	@override String syncServerLastError({required Object error}) => 'Last error: ${error}';
+	@override String get syncServerSettingsSection => 'Server sync settings';
+	@override String get syncNow => 'Sync now';
+	@override String get syncTestConnection => 'Test connection';
+	@override String get syncTestSuccess => 'Connection OK';
+	@override String get syncForceUpload => 'Force overwrite upload';
+	@override String get syncForceUploadSubtitle => 'Skip the decryption pre-check and overwrite the cloud with local data';
+	@override String get syncForceUploadSuccess => 'Cloud data overwritten';
+	@override String get syncServerSyncSuccess => 'Server sync finished';
+	@override String get downloadBehavior => 'Downloads';
 }
 
 // Path: bookshelf
@@ -580,6 +671,7 @@ class _Translations$bookshelf$en_US extends Translations$bookshelf$zh_CN {
 	@override String get moveTo => 'Move to';
 	@override String get addToFolder => 'Add to folder';
 	@override String get folderName => 'Folder name';
+	@override String get createSubfolder => 'Create a subfolder here';
 	@override String get helpContent => '• Favorites and bookshelf are linked: favoriting a comic adds it to the bookshelf; only removing it from all favorite folders unfavorites it.\n• On comic detail page, unfavorite removes it from all favorite folders at once.\n• Same for downloads: only removing a comic from all download folders deletes its downloaded files.';
 	@override String get folderCreated => 'Folder created';
 	@override String get noComic => 'No comics yet';
@@ -764,6 +856,7 @@ class _Translations$comicInfo$en_US extends Translations$comicInfo$zh_CN {
 	@override String exportFolderComplete({required Object title}) => 'Exported "${title}" as folder';
 	@override String exportZipComplete({required Object title}) => 'Exported "${title}" as zip';
 	@override String exportComicNotFound({required Object comicId}) => 'No downloadable comic found for export: ${comicId}';
+	@override String get exportZipWriteFailed => 'The server export returned no data';
 	@override String get pluginInvalidFavorited => 'Plugin did not return a valid favorited status';
 	@override String get pluginInvalidLiked => 'Plugin did not return a valid liked status';
 	@override String get addToCustomFolder => 'Add to custom folder';
@@ -876,6 +969,9 @@ class _Translations$reader$en_US extends Translations$reader$zh_CN {
 	@override String get jumpToChapterTitle => 'Jump';
 	@override String jumpToChapterMessage({required Object chapter}) => 'Jump to ${chapter}?';
 	@override String get selectChapter => 'Select chapter';
+	@override String get chapterOrderAsc => 'Asc';
+	@override String get chapterOrderDesc => 'Desc';
+	@override String get locateCurrentChapter => 'Locate current chapter';
 	@override String get enterFullscreen => 'Fullscreen (F11)';
 	@override String get exitFullscreen => 'Exit fullscreen';
 	@override String get chapterTransition => 'Chapter transition';
@@ -946,6 +1042,7 @@ class _Translations$plugin$en_US extends Translations$plugin$zh_CN {
 	@override String get startInstall => 'Start install';
 	@override String pluginSettingsTitle({required Object name}) => '${name} settings';
 	@override String get debugConfigUpdated => 'Plugin debug config updated';
+	@override String get debugUrlServerHint => 'Fetched by the server in full C/S mode';
 	@override String get deletePlugin => 'Delete plugin';
 	@override String get confirmDeletePlugin => 'Delete this plugin? This will delete plugin and related data.';
 	@override String deleteFailed({required Object error}) => 'Delete failed: ${error}';
@@ -1131,6 +1228,12 @@ class _Translations$dataBackup$en_US extends Translations$dataBackup$zh_CN {
 	final TranslationsEnUs _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverExportHint => 'In full C/S mode the backup is exported by the server (JSON)';
+	@override String get serverImportHint => 'Pick a .json backup exported by the server';
+	@override String get webDownloadStarted => 'Backup download started';
+	@override String get webDownloadFailed => 'Browser download failed';
+	@override String get serverImportConfirm => 'Server data will be restored from the backup and current data overwritten.';
+	@override String get serverImportSuccess => 'Server data restored';
 	@override String get title => 'Data Import/Export';
 	@override String get exportSection => 'Export';
 	@override String get importSection => 'Import';
@@ -1225,6 +1328,8 @@ class _Translations$realSr$en_US extends Translations$realSr$zh_CN {
 	@override String get concurrencySubtitle => 'Higher values suit high-end GPUs; mobile/low-end devices should keep it at 1';
 	@override String get tileSize => 'Tile Size';
 	@override String get tileSizeSubtitle => 'Set smaller if crashes occur; 0 means no tiling; desktop can try 0';
+	@override String get ohosUseCpu => 'Use CPU super-resolution';
+	@override String get ohosUseCpuSubtitle => 'Uses Vulkan GPU acceleration by default; enable this if crashes occur during upscaling';
 	@override String get modelSection => 'Model';
 	@override String get model => 'Model';
 	@override String get modelSubtitle => 'Switching model family resets variant options';
@@ -1506,6 +1611,10 @@ class _Translations$comicList$en_US extends Translations$comicList$zh_CN {
 	@override String levelCategory({required Object level}) => 'Level ${level}';
 	@override String get missingListConfig => 'Missing list request configuration';
 	@override String get missingFnPath => 'List request missing fnPath';
+	@override String get jumpToPage => 'Jump to page';
+	@override String currentPage({required Object page}) => 'Page ${page}';
+	@override String get jumpPageHint => 'Enter target page';
+	@override String get invalidPageNumber => 'Please enter a page number greater than 0';
 }
 
 // Path: comicEntry
@@ -1731,6 +1840,26 @@ class _Translations$download$en_US extends Translations$download$zh_CN {
 	@override String toastDownloadComplete({required Object comicName}) => '${comicName} download complete';
 	@override String toastDownloadFailed({required Object comicName, required Object error}) => '${comicName} download failed ${error}';
 	@override String toastTaskAlreadyExists({required Object comicName}) => '${comicName} task already exists';
+	@override String get downloadChapters => 'Download chapters';
+	@override String downloadedProgress({required Object done, required Object total}) => 'Downloaded ${done} / ${total}';
+	@override String get allDownloaded => 'All chapters downloaded';
+	@override String get noDownloadableChapters => 'No downloadable chapters';
+	@override String get downloadNotAllowed => 'This comic does not support downloading';
+	@override String get orderAscending => 'Ascending';
+	@override String get orderDescending => 'Descending';
+	@override String get chapterDownloading => 'Downloading';
+	@override String get chapterQueued => 'Queued';
+	@override String get chapterFailed => 'Failed';
+	@override String get chapterDownloaded => 'Downloaded';
+	@override String nextWithCount({required Object count}) => 'Next (${count})';
+	@override String get selectTargetFolder => 'Select download folder';
+	@override String get fetchingComicDetail => 'Fetching comic info...';
+	@override String batchQueued({required Object count}) => 'Queued downloads for ${count} comics';
+	@override String taskQueued({required Object count}) => 'Queued ${count} chapters';
+	@override String get selectGroup => 'Select group';
+	@override String get deselectGroup => 'Deselect group';
+	@override String groupChapterCount({required Object count}) => '${count} chapters';
+	@override String groupFailedCount({required Object count}) => '${count} failed';
 	@override String get notificationCompleteTitle => 'Download complete';
 	@override String get notificationFailedTitle => 'Download failed';
 }
@@ -1761,6 +1890,18 @@ class _Translations$notification$en_US extends Translations$notification$zh_CN {
 	// Translations
 	@override String get permissionRequired => 'Please enable notification permission';
 	@override String get macPermissionRequired => 'Please enable notification permission in system settings';
+}
+
+// Path: web
+class _Translations$web$en_US extends Translations$web$zh_CN {
+	_Translations$web$en_US._(TranslationsEnUs root) : this._root = root, super.internal(root);
+
+	final TranslationsEnUs _root; // ignore: unused_field
+
+	// Translations
+	@override String get nativeOnly => 'Not available on this platform';
+	@override String nativeOnlyMessage({required Object feature}) => '${feature} is only available in the native app; the web client omits it';
+	@override String get localFileUnsupported => 'The browser cannot access the local file system';
 }
 
 // Path: update
@@ -1861,6 +2002,7 @@ extension on TranslationsEnUs {
 			'common.selected' => 'Selected',
 			'common.deselect' => 'Deselect',
 			'common.selectAll' => 'Select all',
+			'common.selectedCount' => ({required Object count}) => '${count} selected',
 			'common.yes' => 'Yes',
 			'common.no' => 'No',
 			'common.on' => 'On',
@@ -1899,6 +2041,7 @@ extension on TranslationsEnUs {
 			'settings.sectionDisplayAndReading' => 'Display & Reading',
 			'settings.sectionGeneralAndNetwork' => 'General & Network',
 			'settings.sectionDataAndStorage' => 'Data & Storage',
+			'settings.sectionRemoteDownload' => 'Remote downloads & running mode',
 			'settings.sectionAdvanced' => 'Advanced',
 			'settings.appearance' => 'Appearance',
 			'settings.theme' => 'Theme mode',
@@ -1972,6 +2115,23 @@ extension on TranslationsEnUs {
 			'settings.updateAccelerateSubtitle' => 'Use proxy to accelerate GitHub update links',
 			'settings.retryDownloadUntilSuccess' => 'Keep retrying failed downloads',
 			'settings.retryDownloadUntilSuccessSubtitle' => 'Retry failed downloads until they succeed; stop on 404 or empty data',
+			'settings.serverUrl' => 'Server URL',
+			'settings.serverUrlSubtitle' => 'HTTP address of breeze-server; leave empty to disable remote downloads',
+			'settings.serverUrlHint' => 'http://192.168.1.10:8080',
+			'settings.serverUrlInvalid' => 'Invalid address; use an IP address or hostname',
+			'settings.serverUrlTest' => 'Test connection',
+			'settings.serverUrlTesting' => 'Connecting to the server…',
+			'settings.serverUrlTestSuccess' => ({required Object version, required Object schemaVersion}) => 'Connected: v${version} (schema ${schemaVersion})',
+			'settings.serverUrlTestFailed' => ({required Object error}) => 'Connection failed: ${error}',
+			'settings.serverUrlEmpty' => 'Enter the server URL first',
+			'settings.serverConnectTitle' => 'Connect to breeze-server',
+			'settings.serverConnectSubtitle' => 'The web client has no local database or plugin runtime: bookshelf, plugin execution and downloads all run on breeze-server. Enter the server address to continue.',
+			'settings.serverConnectAction' => 'Connect',
+			'settings.downloadTarget' => 'Download target',
+			'settings.downloadTargetSubtitle' => 'Local downloads on this device; server downloads require a server URL',
+			'settings.downloadTargetLocal' => 'Download locally',
+			'settings.downloadTargetServer' => 'Download to server',
+			'settings.downloadTargetNeedServer' => 'Configure a server URL before choosing server downloads',
 			'settings.sync' => 'Sync',
 			'settings.syncConfig' => 'Sync config',
 			'settings.syncConfigSubtitle' => 'Enter page to configure address and auth',
@@ -2180,6 +2340,77 @@ extension on TranslationsEnUs {
 			'settings.debugMode' => 'Debug mode',
 			'settings.debugAddress' => 'Debug address',
 			'settings.notSet' => 'Not set',
+			'settings.clientMode' => 'Running mode',
+			'settings.clientModeTitle' => 'Running mode & server connection',
+			'settings.clientModeSubtitle' => 'Use local data only, or connect to breeze-server for full C/S',
+			'settings.clientModeLocal' => 'Standalone (Local)',
+			'settings.clientModeServer' => 'Full C/S (Server)',
+			'settings.clientModeLocalDesc' => 'Data and plugins run on this device; no server needed',
+			'settings.clientModeServerDesc' => 'Data and plugin execution live on breeze-server, easy to share',
+			'settings.clientModeCurrent' => ({required Object mode}) => 'Current: ${mode}',
+			'settings.clientModeWebForced' => 'The browser build always runs in server mode',
+			'settings.clientModeRestartTitle' => 'Restart required',
+			'settings.clientModeRestartBody' => 'Running mode saved. Restart the app to apply.',
+			'settings.clientModeRestartNow' => 'Restart now',
+			'settings.clientModeRestartLater' => 'Later',
+			'settings.clientModeSwitched' => 'Running mode saved. Restart the app to apply.',
+			'settings.clientNetwork' => 'Client network (local / to reach the server)',
+			'settings.clientNetworkSubtitle' => 'Local proxy, DoH and private-network policy; also used to reach a remote server',
+			'settings.serverNetwork' => 'Server network (plugins & downloads)',
+			'settings.serverNetworkSubtitle' => 'Applies to breeze-server plugin requests, image proxy and downloads',
+			'settings.serverNetworkProxy' => 'Server HTTP proxy',
+			'settings.serverNetworkProxyHint' => 'http://127.0.0.1:7890',
+			'settings.serverNetworkSocks5' => 'Server SOCKS5 proxy',
+			'settings.serverNetworkSocks5Hint' => '127.0.0.1:1080',
+			'settings.serverNetworkTlsVerify' => 'Verify server TLS certificates',
+			'settings.serverNetworkTlsVerifySubtitle' => 'Off accepts self-signed certificates (matches the client default)',
+			'settings.serverNetworkAllowPrivate' => 'Allow server to reach private networks',
+			'settings.serverNetworkAllowPrivateSubtitle' => 'Off blocks private / reserved address ranges on the server',
+			'settings.serverNetworkBlockedRequests' => 'Block server plugin requests',
+			'settings.serverNetworkBlockedRequestsSubtitle' => 'For offline debugging only',
+			'settings.serverNetworkLoadFailed' => ({required Object error}) => 'Failed to read server network config: ${error}',
+			'settings.serverNetworkUnavailable' => 'Not connected to a server; cannot read its network config',
+			'settings.serverNetworkWebHint' => 'The browser handles its own networking; these settings configure the server (plugins and downloads).',
+			'settings.serverSwitchToLocal' => 'Switch to Local Mode',
+			'settings.serverSwitchToLocalSubtitle' => 'Keep using local data when the server is unreachable',
+			'settings.serverNetworkSaved' => 'Server network config saved',
+			'settings.serverStorage' => 'Server storage',
+			'settings.serverStorageSubtitle' => 'Downloads, cache and database usage on breeze-server',
+			'settings.serverStorageCache' => 'Server cache',
+			'settings.serverStorageDownloads' => 'Server downloads',
+			'settings.serverStorageDatabase' => 'Server database',
+			'settings.serverStorageTotal' => 'Server total',
+			'settings.serverStorageLoadFailed' => ({required Object error}) => 'Failed to read server storage: ${error}',
+			'settings.serverStorageUnavailable' => 'Server is not connected; storage information is unavailable',
+			'settings.serverStorageRefresh' => 'Refresh server storage',
+			'settings.serverStorageClear' => 'Clear server cache',
+			'settings.serverStorageClearSubtitle' => 'Only server cache and temp files are removed; downloads and the database are kept',
+			'settings.serverStorageCleared' => ({required Object size}) => 'Server cache cleared: ${size}',
+			'settings.serverStorageClearFailed' => ({required Object error}) => 'Failed to clear server cache: ${error}',
+			'settings.syncServerModeNotice' => 'In full C/S mode data lives only on the server and syncing is handled there; client-side WebDAV / S3 sync is disabled.',
+			'settings.syncServerCardTitle' => 'Server cloud sync',
+			'settings.syncServerCardSubtitle' => 'Sync runs on breeze-server, so outbound requests use the server\'s proxy / DoH / TLS settings.',
+			'settings.syncServerStatus' => 'Status',
+			'settings.syncServerStatusNever' => 'Never synced',
+			'settings.syncServerStatusRunning' => 'Syncing',
+			'settings.syncServerStatusSucceeded' => 'Last sync succeeded',
+			'settings.syncServerStatusFailed' => 'Last sync failed',
+			'settings.syncServerDeviceId' => 'Server sync device ID',
+			'settings.syncServerAutoSyncOn' => 'The server syncs in the background at the configured interval',
+			'settings.syncServerAutoSyncOff' => 'Background auto-sync is off on the server',
+			'settings.syncServerNotConfigured' => 'The server has no usable sync service yet; fill in WebDAV / S3 and save first.',
+			'settings.syncServerBusy' => 'A sync is already running on the server, try again later',
+			'settings.syncServerLastSyncedAt' => ({required Object time}) => 'Last success: ${time}',
+			'settings.syncServerLastError' => ({required Object error}) => 'Last error: ${error}',
+			'settings.syncServerSettingsSection' => 'Server sync settings',
+			'settings.syncNow' => 'Sync now',
+			'settings.syncTestConnection' => 'Test connection',
+			'settings.syncTestSuccess' => 'Connection OK',
+			'settings.syncForceUpload' => 'Force overwrite upload',
+			'settings.syncForceUploadSubtitle' => 'Skip the decryption pre-check and overwrite the cloud with local data',
+			'settings.syncForceUploadSuccess' => 'Cloud data overwritten',
+			'settings.syncServerSyncSuccess' => 'Server sync finished',
+			'settings.downloadBehavior' => 'Downloads',
 			'bookshelf.title' => 'Bookshelf',
 			'bookshelf.favorite' => 'Favorites',
 			'bookshelf.history' => 'History',
@@ -2221,6 +2452,8 @@ extension on TranslationsEnUs {
 			'bookshelf.source' => 'Comic source',
 			'bookshelf.deselectAll' => 'Deselect all',
 			'bookshelf.renameFolder' => 'Rename folder',
+			_ => null,
+		} ?? switch (path) {
 			'bookshelf.createFolder' => 'Create folder',
 			'bookshelf.multiSelect' => 'Multi-select',
 			'bookshelf.copyTo' => 'Copy to',
@@ -2249,6 +2482,7 @@ extension on TranslationsEnUs {
 			'bookshelf.moveTo' => 'Move to',
 			'bookshelf.addToFolder' => 'Add to folder',
 			'bookshelf.folderName' => 'Folder name',
+			'bookshelf.createSubfolder' => 'Create a subfolder here',
 			'bookshelf.helpContent' => '• Favorites and bookshelf are linked: favoriting a comic adds it to the bookshelf; only removing it from all favorite folders unfavorites it.\n• On comic detail page, unfavorite removes it from all favorite folders at once.\n• Same for downloads: only removing a comic from all download folders deletes its downloaded files.',
 			'bookshelf.folderCreated' => 'Folder created',
 			'bookshelf.noComic' => 'No comics yet',
@@ -2311,8 +2545,6 @@ extension on TranslationsEnUs {
 			'comicEdit.noChapters' => 'No chapters yet',
 			'comicEdit.moveToChapter' => 'Move to chapter',
 			'comicEdit.selectedCount' => ({required Object count}) => '${count} selected',
-			_ => null,
-		} ?? switch (path) {
 			'comicEdit.movedCount' => ({required Object count}) => 'Moved ${count} pages',
 			'comicEdit.deleteImagesTitle' => 'Delete pages',
 			'comicEdit.deleteImagesMessage' => ({required Object count}) => 'Delete the selected ${count} pages?',
@@ -2417,6 +2649,7 @@ extension on TranslationsEnUs {
 			'comicInfo.exportFolderComplete' => ({required Object title}) => 'Exported "${title}" as folder',
 			'comicInfo.exportZipComplete' => ({required Object title}) => 'Exported "${title}" as zip',
 			'comicInfo.exportComicNotFound' => ({required Object comicId}) => 'No downloadable comic found for export: ${comicId}',
+			'comicInfo.exportZipWriteFailed' => 'The server export returned no data',
 			'comicInfo.pluginInvalidFavorited' => 'Plugin did not return a valid favorited status',
 			'comicInfo.pluginInvalidLiked' => 'Plugin did not return a valid liked status',
 			'comicInfo.addToCustomFolder' => 'Add to custom folder',
@@ -2520,6 +2753,9 @@ extension on TranslationsEnUs {
 			'reader.jumpToChapterTitle' => 'Jump',
 			'reader.jumpToChapterMessage' => ({required Object chapter}) => 'Jump to ${chapter}?',
 			'reader.selectChapter' => 'Select chapter',
+			'reader.chapterOrderAsc' => 'Asc',
+			'reader.chapterOrderDesc' => 'Desc',
+			'reader.locateCurrentChapter' => 'Locate current chapter',
 			'reader.enterFullscreen' => 'Fullscreen (F11)',
 			'reader.exitFullscreen' => 'Exit fullscreen',
 			'reader.chapterTransition' => 'Chapter transition',
@@ -2581,6 +2817,7 @@ extension on TranslationsEnUs {
 			'plugin.startInstall' => 'Start install',
 			'plugin.pluginSettingsTitle' => ({required Object name}) => '${name} settings',
 			'plugin.debugConfigUpdated' => 'Plugin debug config updated',
+			'plugin.debugUrlServerHint' => 'Fetched by the server in full C/S mode',
 			'plugin.deletePlugin' => 'Delete plugin',
 			'plugin.confirmDeletePlugin' => 'Delete this plugin? This will delete plugin and related data.',
 			'plugin.deleteFailed' => ({required Object error}) => 'Delete failed: ${error}',
@@ -2721,8 +2958,16 @@ extension on TranslationsEnUs {
 			'cache.autoCleanSubtitle' => 'Automatically clean old cache when exceeding limit',
 			'cache.calculating' => 'Calculating...',
 			'cache.calculateFailed' => 'Calculate failed',
+			'dataBackup.serverExportHint' => 'In full C/S mode the backup is exported by the server (JSON)',
+			'dataBackup.serverImportHint' => 'Pick a .json backup exported by the server',
+			'dataBackup.webDownloadStarted' => 'Backup download started',
+			'dataBackup.webDownloadFailed' => 'Browser download failed',
+			'dataBackup.serverImportConfirm' => 'Server data will be restored from the backup and current data overwritten.',
+			'dataBackup.serverImportSuccess' => 'Server data restored',
 			'dataBackup.title' => 'Data Import/Export',
 			'dataBackup.exportSection' => 'Export',
+			_ => null,
+		} ?? switch (path) {
 			'dataBackup.importSection' => 'Import',
 			'dataBackup.includeDownloads' => 'Include downloaded comics',
 			'dataBackup.includeDownloadsSubtitle' => 'Pack downloaded comic files when exporting',
@@ -2797,6 +3042,8 @@ extension on TranslationsEnUs {
 			'realSr.concurrencySubtitle' => 'Higher values suit high-end GPUs; mobile/low-end devices should keep it at 1',
 			'realSr.tileSize' => 'Tile Size',
 			'realSr.tileSizeSubtitle' => 'Set smaller if crashes occur; 0 means no tiling; desktop can try 0',
+			'realSr.ohosUseCpu' => 'Use CPU super-resolution',
+			'realSr.ohosUseCpuSubtitle' => 'Uses Vulkan GPU acceleration by default; enable this if crashes occur during upscaling',
 			'realSr.modelSection' => 'Model',
 			'realSr.model' => 'Model',
 			'realSr.modelSubtitle' => 'Switching model family resets variant options',
@@ -2825,8 +3072,6 @@ extension on TranslationsEnUs {
 			'realSr.manualDownload' => 'Manual model download',
 			'realSr.manualDownloadUnsupported' => 'Manual model download is not supported on this platform',
 			'realSr.openDownloadUrl' => 'Open URL',
-			_ => null,
-		} ?? switch (path) {
 			'realSr.openDownloadUrlFailed' => 'Failed to open URL',
 			'realSr.importModel' => 'Import model archive',
 			'realSr.importModelSubtitle' => 'Pick a manually downloaded 7z archive; the format and model content are validated before import',
@@ -3008,6 +3253,10 @@ extension on TranslationsEnUs {
 			'comicList.levelCategory' => ({required Object level}) => 'Level ${level}',
 			'comicList.missingListConfig' => 'Missing list request configuration',
 			'comicList.missingFnPath' => 'List request missing fnPath',
+			'comicList.jumpToPage' => 'Jump to page',
+			'comicList.currentPage' => ({required Object page}) => 'Page ${page}',
+			'comicList.jumpPageHint' => 'Enter target page',
+			'comicList.invalidPageNumber' => 'Please enter a page number greater than 0',
 			'comicEntry.updatedAt' => ({required Object time}) => 'Updated: ${time}',
 			'comicEntry.finished' => 'Finished',
 			'comicEntry.ongoing' => 'Ongoing',
@@ -3161,6 +3410,26 @@ extension on TranslationsEnUs {
 			'download.toastDownloadComplete' => ({required Object comicName}) => '${comicName} download complete',
 			'download.toastDownloadFailed' => ({required Object comicName, required Object error}) => '${comicName} download failed ${error}',
 			'download.toastTaskAlreadyExists' => ({required Object comicName}) => '${comicName} task already exists',
+			'download.downloadChapters' => 'Download chapters',
+			'download.downloadedProgress' => ({required Object done, required Object total}) => 'Downloaded ${done} / ${total}',
+			'download.allDownloaded' => 'All chapters downloaded',
+			'download.noDownloadableChapters' => 'No downloadable chapters',
+			'download.downloadNotAllowed' => 'This comic does not support downloading',
+			'download.orderAscending' => 'Ascending',
+			'download.orderDescending' => 'Descending',
+			'download.chapterDownloading' => 'Downloading',
+			'download.chapterQueued' => 'Queued',
+			'download.chapterFailed' => 'Failed',
+			'download.chapterDownloaded' => 'Downloaded',
+			'download.nextWithCount' => ({required Object count}) => 'Next (${count})',
+			'download.selectTargetFolder' => 'Select download folder',
+			'download.fetchingComicDetail' => 'Fetching comic info...',
+			'download.batchQueued' => ({required Object count}) => 'Queued downloads for ${count} comics',
+			'download.taskQueued' => ({required Object count}) => 'Queued ${count} chapters',
+			'download.selectGroup' => 'Select group',
+			'download.deselectGroup' => 'Deselect group',
+			'download.groupChapterCount' => ({required Object count}) => '${count} chapters',
+			'download.groupFailedCount' => ({required Object count}) => '${count} failed',
 			'download.notificationCompleteTitle' => 'Download complete',
 			'download.notificationFailedTitle' => 'Download failed',
 			'foregroundTask.channelName' => 'Foreground task',
@@ -3173,6 +3442,9 @@ extension on TranslationsEnUs {
 			'foregroundTask.startFailed' => ({required Object error}) => 'Foreground service start failed: ${error}',
 			'notification.permissionRequired' => 'Please enable notification permission',
 			'notification.macPermissionRequired' => 'Please enable notification permission in system settings',
+			'web.nativeOnly' => 'Not available on this platform',
+			'web.nativeOnlyMessage' => ({required Object feature}) => '${feature} is only available in the native app; the web client omits it',
+			'web.localFileUnsupported' => 'The browser cannot access the local file system',
 			'update.newVersion' => 'New version available',
 			'update.snoozeWeek' => 'Don\'t remind for a week',
 			'update.snoozeWeekSuccess' => 'No update reminders for the next week',

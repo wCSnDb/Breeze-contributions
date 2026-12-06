@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zephyr/util/storage/get_path.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const _fontSettingKeys = <int, String>{
   100: 'font_profile_w100',
@@ -65,6 +66,8 @@ class FontProfileController extends ChangeNotifier {
   }
 
   Future<bool> setPath(int weight, String path) async {
+    // 浏览器无法把字体文件复制到受管目录，导入能力在 Web 上直接拒绝。
+    if (isWeb) return false;
     _prefs ??= await SharedPreferences.getInstance();
     final normalizedPath = path.trim();
     final nextPaths = Map<int, String>.from(_paths);
@@ -151,6 +154,8 @@ class FontProfileController extends ChangeNotifier {
   }
 
   Future<String?> _registerFont(int weight, String path) async {
+    // 浏览器读不到本地字体文件路径，自定义字重字体在 Web 上不生效。
+    if (isWeb) return null;
     try {
       final file = File(path);
       if (!await file.exists()) return null;

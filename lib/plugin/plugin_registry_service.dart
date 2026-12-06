@@ -10,11 +10,14 @@ import 'package:zephyr/page/bookshelf/service/comic_link_service.dart';
 import 'package:zephyr/plugin/local_comic_plugin.dart';
 import 'package:zephyr/plugin/models/plugin_runtime_state.dart';
 import 'package:zephyr/plugin/plugin_bytecode_cache.dart';
+import 'package:zephyr/plugin/plugin_runtime_bridge.dart';
 import 'package:zephyr/plugin/plugin_runtime_manager.dart';
+import 'package:zephyr/plugin/utils/plugin_remote_fetch_utils.dart';
 import 'package:zephyr/src/rust/api/qjs.dart';
-import 'package:zephyr/src/rust/qjs.dart';
+import 'package:zephyr/src/rust/qjs/frb_types.dart';
 import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/util/json/json_value.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 export 'package:zephyr/plugin/models/plugin_runtime_state.dart';
 
@@ -249,7 +252,9 @@ class PluginRegistryService {
 
   Future<void> initializeGlobalRuntime() async {
     const globalRuntimeName = 'global';
-    final ready = await isQjsRuntimeInitialized(name: globalRuntimeName);
+    final ready = await PluginRuntimeBridge.I.isRuntimeInitialized(
+      name: globalRuntimeName,
+    );
     if (!ready) {
       await buildQjsRuntime(
         request: const QjsRuntimeBuildRequest(
@@ -335,7 +340,7 @@ class PluginRegistryService {
         pluginDebug: plugin.debug,
         loadSource: () => _resolveBundleJs(plugin),
       );
-      final result = await qjsTaskCall(
+      final result = await PluginRuntimeBridge.I.taskCall(
         runtimeName: onceRuntimeName,
         source: uuid,
         taskGroupKey: '',
@@ -648,6 +653,8 @@ class PluginRegistryService {
   }
 
   Future<void> _deletePluginDownloadFolders(String uuid) async {
+    // 浏览器没有下载目录；服务端下载文件夹由 breeze-server 自己回收。
+    if (isWeb) return;
     final downloadRoot = await getDownloadPath();
     final root = p.join(downloadRoot, uuid);
     final directory = Directory(root);
@@ -804,8 +811,10 @@ class PluginRegistryService {
   Future<String> _resolveBundleJs(PluginRuntimeState plugin) async {
     if (plugin.debug && (plugin.debugUrl?.trim().isNotEmpty ?? false)) {
       try {
-        final response = await fetchDirect(plugin.debugUrl!.trim());
-        final debugBundle = response.text;
+        // C/S 模式下调试 bundle 也由服务端抓取（代理 / DoH 生效，浏览器无 CORS）。
+        final debugBundle = await fetchPluginDebugBundle(
+          plugin.debugUrl!.trim(),
+        );
         if (debugBundle.trim().isNotEmpty) {
           logger.d('[plugin-bundle] source=debugUrl plugin=${plugin.uuid}');
           return debugBundle;

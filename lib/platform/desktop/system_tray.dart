@@ -4,6 +4,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/platform/desktop/desktop_window.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 // 常驻引用：native 句柄靠 Dart 对象的 Finalizer 释放，
 // Menu/MenuItem/Image 必须一直被引用，否则托盘菜单会被提前回收。
@@ -18,16 +19,16 @@ ListenerId? _showItemListenerId;
 ListenerId? _exitItemListenerId;
 
 bool _runningInSandbox() {
-  return Platform.environment.containsKey('FLATPAK_ID') ||
-      Platform.environment.containsKey('SNAP') ||
-      (Platform.environment['container']?.isNotEmpty ?? false) ||
+  return BreezePlatform.environment.containsKey('FLATPAK_ID') ||
+      BreezePlatform.environment.containsKey('SNAP') ||
+      (BreezePlatform.environment['container']?.isNotEmpty ?? false) ||
       File('/.dockerenv').existsSync();
 }
 
 /// Linux 沙箱下传的是图标名（由 panel 按名查找），沿用旧版的 hicolor 查找逻辑。
 Image? _imageFromLinuxIconName(String name) {
   if (name.contains('/')) return null;
-  final env = Platform.environment;
+  final env = BreezePlatform.environment;
   final snap = env['SNAP'];
   final dataDirs = <String>[
     ...?env['XDG_DATA_DIRS']?.split(':'),
@@ -60,7 +61,11 @@ Future<void> initSystemTray({
   required void Function() onShowWindow,
   required Future<void> Function() onExitApp,
 }) async {
-  if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
+  if (!BreezePlatform.isWindows &&
+      !BreezePlatform.isLinux &&
+      !BreezePlatform.isMacOS) {
+    return;
+  }
   if (_trayIcon != null) return;
 
   // 热重启不会走 dispose，上一次 run 留下的托盘图标还在当前进程里：
@@ -78,9 +83,9 @@ Future<void> initSystemTray({
     }
     _trayIcon = trayIcon;
 
-    final iconPath = Platform.isWindows
+    final iconPath = BreezePlatform.isWindows
         ? 'asset/image/app_icon.ico'
-        : (Platform.isLinux && _runningInSandbox())
+        : (BreezePlatform.isLinux && _runningInSandbox())
         ? 'io.github.windy.breeze'
         : 'asset/image/app-icon.png';
     // 注意：ImageAsset.fromAsset 解析的是打包后的 flutter_assets，
@@ -88,7 +93,7 @@ Future<void> initSystemTray({
     final image =
         ImageAsset.fromAsset(iconPath) ??
         Image.fromFile(iconPath) ??
-        (Platform.isLinux ? _imageFromLinuxIconName(iconPath) : null);
+        (BreezePlatform.isLinux ? _imageFromLinuxIconName(iconPath) : null);
     if (image == null) {
       logger.w('Unable to load tray icon: $iconPath');
     } else {
@@ -142,7 +147,7 @@ Future<void> initSystemTray({
           onShowWindow();
         case TrayIconRightClickedEvent():
           // Linux 下点击事件由 panel 接管、菜单由 shell 自己弹出，这里只处理 Win/macOS。
-          if (!Platform.isLinux) {
+          if (!BreezePlatform.isLinux) {
             trayIcon.openContextMenu();
           }
         case TrayIconDoubleClickedEvent():

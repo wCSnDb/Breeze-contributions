@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/network/http/plugin/unauthorized_payload.dart';
@@ -22,28 +23,36 @@ class PluginPagedComicListCubit extends Cubit<PluginPagedComicListState> {
     required this.fnPath,
     required this.coreBuilder,
     required this.externBuilder,
+    this.initialPage = 1,
+    this.onPageChanged,
     // 新两页内的列表传 true：登录错误不出全局弹窗，由外层出登录/刷新按钮。
     this.suppressNeedLoginEvent = false,
-  }) : super(const PluginPagedComicListState());
+  }) : assert(initialPage >= 1),
+       super(
+         PluginPagedComicListState(page: initialPage < 1 ? 1 : initialPage),
+       );
 
   final String pluginId;
   final String fnPath;
   final PluginPageCoreBuilder coreBuilder;
   final PluginPageExternBuilder externBuilder;
+  final int initialPage;
+  final ValueChanged<int>? onPageChanged;
   final bool suppressNeedLoginEvent;
 
   Future<void> loadInitial() async {
+    final startPage = initialPage < 1 ? 1 : initialPage;
     _safeEmit(
       state.copyWith(
         status: PluginPagedComicListStatus.initial,
         list: const <UnifiedComicListItem>[],
         hasReachedMax: false,
-        page: 1,
+        page: startPage,
         result: '',
         loginPluginId: '',
       ),
     );
-    await _fetchPage(page: 1, append: false);
+    await _fetchPage(page: startPage, append: false);
   }
 
   Future<void> loadMore() async {
@@ -120,6 +129,9 @@ class PluginPagedComicListCubit extends Cubit<PluginPagedComicListState> {
           result: page.toString(),
         ),
       );
+      if (!isClosed) {
+        onPageChanged?.call(page);
+      }
     } catch (e, stackTrace) {
       logger.e(e, stackTrace: stackTrace);
 

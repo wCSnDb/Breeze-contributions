@@ -7,7 +7,7 @@ import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
 import 'package:zephyr/page/download/adapters/download_chapter_adapter.dart';
 import 'package:zephyr/page/download/adapters/download_chapter_matcher.dart';
 import 'package:zephyr/page/download/models/download_chapter.dart';
-import 'package:zephyr/service/download/download_task_repository.dart';
+import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/page/comic_read/type/chapter_extern.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/config/router/router.gr.dart' show ComicReadRoute;
@@ -43,12 +43,12 @@ Future<void> _goToComicRead(
       type == ComicEntryType.download ||
       type == ComicEntryType.historyAndDownload;
   final historyForChapter = await database.histories.getByKey('$from:$comicId');
-  const repository = DownloadTaskRepository();
+  final downloadService = DownloadServiceManager.instance;
   DownloadChapter? chapter;
   int? downloadChapterCount;
   if (isDownload && allInfo is UnifiedComicDownload) {
     // 下载入口：章节解析全部在 worker isolate，命中逻辑与 _resolveChapter 一致。
-    final lookup = await repository.lookupDownloadedChapter(
+    final lookup = await downloadService.lookupDownloadedChapter(
       from: from,
       comicId: comicId,
       chapterKeys: <String>[historyForChapter?.chapterId ?? ''],
@@ -68,7 +68,7 @@ Future<void> _goToComicRead(
   DownloadChapter? readChapter = chapter;
   var readEpsCount = 0;
   if (!isDownload && chapter != null) {
-    final lookup = await repository.lookupDownloadedChapter(
+    final lookup = await downloadService.lookupDownloadedChapter(
       from: from,
       comicId: comicId,
       chapterKeys: <String>[chapter.id, chapter.effectiveRequestId],

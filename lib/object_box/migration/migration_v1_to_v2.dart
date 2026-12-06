@@ -12,6 +12,7 @@ import 'package:zephyr/page/download/models/unified_comic_download.dart';
 import 'package:zephyr/src/rust/api/qjs.dart';
 import 'package:zephyr/util/async/worker_pool.dart';
 import 'package:zephyr/util/storage/get_path.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 const _legacyJmImageBaseUrl = 'https://cdn-msp12.jmdanjonproxy.xyz';
 
@@ -1478,7 +1479,7 @@ String _downloadStorageRoot(
   String source,
   String comicId,
 ) {
-  return '$downloadRoot${Platform.pathSeparator}$source${Platform.pathSeparator}original${Platform.pathSeparator}$comicId';
+  return '$downloadRoot${BreezePlatform.pathSeparator}$source${BreezePlatform.pathSeparator}original${BreezePlatform.pathSeparator}$comicId';
 }
 
 Map<String, dynamic> _coverMap(dynamic value) {

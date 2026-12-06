@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:auto_route/auto_route.dart';
@@ -61,6 +62,7 @@ class _BottomWidgetState extends State<BottomWidget> {
   late ComicEntryType tempType;
   late String comicId;
   List<UnifiedComicChapterRef> chapterRefs = [];
+  late bool _isChapterPickerReversed;
 
   @override
   void initState() {
@@ -75,6 +77,20 @@ class _BottomWidgetState extends State<BottomWidget> {
       tempType = ComicEntryType.normal;
     }
     chapterRefs = resolveUnifiedComicChapters(widget.comicInfo, widget.from);
+    _isChapterPickerReversed = context
+        .read<GlobalSettingCubit>()
+        .state
+        .bookshelfSetting
+        .reverseChapters;
+  }
+
+  @override
+  void didUpdateWidget(covariant BottomWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.comicInfo, oldWidget.comicInfo) ||
+        widget.from != oldWidget.from) {
+      chapterRefs = resolveUnifiedComicChapters(widget.comicInfo, widget.from);
+    }
   }
 
   @override
@@ -289,25 +305,21 @@ class _BottomWidgetState extends State<BottomWidget> {
   Future<void> _selectJumpChapter() async {
     final router = AutoRouter.of(context);
     final initialIndex = jumpChapter.currentChapterIndexIn(chapterRefs);
-    final result = await showCalmDialog<UnifiedComicChapterRef>(
+    final result = await showReaderChapterPickerDialog(
       context,
-      title: t.reader.selectChapter,
-      icon: Icons.list_alt_rounded,
-      barrierDismissible: true, // 点击遮罩或向下拖动均可关闭
-      bodyBuilder: (dialogContext) => _ChapterPickerDialog(
-        refs: chapterRefs,
-        initialIndex: initialIndex,
-        onSelected: (ep) => Navigator.of(dialogContext).pop(ep),
-      ),
-      actionsBuilder: (dialogContext) => [
-        CalmButton(
-          label: t.common.cancel,
-          variant: CalmButtonVariant.ghost,
-          onPressed: () => Navigator.of(dialogContext).pop(),
-        ),
-      ],
+      refs: chapterRefs,
+      initialIndex: initialIndex,
+      initialReversed: _isChapterPickerReversed,
+      onReversedChanged: (reversed) {
+        _isChapterPickerReversed = reversed;
+      },
     );
     if (result != null && mounted) {
+      if (initialIndex >= 0 &&
+          initialIndex < chapterRefs.length &&
+          identical(result, chapterRefs[initialIndex])) {
+        return;
+      }
       final chapter = const DownloadChapterAdapter().fromChapterRef(result);
       router.replace(
         ComicReadRoute(
@@ -330,15 +342,49 @@ class _BottomWidgetState extends State<BottomWidget> {
   }
 }
 
+/// 打开阅读器章节选择弹窗，支持正序/倒序切换与定位当前章节。
+Future<UnifiedComicChapterRef?> showReaderChapterPickerDialog(
+  BuildContext context, {
+  required List<UnifiedComicChapterRef> refs,
+  required int initialIndex,
+  bool initialReversed = false,
+  ValueChanged<bool>? onReversedChanged,
+}) {
+  return showCalmDialog<UnifiedComicChapterRef>(
+    context,
+    title: t.reader.selectChapter,
+    icon: Icons.list_alt_rounded,
+    barrierDismissible: true, // 点击遮罩或向下拖动均可关闭
+    bodyBuilder: (dialogContext) => _ChapterPickerDialog(
+      refs: refs,
+      initialIndex: initialIndex,
+      initialReversed: initialReversed,
+      onReversedChanged: onReversedChanged,
+      onSelected: (ep) => Navigator.of(dialogContext).pop(ep),
+    ),
+    actionsBuilder: (dialogContext) => [
+      CalmButton(
+        label: t.common.cancel,
+        variant: CalmButtonVariant.ghost,
+        onPressed: () => Navigator.of(dialogContext).pop(),
+      ),
+    ],
+  );
+}
+
 class _ChapterPickerDialog extends StatefulWidget {
   final List<UnifiedComicChapterRef> refs;
   final int initialIndex;
+  final bool initialReversed;
+  final ValueChanged<bool>? onReversedChanged;
   final ValueChanged<UnifiedComicChapterRef> onSelected;
 
   const _ChapterPickerDialog({
     required this.refs,
     required this.initialIndex,
     required this.onSelected,
+    this.initialReversed = false,
+    this.onReversedChanged,
   });
 
   @override
@@ -346,7 +392,7 @@ class _ChapterPickerDialog extends StatefulWidget {
 }
 
 class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
-  // 行高只是估算（章节名可能换行），用于对话框高度与首屏定位；
+  // 行高只是估算（用于对话框高度与首屏定位）；
   // 精确定位靠 _targetKey + ensureVisible。移动端行随字阶变高，估算同步放大，
   // 否则首屏会停在当前章节上方太远的位置。
   double get _estimatedRowHeight => context.calmMetrics.isMobile ? 48.0 : 34.0;
@@ -355,40 +401,55 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
   static const int _maxRevealAttempts = 3;
 
   GlobalKey? _targetKey;
-  late final ScrollController _scrollController;
+  ScrollController? _scrollController;
   int _revealAttempts = 0;
 
-  /// 扁平行：组头（不可点）与章节交错，单组时无组头，与今天一致。
-  late final List<_PickerRow> _rows = _buildRows(widget.refs);
-  late final int _initialRow = _hasValidInitial
-      ? _rows.indexWhere(
-          (row) =>
-              row is _PickerChapterRow &&
-              row.globalIndex == widget.initialIndex,
-        )
-      : -1;
+  late bool _isReversed;
+
+  /// 扁平行：组头（不可点）与章节交错，单组时无组头。
+  late List<_PickerRow> _rows;
+  late int _initialRow;
 
   bool get _hasValidInitial =>
       widget.initialIndex >= 0 && widget.initialIndex < widget.refs.length;
 
-  static List<_PickerRow> _buildRows(List<UnifiedComicChapterRef> refs) {
-    final groups = groupChaptersByTitle<UnifiedComicChapterRef>(
-      refs,
-      (ref) => ref.groupTitle,
+  int _resolveInitialRow() {
+    if (!_hasValidInitial) return -1;
+    return _rows.indexWhere(
+      (row) =>
+          row is _PickerChapterRow && row.globalIndex == widget.initialIndex,
     );
+  }
+
+  static List<_PickerRow> _buildRows(
+    List<UnifiedComicChapterRef> refs, {
+    required bool reversed,
+  }) {
+    final ordered = [
+      for (var i = 0; i < refs.length; i++)
+        (
+          ref: refs[reversed ? refs.length - 1 - i : i],
+          globalIndex: reversed ? refs.length - 1 - i : i,
+        ),
+    ];
+    final groups =
+        groupChaptersByTitle<({UnifiedComicChapterRef ref, int globalIndex})>(
+          ordered,
+          (item) => resolveChapterGroupTitle(groupTitle: item.ref.groupTitle),
+        );
     if (groups.length <= 1) {
       return [
-        for (var i = 0; i < refs.length; i++)
-          _PickerChapterRow(ref: refs[i], globalIndex: i),
+        for (final item in ordered)
+          _PickerChapterRow(ref: item.ref, globalIndex: item.globalIndex),
       ];
     }
     final rows = <_PickerRow>[];
-    var globalIndex = 0;
     for (final group in groups) {
       rows.add(_PickerGroupRow(title: group.title));
-      for (final ref in group.items) {
-        rows.add(_PickerChapterRow(ref: ref, globalIndex: globalIndex));
-        globalIndex++;
+      for (final item in group.items) {
+        rows.add(
+          _PickerChapterRow(ref: item.ref, globalIndex: item.globalIndex),
+        );
       }
     }
     return rows;
@@ -407,47 +468,98 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
   @override
   void initState() {
     super.initState();
+    _isReversed = widget.initialReversed;
+    _rows = _buildRows(widget.refs, reversed: _isReversed);
+    _initialRow = _resolveInitialRow();
     // 原来是 List.generate(refs.length) 建 N 个 GlobalKey，
     // 全局注册 + 阻碍复用；现在只给当前章节留 1 个。
-    if (_initialRow >= 0) {
+    if (_hasValidInitial) {
       _targetKey = GlobalKey();
-      _scrollController = ScrollController(
-        initialScrollOffset: _estimatedOffsetForRow(_initialRow),
-      );
-    } else {
-      _scrollController = ScrollController();
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealInitial());
   }
 
-  /// 直接定位到当前章节（无动画）。目标行还没建出来时先跳到估算位置，
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scrollController != null) return;
+    _scrollController = CalmScrollController(
+      initialScrollOffset: _initialRow >= 0
+          ? _estimatedOffsetForRow(_initialRow)
+          : 0.0,
+    );
+    if (_initialRow >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealInitial(animate: false),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChapterPickerDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.refs, oldWidget.refs) ||
+        widget.initialIndex != oldWidget.initialIndex) {
+      _rows = _buildRows(widget.refs, reversed: _isReversed);
+      _initialRow = _resolveInitialRow();
+      if (_hasValidInitial && _targetKey == null) {
+        _targetKey = GlobalKey();
+      } else if (!_hasValidInitial) {
+        _targetKey = null;
+      }
+    }
+  }
+
+  void _setReversed(bool reversed) {
+    if (_isReversed == reversed) return;
+    setState(() {
+      _isReversed = reversed;
+      _rows = _buildRows(widget.refs, reversed: _isReversed);
+      _initialRow = _resolveInitialRow();
+    });
+    widget.onReversedChanged?.call(_isReversed);
+    final controller = _scrollController;
+    if (controller != null && controller.hasClients) {
+      controller.jumpTo(0);
+    }
+  }
+
+  void _scrollToCurrent({bool animate = true}) {
+    if (!_hasValidInitial || _initialRow < 0) return;
+    _revealAttempts = 0;
+    _revealInitial(animate: animate);
+  }
+
+  /// 定位到当前章节。目标行还没建出来时先跳到估算位置，
   /// 下一帧再精确定位；超过次数就停在估算位置附近，不死循环。
-  void _revealInitial() {
+  void _revealInitial({bool animate = false}) {
     if (!mounted || _revealAttempts >= _maxRevealAttempts) return;
     _revealAttempts++;
     final key = _targetKey;
-    if (key == null || _initialRow < 0) return;
+    final controller = _scrollController;
+    if (key == null || controller == null || _initialRow < 0) return;
     final targetContext = key.currentContext;
     if (targetContext == null) {
-      if (_scrollController.hasClients) {
-        final max = _scrollController.position.maxScrollExtent;
-        _scrollController.jumpTo(
-          _estimatedOffsetForRow(_initialRow).clamp(0.0, max),
-        );
+      if (controller.hasClients) {
+        final max = controller.position.maxScrollExtent;
+        controller.jumpTo(_estimatedOffsetForRow(_initialRow).clamp(0.0, max));
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) => _revealInitial());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealInitial(animate: animate),
+      );
       return;
     }
     Scrollable.ensureVisible(
       targetContext,
       alignment: 0.5,
       alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+      curve: Curves.easeOutCubic,
     );
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scrollController?.dispose();
     super.dispose();
   }
 
@@ -459,56 +571,109 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
     // 不用 shrinkWrap 也能懒加载，只建可视行。
     final screenSize = MediaQuery.sizeOf(context);
     final maxHeight = screenSize.height * 0.5;
+    final minHeight = math.min(80.0, maxHeight);
     final listHeight = (_estimatedOffsetForRow(_rows.length) + 16).clamp(
-      120.0,
+      minHeight,
       maxHeight,
     );
-    // 桌面端别撑满：最多 440，手机上占 90% 屏宽。
-    final listWidth = (screenSize.width * 0.9).clamp(0.0, 440.0).toDouble();
 
-    return SizedBox(
-      width: listWidth,
-      height: listHeight,
-      child: ListView.builder(
-        controller: _scrollController,
-        itemCount: _rows.length,
-        itemBuilder: (context, i) {
-          final row = _rows[i];
-          if (row is _PickerGroupRow) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: CalmSectionHeader(
-                title: chapterGroupDisplayTitle(
-                  row.title,
-                  t.comicInfo.untitledGroup,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t.comicInfo.episodeCount(count: widget.refs.length),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: m.label,
+                  color: c.text3,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-            );
-          }
-          final chapterRow = row as _PickerChapterRow;
-          final ref = chapterRow.ref;
-          final isCurrent = i == _initialRow;
-          return Container(
-            key: isCurrent ? _targetKey : null,
-            margin: const EdgeInsets.symmetric(vertical: 1),
-            decoration: BoxDecoration(
-              color: isCurrent ? c.accentSoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
             ),
-            child: CalmListTile(
-              title: ref.name,
-              onTap: () => widget.onSelected(ref),
-              trailing: isCurrent
-                  ? Icon(
-                      Icons.check_circle_rounded,
-                      size: m.isMobile ? 20 : 16,
-                      color: c.accent,
-                    )
-                  : null,
-            ),
-          );
-        },
-      ),
+            if (_hasValidInitial) ...[
+              CalmIconButton(
+                icon: Icons.my_location_rounded,
+                ghost: true,
+                size: m.isMobile ? 32 : 28,
+                iconSize: m.isMobile ? 16 : 14,
+                tooltip: t.reader.locateCurrentChapter,
+                onPressed: () => _scrollToCurrent(animate: true),
+              ),
+              const SizedBox(width: 6),
+            ],
+            if (widget.refs.length > 1)
+              CalmSegmentedControl<bool>(
+                value: _isReversed,
+                onChanged: _setReversed,
+                options: [
+                  (
+                    value: false,
+                    label: t.reader.chapterOrderAsc,
+                    icon: Icons.north_rounded,
+                  ),
+                  (
+                    value: true,
+                    label: t.reader.chapterOrderDesc,
+                    icon: Icons.south_rounded,
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: listHeight,
+          child: ListView.builder(
+            controller: _scrollController,
+            itemCount: _rows.length,
+            itemBuilder: (context, i) {
+              final row = _rows[i];
+              if (row is _PickerGroupRow) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  child: CalmSectionHeader(
+                    title: chapterGroupDisplayTitle(
+                      row.title,
+                      t.comicInfo.untitledGroup,
+                    ),
+                  ),
+                );
+              }
+              final chapterRow = row as _PickerChapterRow;
+              final ref = chapterRow.ref;
+              final isCurrent = i == _initialRow;
+              final title = ref.name.trim().isNotEmpty
+                  ? ref.name
+                  : t.reader.chapterOrder(order: ref.order);
+              return Container(
+                key: isCurrent ? _targetKey : null,
+                margin: const EdgeInsets.symmetric(vertical: 1),
+                decoration: BoxDecoration(
+                  color: isCurrent ? c.accentSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  border: isCurrent ? Border.all(color: c.accentBorder) : null,
+                ),
+                child: CalmListTile(
+                  title: title,
+                  onTap: () => widget.onSelected(ref),
+                  trailing: isCurrent
+                      ? Icon(
+                          Icons.check_circle_rounded,
+                          size: m.isMobile ? 20 : 16,
+                          color: c.accent,
+                        )
+                      : null,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

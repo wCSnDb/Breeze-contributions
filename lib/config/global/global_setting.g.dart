@@ -15,7 +15,7 @@ _GlobalSettingState _$GlobalSettingStateFromJson(
       ThemeMode.system,
   isAMOLED: json['isAMOLED'] as bool? ?? true,
   seedColor: json['seedColor'] == null
-      ? const Color(0xFFEF5350)
+      ? const Color(0xFF2B8CEE)
       : const ColorConverter().fromJson((json['seedColor'] as num).toInt()),
   themeInitState: (json['themeInitState'] as num?)?.toInt() ?? 0,
   locale: json['locale'] == null
@@ -88,6 +88,13 @@ _GlobalSettingState _$GlobalSettingStateFromJson(
       ? const ReadSettingState()
       : ReadSettingState.fromJson(json['readSetting'] as Map<String, dynamic>),
   customExportPath: json['customExportPath'] as String? ?? '',
+  serverUrl: json['serverUrl'] as String? ?? '',
+  downloadTargetMode:
+      $enumDecodeNullable(
+        _$DownloadTargetModeEnumMap,
+        json['downloadTargetMode'],
+      ) ??
+      DownloadTargetMode.local,
   appLockSetting: json['appLockSetting'] == null
       ? const AppLockSettingState()
       : AppLockSettingState.fromJson(
@@ -168,6 +175,9 @@ Map<String, dynamic> _$GlobalSettingStateToJson(
   'windowY': instance.windowY,
   'readSetting': instance.readSetting.toJson(),
   'customExportPath': instance.customExportPath,
+  'serverUrl': instance.serverUrl,
+  'downloadTargetMode':
+      _$DownloadTargetModeEnumMap[instance.downloadTargetMode]!,
   'appLockSetting': instance.appLockSetting.toJson(),
   'compatibleVersion': instance.compatibleVersion,
   'cacheSetting': instance.cacheSetting.toJson(),
@@ -182,6 +192,11 @@ const _$ThemeModeEnumMap = {
   ThemeMode.system: 'system',
   ThemeMode.light: 'light',
   ThemeMode.dark: 'dark',
+};
+
+const _$DownloadTargetModeEnumMap = {
+  DownloadTargetMode.local: 'local',
+  DownloadTargetMode.server: 'server',
 };
 
 const _$ChineseConvertModeEnumMap = {

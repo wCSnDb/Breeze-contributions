@@ -5,6 +5,7 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/comic_list/cubit/comic_list_cubit.dart';
 import 'package:zephyr/page/comic_list/models/comic_list_scene.dart';
 import 'package:zephyr/page/comic_list/scene_filter/plugin_list_filter_dialog.dart';
+import 'package:zephyr/page/comic_list/scene_filter/plugin_list_filter_schema.dart';
 import 'package:zephyr/page/comic_list/view/plugin_paged_comic_list_view.dart';
 import 'package:zephyr/page/discover/service/discover_router.dart';
 import 'package:zephyr/page/discover/view/discover_scheme_renderer.dart';
@@ -111,10 +112,14 @@ class _PluginHomeSceneBody extends StatelessWidget {
     final listCore = <String, dynamic>{...request.core, ...filterCore};
     final listExtern = <String, dynamic>{...request.extern, ...filterExtern};
     return PluginPagedComicListView(
-      key: ValueKey('${request.fnPath}_${listCore}_$listExtern'),
+      key: ValueKey(
+        '${request.fnPath}_${listCore}_${listExtern}_${state.startPage}_${state.pageJumpNonce}',
+      ),
       pluginId: from,
       fnPath: request.fnPath,
-      coreBuilder: (page) => {'page': page, ...listCore},
+      initialPage: state.startPage,
+      onPageChanged: cubit.updateCurrentPage,
+      coreBuilder: (page) => {...listCore, 'page': page},
       externBuilder: (_) => listExtern,
       suppressNeedLoginEvent: true,
       detailed: context
@@ -182,22 +187,30 @@ Future<void> openPluginHomeFilterDialog(
   BuildContext context,
   ComicListCubit cubit,
 ) async {
-  if (!cubit.state.hasResolvedFilter) {
+  if (cubit.state.requiresFilter && !cubit.state.hasResolvedFilter) {
     await cubit.loadFilter();
   }
+  if (!context.mounted) {
+    return;
+  }
   final bundle = cubit.state.filterBundle;
-  if (!context.mounted || bundle == null) {
+  if (cubit.state.requiresFilter && bundle == null) {
     return;
   }
   final result = await PluginListFilterDialog.show(
     context,
-    scheme: bundle.scheme,
+    scheme:
+        bundle?.scheme ?? const PluginListFilterSchema(title: '', fields: []),
     initialSelections: cubit.state.filterSelections.isNotEmpty
         ? cubit.state.filterSelections
-        : bundle.defaultSelections,
+        : (bundle?.defaultSelections ?? const <String, String>{}),
+    currentPage: cubit.state.currentPage,
   );
   if (result == null || !context.mounted) {
     return;
   }
-  cubit.applyFilterSelections(result);
+  cubit.applyFilterResult(
+    selections: result.selections,
+    jumpPage: result.jumpPage,
+  );
 }

@@ -31,6 +31,28 @@ void main() {
   setUp(TestDatabaseHelper.setUpTestDatabase);
   tearDown(TestDatabaseHelper.tearDownTestDatabase);
 
+  test('重新下载同一章时跳过缓存中的已完成任务', () async {
+    final payload = _payload(completed: 3);
+    final doneId = await repository.putPayload(
+      DownloadTask(),
+      payload.copyWith(stateCode: 'completed'),
+      isCompleted: true,
+    );
+
+    // 模拟后台新建任务，前台仍缓存着旧任务的 ID。
+    final active = DownloadTask()
+      ..comicId = payload.comicId
+      ..comicName = payload.comicName
+      ..taskInfo = _payload(completed: 0);
+    final activeId = await database.downloadTasks.put(active);
+    final found = await repository.findByTaskKey(
+      payload.taskKey,
+      incompleteOnly: true,
+    );
+    expect(found?.id, activeId);
+    expect((await database.downloadTasks.listCompleted()).single.id, doneId);
+  });
+
   test('高频后台写合并为最后一次 payload，只改状态的写不丢 payload', () async {
     final payload = _payload(completed: 1);
     final task = DownloadTask()

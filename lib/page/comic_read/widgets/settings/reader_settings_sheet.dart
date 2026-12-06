@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +9,7 @@ import 'package:zephyr/cubit/comic_read_preference_cubit.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/widgets/fluent_dropdown.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 part 'reader_settings_gesture_tab.dart';
 part 'reader_settings_info_tab.dart';
@@ -69,7 +68,7 @@ class _ReaderSettingsSheet extends StatelessWidget {
     final mediaSize = MediaQuery.sizeOf(context);
     final maxHeight = mediaSize.height * 0.7;
     final isAndroidPhone =
-        !kIsWeb && Platform.isAndroid && mediaSize.shortestSide < 600;
+        !kIsWeb && BreezePlatform.isAndroid && mediaSize.shortestSide < 600;
 
     return SafeArea(
       top: false,

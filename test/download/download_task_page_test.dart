@@ -1,106 +1,116 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/donwload_task/view/download_task.dart';
-import 'package:zephyr/service/download/download_task_repository.dart';
 import 'package:zephyr/service/download/models/download_task_json.dart';
 import 'package:zephyr/ui/ui.dart';
-import 'package:zephyr/util/rust/rust_loader.dart';
 
 import '../test_helper.dart';
 
-DownloadTask _task(String name, String chapter, String state) => DownloadTask()
-  ..comicName = name
-  ..comicId = name
-  ..isCompleted = state == 'completed'
-  ..taskInfo = DownloadTaskJson(
-    from: 'test',
-    comicName: name,
-    comicId: name,
-    stateCode: state,
-    chapterRef: DownloadChapterTaskRef(
-      chapterId: chapter,
-      title: chapter,
-      order: 1,
-    ),
-  );
+DownloadTask _task({
+  required int id,
+  required String comicId,
+  required String comicName,
+  required String chapterTitle,
+  bool downloading = false,
+  int completed = 0,
+  int total = 0,
+  String stateCode = 'running',
+}) {
+  return DownloadTask()
+    ..comicId = comicId
+    ..comicName = comicName
+    ..isCompleted = false
+    ..isDownloading = downloading
+    ..status = 'running'
+    ..taskInfo = DownloadTaskJson(
+      from: 'plugin-a',
+      comicId: comicId,
+      comicName: comicName,
+      chapterRef: DownloadChapterTaskRef(
+        chapterId: 'ch-$id',
+        logicalKey: 'ch-$id',
+        title: chapterTitle,
+        order: id,
+      ),
+      stateCode: stateCode,
+      completedImages: completed,
+      totalImages: total,
+    );
+}
 
 void main() {
-  setUpAll(() => initRustLib(silent: true));
-  setUp(TestDatabaseHelper.setUpTestDatabase);
-  tearDown(TestDatabaseHelper.tearDownTestDatabase);
-
-  test('重新下载同一章时按章节键找到的是队列中的任务', () async {
-    final done = _task('Series', 'One', 'completed');
-    final queued = _task('Series', 'One', 'queued');
-    final ids = await database.downloadTasks.putMany([done, queued]);
-    const repo = DownloadTaskRepository();
-    final key = queued.taskInfo!.taskKey;
-    await repo.findByTaskKey(key);
-    expect((await repo.findByTaskKey(key, incompleteOnly: true))?.id, ids.last);
-    expect((await database.downloadTasks.listCompleted()).single.id, ids.first);
+  setUp(() async {
+    await LocaleSettings.setLocale(AppLocale.zhCn);
+  });
+  tearDown(() async {
+    await LocaleSettings.useDeviceLocale();
   });
 
-  testWidgets('队列与完成记录独立排序，搜索同时匹配漫画和章节', (tester) async {
-    await tester.runAsync(
-      () => database.downloadTasks.putMany([
-        _task('Zebra', 'North', 'failed'),
-        _task('Alpha', 'South', 'queued'),
-        _task('Archive', 'North', 'completed'),
-      ]),
-    );
-    await tester.pumpWidget(const MaterialApp(home: DownloadTaskPage()));
-    Future<void> waitFor(Finder target) async {
-      for (var i = 0; i < 60 && target.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(target, findsWidgets);
-      await tester.pumpAndSettle();
-    }
+  testWidgets('同一个漫画的下载中与等待章节只渲染一张分组卡片', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
-    final zebra = find.text('Zebra North');
-    final alpha = find.text('Alpha South');
-    final archive = find.text('Archive North');
-    await waitFor(zebra);
-    expect(archive, findsNothing);
-    await tester.tap(find.text('最早在前'));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.sort_by_alpha_rounded), findsOneWidget);
-    await tester.tap(find.text('漫画名称'));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(alpha).dy, lessThan(tester.getTopLeft(zebra).dy));
-    await tester.tap(find.byTooltip('搜索'));
-    await waitFor(find.byType(TextField));
-    await tester.enterText(find.byType(TextField), '  nOrTh  ');
-    await tester.pump();
-    expect(zebra, findsOneWidget);
-    expect(alpha, findsNothing);
-    await tester.tap(find.text('已完成').first);
-    await waitFor(archive);
-    final card = find
-        .ancestor(of: archive, matching: find.byType(CalmCard))
-        .first;
-    final status = find.descendant(
-      of: card,
-      matching: find.byIcon(Icons.check_rounded),
+    // 真实 SQLite 走 FFI，必须放在 runAsync 里，否则 fake async 会把它挂住。
+    await tester.runAsync(() async {
+      await TestDatabaseHelper.setUpTestDatabase();
+      await database.downloadTasks.putMany([
+        _task(
+          id: 1,
+          comicId: 'comic-1',
+          comicName: '测试漫画',
+          chapterTitle: '第 1 话',
+          downloading: true,
+          completed: 5,
+          total: 10,
+        ),
+        _task(
+          id: 2,
+          comicId: 'comic-1',
+          comicName: '测试漫画',
+          chapterTitle: '第 2 话',
+        ),
+      ]);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CalmTheme.build(
+          brightness: Brightness.light,
+          layoutMode: CalmLayoutMode.phone,
+        ),
+        home: const DownloadTaskPage(),
+      ),
     );
-    expect(
-      tester.getCenter(status).dy,
-      closeTo(tester.getCenter(card).dy, 0.01),
-    );
-    expect(find.text('最新在前'), findsOneWidget);
-    expect(zebra, findsNothing);
-    await tester.enterText(find.byType(TextField), 'missing');
     await tester.pump();
-    expect(find.text('无结果'), findsOneWidget);
-    await tester.tap(find.byTooltip('关闭'));
+    // bloc 的 watchIncomplete() 首帧要读真实 SQLite：给一段真实时间再 pump。
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 120)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // 分区里只有一本漫画：一张分组卡片 = 一处「共 2 章」概览。
+    expect(find.text('测试漫画'), findsWidgets);
+    expect(find.text('共 2 章'), findsOneWidget);
+    // 正在下载的组默认展开，能直接看到两章明细。
+    expect(find.text('第 1 话'), findsOneWidget);
+    expect(find.text('第 2 话'), findsOneWidget);
+
+    // 点组头可收起，再点一次展开：展开状态与数据刷新解耦。
+    await tester.tap(find.text('测试漫画').first);
     await tester.pumpAndSettle();
-    expect(archive, findsOneWidget);
+    expect(find.text('第 1 话'), findsNothing);
+    expect(find.text('第 2 话'), findsNothing);
+
+    await tester.tap(find.text('测试漫画').first);
+    await tester.pumpAndSettle();
+    expect(find.text('第 1 话'), findsOneWidget);
+    expect(find.text('第 2 话'), findsOneWidget);
+
+    await tester.runAsync(TestDatabaseHelper.tearDownTestDatabase);
   });
 }

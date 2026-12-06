@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:battery_plus/battery_plus.dart';
@@ -13,6 +12,7 @@ import 'package:zephyr/page/comic_read/widgets/layout/read_layout.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/util/ohos/file_bridge.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 class PageCountWidget extends StatefulWidget {
   final String epPages;
@@ -285,8 +285,8 @@ class _PageCountWidgetState extends State<PageCountWidget> {
         readSetting.pageInfoHorizontalPosition ==
             ReaderInfoHorizontalPosition.center
         ? 0.0
-        : (Platform.isIOS ? 22.0 : 12.0);
-    final verticalExtra = Platform.isIOS ? 6.0 : 2.0;
+        : (BreezePlatform.isIOS ? 22.0 : 12.0);
+    final verticalExtra = BreezePlatform.isIOS ? 6.0 : 2.0;
     final showInStatusBar =
         readSetting.pageInfoVerticalPosition ==
             ReaderInfoVerticalPosition.top &&

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:zephyr/plugin/utils/plugin_local_file_picker.dart';
@@ -24,6 +23,7 @@ import 'package:zephyr/util/json/json_value.dart';
 import 'package:zephyr/config/router/router.gr.dart';
 import 'package:zephyr/database/plugin_config.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 @RoutePage()
 class PluginSettingsPage extends StatelessWidget {
@@ -255,7 +255,9 @@ class _PluginSettingsPageViewState extends State<_PluginSettingsPageView> {
     if (!mounted) {
       return;
     }
-    if (!(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!(BreezePlatform.isWindows ||
+        BreezePlatform.isLinux ||
+        BreezePlatform.isMacOS)) {
       showErrorToast(t.plugin.chromiumFallbackUnsupported);
       return;
     }

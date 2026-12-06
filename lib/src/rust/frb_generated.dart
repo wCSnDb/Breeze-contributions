@@ -29,7 +29,7 @@ import 'frb_generated.io.dart'
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-import 'qjs.dart';
+import 'qjs/frb_types.dart';
 
 /// Main entrypoint of the Rust API
 class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
@@ -86,7 +86,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -413081376;
+  int get rustContentHash => 1048574188;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -169,9 +169,189 @@ abstract class RustLibApi extends BaseApi {
     required bool write,
   });
 
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbBookmarksGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbBookmarksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbBookmarksGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
   Future<void> crateApiDatabaseDbClose({required PlatformInt64 handle});
 
+  Future<String> crateApiDatabaseDbCollectAllDataJson({
+    required PlatformInt64 handle,
+    required bool removeIds,
+    required bool includeDownloadFolders,
+    String? userSettingJson,
+  });
+
   Future<void> crateApiDatabaseDbCommit({required PlatformInt64 tx});
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksCountIncomplete({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadTasksGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadTasksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadTasksListByComicId({
+    required PlatformInt64 handle,
+    required String comicId,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadTasksListCompleted({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadTasksListIncomplete({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbDownloadTasksPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  });
+
+  Future<PlatformInt64>
+  crateApiDatabaseDbDownloadTasksSaveDownloadRecordWithRootLink({
+    required PlatformInt64 handle,
+    required String recordJson,
+    required String linkUniqueKey,
+    required String linkComicKey,
+    required String deviceId,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadsGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadsGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetChapterPayload({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetChaptersJson({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetDetailJson({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String?> crateApiDatabaseDbDownloadsGetFirstByComicId({
+    required PlatformInt64 handle,
+    required String comicId,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadsGetShelfByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<String> crateApiDatabaseDbDownloadsListActive({
+    required PlatformInt64 handle,
+  });
+
+  Future<List<String>> crateApiDatabaseDbDownloadsListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbDownloadsPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<void> crateApiDatabaseDbEnsureSchema({required PlatformInt64 handle});
 
   Future<String> crateApiDatabaseDbExecute({
     required PlatformInt64 handle,
@@ -184,7 +364,416 @@ abstract class RustLibApi extends BaseApi {
     required String sqlText,
   });
 
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbFavoritesGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbFavoritesGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbFavoritesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbFavoritesGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<String> crateApiDatabaseDbFavoritesListActive({
+    required PlatformInt64 handle,
+  });
+
+  Future<List<String>> crateApiDatabaseDbFavoritesListActiveKeys({
+    required PlatformInt64 handle,
+  });
+
+  Future<List<String>> crateApiDatabaseDbFavoritesListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesMarkDeletedByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbFavoritesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFoldersCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbFoldersGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbFoldersGetBySyncId({
+    required PlatformInt64 handle,
+    required String syncId,
+  });
+
+  Future<String?> crateApiDatabaseDbFoldersGetByUniqueKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersListActiveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersListActiveChildren({
+    required PlatformInt64 handle,
+    String? parentSyncId,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersListBySyncIds({
+    required PlatformInt64 handle,
+    required List<String> syncIds,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersListByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbFoldersListChildren({
+    required PlatformInt64 handle,
+    String? parentSyncId,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFoldersPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbFoldersPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFollowsCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbFollowsGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbFollowsGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbFollowsGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbFollowsListActive({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFollowsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbFollowsPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbFollowsRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbHistoriesGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbHistoriesGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbHistoriesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbHistoriesGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<String> crateApiDatabaseDbHistoriesListActive({
+    required PlatformInt64 handle,
+    required bool ascending,
+    PlatformInt64? limit,
+    PlatformInt64? offset,
+  });
+
+  Future<List<String>> crateApiDatabaseDbHistoriesListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesMarkDeletedByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbHistoriesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String> crateApiDatabaseDbImportObjectbox({
+    required PlatformInt64 handle,
+    required String oldDir,
+  });
+
   Future<String> crateApiDatabaseDbInspectObjectbox({required String oldDir});
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearBikaDownloads({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearBikaHistories({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmDownloads({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmFavorites({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmHistories({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLegacyListBikaDownloads({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLegacyListBikaHistories({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLegacyListJmDownloads({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLegacyListJmFavorites({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLegacyListJmHistories({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreBikaDownloads({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreBikaHistories({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmDownloads({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmFavorites({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmHistories({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLinksCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbLinksCountActiveByFolder({
+    required PlatformInt64 handle,
+    required String typeData,
+    required List<String> sources,
+  });
+
+  Future<String> crateApiDatabaseDbLinksGetAll({required PlatformInt64 handle});
+
+  Future<String?> crateApiDatabaseDbLinksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbLinksGetByUniqueKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbLinksLatestComicKeyByFolder({
+    required PlatformInt64 handle,
+    required String typeData,
+    required List<String> sources,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListActiveByComic({
+    required PlatformInt64 handle,
+    required String comicUniqueKey,
+    required String typeData,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListActiveByFolder({
+    required PlatformInt64 handle,
+    String? folderSyncId,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListActiveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListByComic({
+    required PlatformInt64 handle,
+    required String comicUniqueKey,
+    String? typeData,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListByFolder({
+    required PlatformInt64 handle,
+    String? folderSyncId,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListByFolderSyncIds({
+    required PlatformInt64 handle,
+    required List<String> syncIds,
+    String? typeData,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  });
+
+  Future<String> crateApiDatabaseDbLinksListShelfLinks({
+    required PlatformInt64 handle,
+    required String typeData,
+    String? folderSyncId,
+    required bool allFolders,
+    required String sort,
+    required PlatformInt64 offset,
+    required PlatformInt64 limit,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLinksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbLinksPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+  });
 
   Future<PlatformInt64> crateApiDatabaseDbOpen({required String path});
 
@@ -202,13 +791,231 @@ abstract class RustLibApi extends BaseApi {
     required String value,
   });
 
+  Future<String?> crateApiDatabaseDbPluginsGetConfigById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbPluginsGetConfigByName({
+    required PlatformInt64 handle,
+    required String name,
+  });
+
+  Future<String?> crateApiDatabaseDbPluginsGetInfoById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<String?> crateApiDatabaseDbPluginsGetInfoByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  });
+
+  Future<String?> crateApiDatabaseDbPluginsGetInfoWithScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsGetScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsGetScriptRevisionByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsListConfigs({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsListDeletedInfos({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsListInfos({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbPluginsListInfosWithScripts({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutConfig({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbPluginsPutConfigs({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutInfo({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutInfoWithScript({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbPluginsPutInfos({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbPluginsPutInfosWithScripts({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutScript({
+    required PlatformInt64 handle,
+    required String uuid,
+    required String originScript,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveAllConfigs({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveAllInfos({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveConfigByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveConfigByName({
+    required PlatformInt64 handle,
+    required String name,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveInfoById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveInfosByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  });
+
   Future<String> crateApiDatabaseDbQuery({
     required PlatformInt64 handle,
     required String sqlText,
     required String paramsJson,
   });
 
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbReadChaptersGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbReadChaptersGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbReadChaptersListByComic({
+    required PlatformInt64 handle,
+    required String source,
+    required String comicId,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbReadChaptersPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesCount({
+    required PlatformInt64 handle,
+  });
+
+  Future<String> crateApiDatabaseDbReadPreferencesGetAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbReadPreferencesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  });
+
+  Future<String> crateApiDatabaseDbReadPreferencesListActive({
+    required PlatformInt64 handle,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<Int64List> crateApiDatabaseDbReadPreferencesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  });
+
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesRemoveAll({
+    required PlatformInt64 handle,
+  });
+
+  Future<void> crateApiDatabaseDbReplaceSyncedComicData({
+    required PlatformInt64 handle,
+    required String payloadJson,
+  });
+
+  Future<String?> crateApiDatabaseDbRestoreBackupData({
+    required PlatformInt64 handle,
+    String? dataJson,
+    required bool includeDownloads,
+    required String deviceId,
+  });
+
   Future<void> crateApiDatabaseDbRollback({required PlatformInt64 tx});
+
+  Future<PlatformInt64> crateApiDatabaseDbSchemaVersion({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbUserSettingsGet({
+    required PlatformInt64 handle,
+  });
+
+  Future<String?> crateApiDatabaseDbUserSettingsGetGlobalData({
+    required PlatformInt64 handle,
+  });
+
+  Future<void> crateApiDatabaseDbUserSettingsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  });
+
+  Future<void> crateApiDatabaseDbUserSettingsPutGlobalData({
+    required PlatformInt64 handle,
+    required String data,
+  });
 
   Stream<List<String>> crateApiDatabaseDbWatchChanges({
     required PlatformInt64 handle,
@@ -1082,7 +1889,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "db_begin", argNames: ["handle", "write"]);
 
   @override
-  Future<void> crateApiDatabaseDbClose({required PlatformInt64 handle}) {
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksCount({
+    required PlatformInt64 handle,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -1092,6 +1901,243 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbBookmarksGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbBookmarksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbBookmarksGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbBookmarksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbBookmarksRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbBookmarksRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_bookmarks_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<void> crateApiDatabaseDbClose({required PlatformInt64 handle}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1110,6 +2156,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "db_close", argNames: ["handle"]);
 
   @override
+  Future<String> crateApiDatabaseDbCollectAllDataJson({
+    required PlatformInt64 handle,
+    required bool removeIds,
+    required bool includeDownloadFolders,
+    String? userSettingJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_bool(removeIds, serializer);
+          sse_encode_bool(includeDownloadFolders, serializer);
+          sse_encode_opt_String(userSettingJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbCollectAllDataJsonConstMeta,
+        argValues: [handle, removeIds, includeDownloadFolders, userSettingJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbCollectAllDataJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_collect_all_data_json",
+        argNames: [
+          "handle",
+          "removeIds",
+          "includeDownloadFolders",
+          "userSettingJson",
+        ],
+      );
+
+  @override
   Future<void> crateApiDatabaseDbCommit({required PlatformInt64 tx}) {
     return handler.executeNormal(
       NormalTask(
@@ -1119,7 +2209,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1138,6 +2228,1044 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "db_commit", argNames: ["tx"]);
 
   @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksCountIncomplete({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksCountIncompleteConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksCountIncompleteConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_count_incomplete",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadTasksGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadTasksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadTasksListByComicId({
+    required PlatformInt64 handle,
+    required String comicId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(comicId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksListByComicIdConstMeta,
+        argValues: [handle, comicId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksListByComicIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_list_by_comic_id",
+        argNames: ["handle", "comicId"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadTasksListCompleted({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksListCompletedConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksListCompletedConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_list_completed",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadTasksListIncomplete({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksListIncompleteConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksListIncompleteConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_list_incomplete",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbDownloadTasksPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadTasksRemoveByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_prim_i_64_strict(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadTasksRemoveByIdsConstMeta,
+        argValues: [handle, ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadTasksRemoveByIdsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_remove_by_ids",
+        argNames: ["handle", "ids"],
+      );
+
+  @override
+  Future<PlatformInt64>
+  crateApiDatabaseDbDownloadTasksSaveDownloadRecordWithRootLink({
+    required PlatformInt64 handle,
+    required String recordJson,
+    required String linkUniqueKey,
+    required String linkComicKey,
+    required String deviceId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          sse_encode_String(linkUniqueKey, serializer);
+          sse_encode_String(linkComicKey, serializer);
+          sse_encode_String(deviceId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta:
+            kCrateApiDatabaseDbDownloadTasksSaveDownloadRecordWithRootLinkConstMeta,
+        argValues: [handle, recordJson, linkUniqueKey, linkComicKey, deviceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiDatabaseDbDownloadTasksSaveDownloadRecordWithRootLinkConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_download_tasks_save_download_record_with_root_link",
+        argNames: [
+          "handle",
+          "recordJson",
+          "linkUniqueKey",
+          "linkComicKey",
+          "deviceId",
+        ],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadsGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 43,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 45,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadsGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetChapterPayload({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetChapterPayloadConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetChapterPayloadConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_chapter_payload",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetChaptersJson({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 48,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetChaptersJsonConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetChaptersJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_chapters_json",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetDetailJson({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetDetailJsonConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetDetailJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_detail_json",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbDownloadsGetFirstByComicId({
+    required PlatformInt64 handle,
+    required String comicId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(comicId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetFirstByComicIdConstMeta,
+        argValues: [handle, comicId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetFirstByComicIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_first_by_comic_id",
+        argNames: ["handle", "comicId"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadsGetShelfByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 51,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsGetShelfByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsGetShelfByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_get_shelf_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbDownloadsListActive({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 52,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsListActiveConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsListActiveConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_list_active",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbDownloadsListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(source, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsListKeysBySourceConstMeta,
+        argValues: [handle, source],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsListKeysBySourceConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_list_keys_by_source",
+        argNames: ["handle", "source"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 54,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbDownloadsPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 55,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 56,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbDownloadsRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 57,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbDownloadsRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbDownloadsRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_downloads_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<void> crateApiDatabaseDbEnsureSchema({required PlatformInt64 handle}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 58,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbEnsureSchemaConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbEnsureSchemaConstMeta =>
+      const TaskConstMeta(debugName: "db_ensure_schema", argNames: ["handle"]);
+
+  @override
   Future<String> crateApiDatabaseDbExecute({
     required PlatformInt64 handle,
     required String sqlText,
@@ -1153,7 +3281,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 59,
             port: port_,
           );
         },
@@ -1187,7 +3315,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 60,
             port: port_,
           );
         },
@@ -1209,6 +3337,1701 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 61,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFavoritesGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 62,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFavoritesGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 63,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFavoritesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 64,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFavoritesGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 65,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesGetByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesGetByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_get_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFavoritesListActive({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 66,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesListActiveConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesListActiveConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_list_active",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbFavoritesListActiveKeys({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 67,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesListActiveKeysConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesListActiveKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_list_active_keys",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbFavoritesListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(source, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 68,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesListKeysBySourceConstMeta,
+        argValues: [handle, source],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesListKeysBySourceConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_list_keys_by_source",
+        argNames: ["handle", "source"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesMarkDeletedByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 69,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesMarkDeletedByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesMarkDeletedByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_mark_deleted_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 70,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbFavoritesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 71,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 72,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFavoritesRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 73,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFavoritesRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFavoritesRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_favorites_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFoldersCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 74,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersCountConstMeta =>
+      const TaskConstMeta(debugName: "db_folders_count", argNames: ["handle"]);
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 75,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFoldersGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 76,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFoldersGetBySyncId({
+    required PlatformInt64 handle,
+    required String syncId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(syncId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 77,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersGetBySyncIdConstMeta,
+        argValues: [handle, syncId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersGetBySyncIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_get_by_sync_id",
+        argNames: ["handle", "syncId"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFoldersGetByUniqueKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 78,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersGetByUniqueKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersGetByUniqueKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_get_by_unique_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersListActiveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 79,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersListActiveByTypeConstMeta,
+        argValues: [handle, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersListActiveByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_list_active_by_type",
+        argNames: ["handle", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersListActiveChildren({
+    required PlatformInt64 handle,
+    String? parentSyncId,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_opt_String(parentSyncId, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 80,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersListActiveChildrenConstMeta,
+        argValues: [handle, parentSyncId, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersListActiveChildrenConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_list_active_children",
+        argNames: ["handle", "parentSyncId", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersListBySyncIds({
+    required PlatformInt64 handle,
+    required List<String> syncIds,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(syncIds, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 81,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersListBySyncIdsConstMeta,
+        argValues: [handle, syncIds],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersListBySyncIdsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_list_by_sync_ids",
+        argNames: ["handle", "syncIds"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersListByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 82,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersListByTypeConstMeta,
+        argValues: [handle, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersListByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_list_by_type",
+        argNames: ["handle", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFoldersListChildren({
+    required PlatformInt64 handle,
+    String? parentSyncId,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_opt_String(parentSyncId, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 83,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersListChildrenConstMeta,
+        argValues: [handle, parentSyncId, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersListChildrenConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_list_children",
+        argNames: ["handle", "parentSyncId", "typeData", "ascending"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFoldersPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 84,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbFoldersPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 85,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 86,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 87,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFoldersRemoveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 88,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFoldersRemoveByTypeConstMeta,
+        argValues: [handle, typeData],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFoldersRemoveByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_folders_remove_by_type",
+        argNames: ["handle", "typeData"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFollowsCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 89,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsCountConstMeta =>
+      const TaskConstMeta(debugName: "db_follows_count", argNames: ["handle"]);
+
+  @override
+  Future<String> crateApiDatabaseDbFollowsGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 90,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFollowsGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 91,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbFollowsGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 92,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbFollowsListActive({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 93,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsListActiveConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsListActiveConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_list_active",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFollowsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 94,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbFollowsPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 95,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbFollowsRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 96,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbFollowsRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbFollowsRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_follows_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 97,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbHistoriesGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 98,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbHistoriesGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 99,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbHistoriesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 100,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbHistoriesGetByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 101,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesGetByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesGetByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_get_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbHistoriesListActive({
+    required PlatformInt64 handle,
+    required bool ascending,
+    PlatformInt64? limit,
+    PlatformInt64? offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_bool(ascending, serializer);
+          sse_encode_opt_box_autoadd_i_64(limit, serializer);
+          sse_encode_opt_box_autoadd_i_64(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 102,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesListActiveConstMeta,
+        argValues: [handle, ascending, limit, offset],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesListActiveConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_list_active",
+        argNames: ["handle", "ascending", "limit", "offset"],
+      );
+
+  @override
+  Future<List<String>> crateApiDatabaseDbHistoriesListKeysBySource({
+    required PlatformInt64 handle,
+    required String source,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(source, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 103,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesListKeysBySourceConstMeta,
+        argValues: [handle, source],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesListKeysBySourceConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_list_keys_by_source",
+        argNames: ["handle", "source"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesMarkDeletedByKeys({
+    required PlatformInt64 handle,
+    required List<String> uniqueKeys,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(uniqueKeys, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 104,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesMarkDeletedByKeysConstMeta,
+        argValues: [handle, uniqueKeys],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesMarkDeletedByKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_mark_deleted_by_keys",
+        argNames: ["handle", "uniqueKeys"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 105,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbHistoriesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 106,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 107,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbHistoriesRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 108,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbHistoriesRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbHistoriesRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_histories_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbImportObjectbox({
+    required PlatformInt64 handle,
+    required String oldDir,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(oldDir, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 109,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbImportObjectboxConstMeta,
+        argValues: [handle, oldDir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbImportObjectboxConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_import_objectbox",
+        argNames: ["handle", "oldDir"],
+      );
+
+  @override
   Future<String> crateApiDatabaseDbInspectObjectbox({required String oldDir}) {
     return handler.executeNormal(
       NormalTask(
@@ -1218,7 +5041,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 110,
             port: port_,
           );
         },
@@ -1240,6 +5063,1211 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearBikaDownloads({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 111,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyClearBikaDownloadsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyClearBikaDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_clear_bika_downloads",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearBikaHistories({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 112,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyClearBikaHistoriesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyClearBikaHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_clear_bika_histories",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmDownloads({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 113,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyClearJmDownloadsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyClearJmDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_clear_jm_downloads",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmFavorites({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 114,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyClearJmFavoritesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyClearJmFavoritesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_clear_jm_favorites",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyClearJmHistories({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 115,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyClearJmHistoriesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyClearJmHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_clear_jm_histories",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLegacyListBikaDownloads({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 116,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyListBikaDownloadsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyListBikaDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_list_bika_downloads",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLegacyListBikaHistories({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 117,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyListBikaHistoriesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyListBikaHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_list_bika_histories",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLegacyListJmDownloads({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 118,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyListJmDownloadsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyListJmDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_list_jm_downloads",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLegacyListJmFavorites({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 119,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyListJmFavoritesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyListJmFavoritesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_list_jm_favorites",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLegacyListJmHistories({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 120,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyListJmHistoriesConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyListJmHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_list_jm_histories",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreBikaDownloads({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 121,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyRestoreBikaDownloadsConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyRestoreBikaDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_restore_bika_downloads",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreBikaHistories({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 122,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyRestoreBikaHistoriesConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyRestoreBikaHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_restore_bika_histories",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmDownloads({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 123,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyRestoreJmDownloadsConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyRestoreJmDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_restore_jm_downloads",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmFavorites({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 124,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyRestoreJmFavoritesConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyRestoreJmFavoritesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_restore_jm_favorites",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLegacyRestoreJmHistories({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 125,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLegacyRestoreJmHistoriesConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLegacyRestoreJmHistoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_legacy_restore_jm_histories",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLinksCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 126,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksCountConstMeta =>
+      const TaskConstMeta(debugName: "db_links_count", argNames: ["handle"]);
+
+  @override
+  Future<String> crateApiDatabaseDbLinksCountActiveByFolder({
+    required PlatformInt64 handle,
+    required String typeData,
+    required List<String> sources,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_list_String(sources, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 127,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksCountActiveByFolderConstMeta,
+        argValues: [handle, typeData, sources],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksCountActiveByFolderConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_count_active_by_folder",
+        argNames: ["handle", "typeData", "sources"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 128,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksGetAllConstMeta =>
+      const TaskConstMeta(debugName: "db_links_get_all", argNames: ["handle"]);
+
+  @override
+  Future<String?> crateApiDatabaseDbLinksGetById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 129,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksGetByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksGetByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_get_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbLinksGetByUniqueKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 130,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksGetByUniqueKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksGetByUniqueKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_get_by_unique_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksLatestComicKeyByFolder({
+    required PlatformInt64 handle,
+    required String typeData,
+    required List<String> sources,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_list_String(sources, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 131,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksLatestComicKeyByFolderConstMeta,
+        argValues: [handle, typeData, sources],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksLatestComicKeyByFolderConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_latest_comic_key_by_folder",
+        argNames: ["handle", "typeData", "sources"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListActiveByComic({
+    required PlatformInt64 handle,
+    required String comicUniqueKey,
+    required String typeData,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(comicUniqueKey, serializer);
+          sse_encode_String(typeData, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 132,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListActiveByComicConstMeta,
+        argValues: [handle, comicUniqueKey, typeData],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListActiveByComicConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_active_by_comic",
+        argNames: ["handle", "comicUniqueKey", "typeData"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListActiveByFolder({
+    required PlatformInt64 handle,
+    String? folderSyncId,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_opt_String(folderSyncId, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 133,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListActiveByFolderConstMeta,
+        argValues: [handle, folderSyncId, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListActiveByFolderConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_active_by_folder",
+        argNames: ["handle", "folderSyncId", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListActiveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 134,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListActiveByTypeConstMeta,
+        argValues: [handle, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListActiveByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_active_by_type",
+        argNames: ["handle", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListByComic({
+    required PlatformInt64 handle,
+    required String comicUniqueKey,
+    String? typeData,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(comicUniqueKey, serializer);
+          sse_encode_opt_String(typeData, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 135,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListByComicConstMeta,
+        argValues: [handle, comicUniqueKey, typeData],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListByComicConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_by_comic",
+        argNames: ["handle", "comicUniqueKey", "typeData"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListByFolder({
+    required PlatformInt64 handle,
+    String? folderSyncId,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_opt_String(folderSyncId, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 136,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListByFolderConstMeta,
+        argValues: [handle, folderSyncId, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListByFolderConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_by_folder",
+        argNames: ["handle", "folderSyncId", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListByFolderSyncIds({
+    required PlatformInt64 handle,
+    required List<String> syncIds,
+    String? typeData,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_String(syncIds, serializer);
+          sse_encode_opt_String(typeData, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 137,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListByFolderSyncIdsConstMeta,
+        argValues: [handle, syncIds, typeData],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListByFolderSyncIdsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_by_folder_sync_ids",
+        argNames: ["handle", "syncIds", "typeData"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListByType({
+    required PlatformInt64 handle,
+    required String typeData,
+    required bool ascending,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_bool(ascending, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 138,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListByTypeConstMeta,
+        argValues: [handle, typeData, ascending],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_by_type",
+        argNames: ["handle", "typeData", "ascending"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbLinksListShelfLinks({
+    required PlatformInt64 handle,
+    required String typeData,
+    String? folderSyncId,
+    required bool allFolders,
+    required String sort,
+    required PlatformInt64 offset,
+    required PlatformInt64 limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          sse_encode_opt_String(folderSyncId, serializer);
+          sse_encode_bool(allFolders, serializer);
+          sse_encode_String(sort, serializer);
+          sse_encode_i_64(offset, serializer);
+          sse_encode_i_64(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 139,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksListShelfLinksConstMeta,
+        argValues: [
+          handle,
+          typeData,
+          folderSyncId,
+          allFolders,
+          sort,
+          offset,
+          limit,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksListShelfLinksConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_list_shelf_links",
+        argNames: [
+          "handle",
+          "typeData",
+          "folderSyncId",
+          "allFolders",
+          "sort",
+          "offset",
+          "limit",
+        ],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLinksPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 140,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksPutConstMeta => const TaskConstMeta(
+    debugName: "db_links_put",
+    argNames: ["handle", "recordJson"],
+  );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbLinksPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 141,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 142,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 143,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksRemoveByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksRemoveByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_remove_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbLinksRemoveByType({
+    required PlatformInt64 handle,
+    required String typeData,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(typeData, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 144,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbLinksRemoveByTypeConstMeta,
+        argValues: [handle, typeData],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbLinksRemoveByTypeConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_links_remove_by_type",
+        argNames: ["handle", "typeData"],
+      );
+
+  @override
   Future<PlatformInt64> crateApiDatabaseDbOpen({required String path}) {
     return handler.executeNormal(
       NormalTask(
@@ -1249,7 +6277,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 145,
             port: port_,
           );
         },
@@ -1285,7 +6313,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 146,
             port: port_,
           );
         },
@@ -1324,7 +6352,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 147,
             port: port_,
           );
         },
@@ -1346,6 +6374,873 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String?> crateApiDatabaseDbPluginsGetConfigById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 148,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetConfigByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsGetConfigByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_config_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbPluginsGetConfigByName({
+    required PlatformInt64 handle,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 149,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetConfigByNameConstMeta,
+        argValues: [handle, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsGetConfigByNameConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_config_by_name",
+        argNames: ["handle", "name"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbPluginsGetInfoById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 150,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetInfoByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsGetInfoByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_info_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbPluginsGetInfoByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 151,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetInfoByUuidConstMeta,
+        argValues: [handle, uuid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsGetInfoByUuidConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_info_by_uuid",
+        argNames: ["handle", "uuid"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbPluginsGetInfoWithScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 152,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetInfoWithScriptByUuidConstMeta,
+        argValues: [handle, uuid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiDatabaseDbPluginsGetInfoWithScriptByUuidConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_info_with_script_by_uuid",
+        argNames: ["handle", "uuid"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsGetScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 153,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetScriptByUuidConstMeta,
+        argValues: [handle, uuid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsGetScriptByUuidConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_script_by_uuid",
+        argNames: ["handle", "uuid"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsGetScriptRevisionByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 154,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsGetScriptRevisionByUuidConstMeta,
+        argValues: [handle, uuid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiDatabaseDbPluginsGetScriptRevisionByUuidConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_get_script_revision_by_uuid",
+        argNames: ["handle", "uuid"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsListConfigs({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 155,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsListConfigsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsListConfigsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_list_configs",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsListDeletedInfos({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 156,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsListDeletedInfosConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsListDeletedInfosConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_list_deleted_infos",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsListInfos({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 157,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsListInfosConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsListInfosConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_list_infos",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbPluginsListInfosWithScripts({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 158,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsListInfosWithScriptsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsListInfosWithScriptsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_list_infos_with_scripts",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutConfig({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 159,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutConfigConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutConfigConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_config",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbPluginsPutConfigs({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 160,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutConfigsConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutConfigsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_configs",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutInfo({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 161,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutInfoConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutInfoConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_info",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutInfoWithScript({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 162,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutInfoWithScriptConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutInfoWithScriptConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_info_with_script",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbPluginsPutInfos({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 163,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutInfosConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutInfosConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_infos",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbPluginsPutInfosWithScripts({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 164,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutInfosWithScriptsConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutInfosWithScriptsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_infos_with_scripts",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsPutScript({
+    required PlatformInt64 handle,
+    required String uuid,
+    required String originScript,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          sse_encode_String(originScript, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 165,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsPutScriptConstMeta,
+        argValues: [handle, uuid, originScript],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsPutScriptConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_put_script",
+        argNames: ["handle", "uuid", "originScript"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveAllConfigs({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 166,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveAllConfigsConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveAllConfigsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_all_configs",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveAllInfos({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 167,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveAllInfosConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveAllInfosConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_all_infos",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveConfigByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_prim_i_64_strict(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 168,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveConfigByIdsConstMeta,
+        argValues: [handle, ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveConfigByIdsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_config_by_ids",
+        argNames: ["handle", "ids"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveConfigByName({
+    required PlatformInt64 handle,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 169,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveConfigByNameConstMeta,
+        argValues: [handle, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveConfigByNameConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_config_by_name",
+        argNames: ["handle", "name"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveInfoById({
+    required PlatformInt64 handle,
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_i_64(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 170,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveInfoByIdConstMeta,
+        argValues: [handle, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveInfoByIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_info_by_id",
+        argNames: ["handle", "id"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveInfosByIds({
+    required PlatformInt64 handle,
+    required Int64List ids,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_list_prim_i_64_strict(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 171,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveInfosByIdsConstMeta,
+        argValues: [handle, ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveInfosByIdsConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_infos_by_ids",
+        argNames: ["handle", "ids"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbPluginsRemoveScriptByUuid({
+    required PlatformInt64 handle,
+    required String uuid,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uuid, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 172,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbPluginsRemoveScriptByUuidConstMeta,
+        argValues: [handle, uuid],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbPluginsRemoveScriptByUuidConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_plugins_remove_script_by_uuid",
+        argNames: ["handle", "uuid"],
+      );
+
+  @override
   Future<String> crateApiDatabaseDbQuery({
     required PlatformInt64 handle,
     required String sqlText,
@@ -1361,7 +7256,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 173,
             port: port_,
           );
         },
@@ -1382,6 +7277,558 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 174,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbReadChaptersGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 175,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbReadChaptersGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 176,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbReadChaptersListByComic({
+    required PlatformInt64 handle,
+    required String source,
+    required String comicId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(source, serializer);
+          sse_encode_String(comicId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 177,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersListByComicConstMeta,
+        argValues: [handle, source, comicId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersListByComicConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_list_by_comic",
+        argNames: ["handle", "source", "comicId"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 178,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbReadChaptersPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 179,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbReadChaptersRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 180,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadChaptersRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadChaptersRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_chapters_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesCount({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 181,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesCountConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesCountConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_count",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbReadPreferencesGetAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 182,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesGetAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesGetAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_get_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbReadPreferencesGetByKey({
+    required PlatformInt64 handle,
+    required String uniqueKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(uniqueKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 183,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesGetByKeyConstMeta,
+        argValues: [handle, uniqueKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesGetByKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_get_by_key",
+        argNames: ["handle", "uniqueKey"],
+      );
+
+  @override
+  Future<String> crateApiDatabaseDbReadPreferencesListActive({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 184,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesListActiveConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesListActiveConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_list_active",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 185,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<Int64List> crateApiDatabaseDbReadPreferencesPutMany({
+    required PlatformInt64 handle,
+    required String recordsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordsJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 186,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesPutManyConstMeta,
+        argValues: [handle, recordsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesPutManyConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_put_many",
+        argNames: ["handle", "recordsJson"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiDatabaseDbReadPreferencesRemoveAll({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 187,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReadPreferencesRemoveAllConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReadPreferencesRemoveAllConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_read_preferences_remove_all",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<void> crateApiDatabaseDbReplaceSyncedComicData({
+    required PlatformInt64 handle,
+    required String payloadJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(payloadJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 188,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbReplaceSyncedComicDataConstMeta,
+        argValues: [handle, payloadJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbReplaceSyncedComicDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_replace_synced_comic_data",
+        argNames: ["handle", "payloadJson"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbRestoreBackupData({
+    required PlatformInt64 handle,
+    String? dataJson,
+    required bool includeDownloads,
+    required String deviceId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_opt_String(dataJson, serializer);
+          sse_encode_bool(includeDownloads, serializer);
+          sse_encode_String(deviceId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 189,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbRestoreBackupDataConstMeta,
+        argValues: [handle, dataJson, includeDownloads, deviceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbRestoreBackupDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_restore_backup_data",
+        argNames: ["handle", "dataJson", "includeDownloads", "deviceId"],
+      );
+
+  @override
   Future<void> crateApiDatabaseDbRollback({required PlatformInt64 tx}) {
     return handler.executeNormal(
       NormalTask(
@@ -1391,7 +7838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 190,
             port: port_,
           );
         },
@@ -1410,6 +7857,172 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "db_rollback", argNames: ["tx"]);
 
   @override
+  Future<PlatformInt64> crateApiDatabaseDbSchemaVersion({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 191,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbSchemaVersionConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbSchemaVersionConstMeta =>
+      const TaskConstMeta(debugName: "db_schema_version", argNames: ["handle"]);
+
+  @override
+  Future<String?> crateApiDatabaseDbUserSettingsGet({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 192,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbUserSettingsGetConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUserSettingsGetConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_user_settings_get",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<String?> crateApiDatabaseDbUserSettingsGetGlobalData({
+    required PlatformInt64 handle,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 193,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbUserSettingsGetGlobalDataConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUserSettingsGetGlobalDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_user_settings_get_global_data",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<void> crateApiDatabaseDbUserSettingsPut({
+    required PlatformInt64 handle,
+    required String recordJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(recordJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 194,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbUserSettingsPutConstMeta,
+        argValues: [handle, recordJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUserSettingsPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_user_settings_put",
+        argNames: ["handle", "recordJson"],
+      );
+
+  @override
+  Future<void> crateApiDatabaseDbUserSettingsPutGlobalData({
+    required PlatformInt64 handle,
+    required String data,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(handle, serializer);
+          sse_encode_String(data, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 195,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDatabaseDbUserSettingsPutGlobalDataConstMeta,
+        argValues: [handle, data],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDatabaseDbUserSettingsPutGlobalDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "db_user_settings_put_global_data",
+        argNames: ["handle", "data"],
+      );
+
+  @override
   Stream<List<String>> crateApiDatabaseDbWatchChanges({
     required PlatformInt64 handle,
   }) {
@@ -1424,7 +8037,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 29,
+              funcId: 196,
               port: port_,
             );
           },
@@ -1461,7 +8074,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 197,
             port: port_,
           );
         },
@@ -1491,7 +8104,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 198,
             port: port_,
           );
         },
@@ -1516,7 +8129,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 199,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1539,7 +8156,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 200,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1565,7 +8186,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 201,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1595,7 +8220,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 202,
             port: port_,
           );
         },
@@ -1630,7 +8255,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 203,
             port: port_,
           );
         },
@@ -1665,7 +8290,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 204,
             port: port_,
           );
         },
@@ -1697,7 +8322,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 205,
             port: port_,
           );
         },
@@ -1724,7 +8349,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 206,
             port: port_,
           );
         },
@@ -1749,7 +8374,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(locale, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 207,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1775,7 +8404,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 208,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1800,7 +8433,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 209,
             port: port_,
           );
         },
@@ -1827,7 +8460,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 210,
             port: port_,
           );
         },
@@ -1851,7 +8484,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 211,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1873,7 +8510,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 212,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_String,
@@ -1895,7 +8536,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 213,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1917,7 +8562,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 214,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1939,7 +8588,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 215,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1965,7 +8618,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 216,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1990,7 +8647,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 217,
             port: port_,
           );
         },
@@ -2020,7 +8677,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 218,
             port: port_,
           );
         },
@@ -2044,7 +8701,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 219,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -2066,7 +8727,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 220,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -2092,7 +8757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 221,
             port: port_,
           );
         },
@@ -2119,7 +8784,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 222,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -2146,7 +8815,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(text, serializer);
           sse_encode_String(config, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 223,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2178,7 +8851,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 224,
             port: port_,
           );
         },
@@ -2212,7 +8885,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 225,
             port: port_,
           );
         },
@@ -2239,7 +8912,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 226,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -2269,7 +8946,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 60,
+            funcId: 227,
             port: port_,
           );
         },
@@ -2300,7 +8977,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 61,
+            funcId: 228,
             port: port_,
           );
         },
@@ -2334,7 +9011,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 62,
+            funcId: 229,
             port: port_,
           );
         },
@@ -2365,7 +9042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 230,
             port: port_,
           );
         },
@@ -2396,7 +9073,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 64,
+            funcId: 231,
             port: port_,
           );
         },
@@ -2427,7 +9104,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 65,
+            funcId: 232,
             port: port_,
           );
         },
@@ -2473,7 +9150,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 66,
+            funcId: 233,
             port: port_,
           );
         },
@@ -2529,7 +9206,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 67,
+            funcId: 234,
             port: port_,
           );
         },
@@ -2557,7 +9234,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(version, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 235,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2602,7 +9283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 69,
+            funcId: 236,
             port: port_,
           );
         },
@@ -2652,7 +9333,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 70,
+            funcId: 237,
             port: port_,
           );
         },
@@ -2687,7 +9368,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             dartCallback,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 238,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2715,7 +9400,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 72,
+            funcId: 239,
             port: port_,
           );
         },
@@ -2740,7 +9425,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 240,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2770,7 +9459,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
           sse_encode_list_String(providers, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 74)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 241,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2795,7 +9488,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 75)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 242,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2821,7 +9518,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(proxy, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 243,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2844,7 +9545,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(blocked, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 77)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 244,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2870,7 +9575,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(url, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 245,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2893,7 +9602,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(lang, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 246,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2919,7 +9632,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 247,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2945,7 +9662,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(proxy, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 248,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2968,7 +9689,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(id, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 82)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 249,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2991,7 +9716,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 250,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -3019,7 +9748,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 84,
+            funcId: 251,
             port: port_,
           );
         },
@@ -3046,7 +9775,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 85,
+            funcId: 252,
             port: port_,
           );
         },
@@ -3076,7 +9805,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 86,
+              funcId: 253,
               port: port_,
             );
           },
@@ -3111,7 +9840,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 87,
+              funcId: 254,
               port: port_,
             );
           },
@@ -3137,7 +9866,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 88)!;
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 255,
+          )!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -3177,7 +9910,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 89,
+            funcId: 256,
             port: port_,
           );
         },
@@ -3238,7 +9971,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 90,
+            funcId: 257,
             port: port_,
           );
         },
@@ -3299,7 +10032,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 91,
+            funcId: 258,
             port: port_,
           );
         },
@@ -3354,7 +10087,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 92,
+            funcId: 259,
             port: port_,
           );
         },
@@ -3397,7 +10130,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 93,
+            funcId: 260,
             port: port_,
           );
         },
@@ -3448,7 +10181,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 94,
+            funcId: 261,
             port: port_,
           );
         },
@@ -3497,7 +10230,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 95,
+            funcId: 262,
             port: port_,
           );
         },
@@ -3564,7 +10297,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 96,
+            funcId: 263,
             port: port_,
           );
         },
@@ -3617,7 +10350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 97,
+            funcId: 264,
             port: port_,
           );
         },
@@ -3650,7 +10383,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 98,
+            funcId: 265,
             port: port_,
           );
         },
@@ -3854,6 +10587,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
   ImageInfo dco_decode_box_autoadd_image_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_image_info(raw);
@@ -3990,6 +10729,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeInt64List(raw);
+  }
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as List<int>;
@@ -4051,6 +10796,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_http_client_options(raw);
+  }
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
   }
 
   @protected
@@ -4388,6 +11139,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
   ImageInfo sse_decode_box_autoadd_image_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_image_info(deserializer));
@@ -4546,6 +11303,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt64List(len_);
+  }
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -4656,6 +11420,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_http_client_options(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
     } else {
       return null;
     }
@@ -5075,6 +11850,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_image_info(
     ImageInfo self,
     SseSerializer serializer,
@@ -5200,6 +11984,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt64List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_loose(
     List<int> self,
     SseSerializer serializer,
@@ -5314,6 +12108,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_http_client_options(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
     }
   }
 

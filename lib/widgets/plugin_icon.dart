@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/widgets/picture_bloc/picture_bloc.dart';
+import 'package:zephyr/util/io/local_image.dart';
 
 /// 发现页和插件商店共用的图标，按 URL 缓存，不依赖插件是否已安装。
 class PluginIcon extends StatelessWidget {
@@ -37,8 +37,8 @@ class PluginIcon extends StatelessWidget {
             case PictureLoadStatus.failure:
               return placeholder;
             case PictureLoadStatus.success:
-              return Image.file(
-                File(state.imagePath!),
+              return localImage(
+                state.imagePath,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => placeholder,
               );

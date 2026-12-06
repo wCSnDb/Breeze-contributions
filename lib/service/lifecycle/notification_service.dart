@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_guard/permission_guard.dart';
@@ -9,8 +7,11 @@ import 'package:zephyr/util/ohos/file_bridge.dart';
 import 'package:zephyr/util/storage/get_path.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/widgets/toast.dart';
+import 'package:zephyr/util/platform/platform_compat.dart';
 
 Future<void> initializeNotifications() async {
+  // 浏览器没有本地通知插件实现（下载/追更提示由 UI 内 toast 承担）。
+  if (isWeb) return;
   if (isOhos) {
     final granted = await requestOhosNotificationPermission();
     if (!granted) {
@@ -63,10 +64,10 @@ Future<void> initializeNotifications() async {
     onDidReceiveNotificationResponse: (NotificationResponse response) async {},
   );
 
-  if (Platform.isLinux) return;
+  if (BreezePlatform.isLinux) return;
 
   try {
-    if (Platform.isMacOS) {
+    if (BreezePlatform.isMacOS) {
       final bool? granted = await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
             MacOSFlutterLocalNotificationsPlugin
@@ -75,7 +76,7 @@ Future<void> initializeNotifications() async {
       if (granted != true) {
         showErrorToast(t.notification.macPermissionRequired);
       }
-    } else if (Platform.isIOS) {
+    } else if (BreezePlatform.isIOS) {
       final bool? granted = await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin
@@ -84,7 +85,7 @@ Future<void> initializeNotifications() async {
       if (granted != true) {
         showErrorToast(t.notification.permissionRequired);
       }
-    } else if (Platform.isAndroid) {
+    } else if (BreezePlatform.isAndroid) {
       final status = await Permission.notification.request();
       if (!status.isGranted) {
         showErrorToast(t.notification.permissionRequired);
