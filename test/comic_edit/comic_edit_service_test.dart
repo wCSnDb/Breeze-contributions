@@ -155,9 +155,11 @@ void main() {
       'breeze_edit_downloads_',
     );
     debugDownloadRootPath = downloadRoot.path;
+    debugCacheRootPath = p.join(downloadRoot.path, 'cache');
   });
 
   tearDownAll(() async {
+    debugCacheRootPath = null;
     debugDownloadRootPath = null;
     if (await downloadRoot.exists()) {
       await downloadRoot.delete(recursive: true);
