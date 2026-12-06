@@ -86,7 +86,7 @@ class _PluginPagedComicListBody extends StatefulWidget {
 
 class _PluginPagedComicListBodyState extends State<_PluginPagedComicListBody>
     with AutomaticKeepAliveClientMixin {
-  final ScrollController scrollController = ScrollController();
+  final ScrollController scrollController = CalmScrollController();
 
   @override
   bool get wantKeepAlive => true;

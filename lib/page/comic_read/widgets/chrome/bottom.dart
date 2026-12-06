@@ -482,7 +482,7 @@ class _ChapterPickerDialogState extends State<_ChapterPickerDialog> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_scrollController != null) return;
-    _scrollController = ScrollController(
+    _scrollController = CalmScrollController(
       initialScrollOffset: _initialRow >= 0
           ? _estimatedOffsetForRow(_initialRow)
           : 0.0,

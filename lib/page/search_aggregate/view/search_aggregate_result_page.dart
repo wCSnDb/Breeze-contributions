@@ -417,7 +417,7 @@ class _ResultList extends StatelessWidget {
       );
     }
 
-    return ListView(children: children);
+    return ListView(children: children).withWindowsWheel();
   }
 
   String _sourceTitle(BuildContext context, String pluginId) {

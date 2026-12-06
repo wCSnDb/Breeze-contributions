@@ -391,7 +391,7 @@ class _SearchQueryFieldState extends State<SearchQueryField>
           child: SingleChildScrollView(
             clipBehavior: Clip.none,
             child: _buildEditor(context),
-          ),
+          ).withWindowsWheel(),
         ),
       ),
     );

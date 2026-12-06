@@ -375,7 +375,7 @@ class _FolderShelfPageContentState extends State<_FolderShelfPageContent>
   }
 
   ScrollController _scrollControllerFor(String path) {
-    return _scrollControllers.putIfAbsent(path, ScrollController.new);
+    return _scrollControllers.putIfAbsent(path, CalmScrollController.new);
   }
 
   /// [candidateAncestor] 是否 [path] 的严格祖先（根路径 '' 是所有非空路径的祖先）。

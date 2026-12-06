@@ -23,7 +23,7 @@ class MorePage extends StatelessWidget {
                 const SizedBox(height: 6),
                 const SettingsWidget(),
               ],
-            ),
+            ).withWindowsWheel(),
           ),
         ),
       ),

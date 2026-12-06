@@ -390,7 +390,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
   void initState() {
     super.initState();
     _activeIndex = widget.metrics.selectedIndex;
-    _scrollController = ScrollController(initialScrollOffset: _initialOffset());
+    _scrollController = CalmScrollController(initialScrollOffset: _initialOffset());
     // 菜单挂在 OverlayEntry 里，是路由 FocusScope 的兄弟节点而不是子节点，
     // 所以 autofocus 会被 FocusManager 丢弃（scope.focusedChild 非空）。
     // 必须等首帧挂载完成后显式请求焦点，键盘导航才可用。

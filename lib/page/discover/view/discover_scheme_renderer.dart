@@ -71,7 +71,7 @@ class DiscoverSchemeRenderer {
         physics: physics ?? const AlwaysScrollableScrollPhysics(),
         shrinkWrap: shrinkWrap,
         children: children,
-      ),
+      ).withWindowsWheel(),
     );
   }
 
