@@ -43,4 +43,9 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          flutter test test/comic_edit --reporter expanded
+          result=0
+          for file in test/comic_edit/*_test.dart; do
+            echo "Running $file"
+            timeout -k 10 120 flutter test "$file" --reporter expanded || result=1
+          done
+          exit $result
