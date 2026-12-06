@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/components/calm_button.dart';
+import 'package:zephyr/ui/components/calm_scroll.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
 enum CalmTone { info, success, warning, danger }
@@ -991,7 +992,7 @@ class CalmDialogSurface extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
               child: DefaultTextStyle.merge(
                 style: TextStyle(fontSize: m.body, color: c.text, height: 1.45),
-                child: body,
+                child: body.withWindowsWheel(),
               ),
             ),
           ),
@@ -1092,7 +1093,7 @@ Future<T?> showCalmPanelDialog<T>({
       modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: builder(ctx, isPhone),
+        child: builder(ctx, isPhone).withWindowsWheel(),
       ),
     );
   } else {
@@ -1107,7 +1108,7 @@ Future<T?> showCalmPanelDialog<T>({
         insetPadding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: builder(ctx, isPhone),
+          child: builder(ctx, isPhone).withWindowsWheel(),
         ),
       ),
     );
@@ -1199,9 +1200,9 @@ Future<T?> showCalmSheet<T>(
                         color: ctx.calm.text,
                         height: 1.45,
                       ),
-                      child: builder(ctx),
+                      child: builder(ctx).withWindowsWheel(),
                     ),
-                  ),
+                  ).withWindowsWheel(),
                 ),
               ],
             ),

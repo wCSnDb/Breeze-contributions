@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/ui/components/calm_chips.dart';
+import 'package:zephyr/ui/components/calm_scroll.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
 /// 五端统一导航项模型（手机底栏 / 平板 Rail / 桌面侧栏共用）。
@@ -242,7 +243,7 @@ class CalmNavRail extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: cells),
-            ),
+            ).withWindowsWheel(),
           )
         else
           ...cells,

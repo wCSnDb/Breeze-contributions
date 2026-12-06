@@ -120,7 +120,7 @@ class _ComicInfoState extends State<_ComicInfo>
   String _title = "";
   late final EpisodeDownloadController _dlController =
       EpisodeDownloadController();
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   final ValueNotifier<bool> _scrolledPastHero = ValueNotifier<bool>(false);
   // 已折叠的章节组（存组标题 key）。默认全展开；漫画切换时清空。
   final Set<String> _collapsedGroups = {};

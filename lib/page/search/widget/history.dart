@@ -175,7 +175,7 @@ class _HistoryWidgetState extends State<HistoryWidget> {
           ],
         ),
       ),
-    );
+    ).withWindowsWheel();
   }
 
   void _deleteSingle(String historyItem) {

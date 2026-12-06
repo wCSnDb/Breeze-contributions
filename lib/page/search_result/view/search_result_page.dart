@@ -67,7 +67,7 @@ class _SearchResultPage extends StatefulWidget {
 class _SearchResultPageState extends State<_SearchResultPage>
     with SingleTickerProviderStateMixin, AutoRouteAwareStateMixin {
   late SearchEvent searchEvent;
-  final _scrollController = ScrollController();
+  final _scrollController = CalmScrollController();
   bool _bookmarkPickMode = false;
   String? _pickedComicId;
   // 书签跳转落地后待揭示的书签（成功回调里消费一次）。

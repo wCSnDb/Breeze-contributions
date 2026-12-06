@@ -280,7 +280,7 @@ class _WideEditLayout extends StatelessWidget {
                     state: state,
                     titleController: titleController,
                   ),
-                ),
+                ).withWindowsWheel(),
               ),
               const CalmDivider(),
               Expanded(
@@ -596,7 +596,7 @@ class _ChaptersList extends StatelessWidget {
           onEditVolume: () => _editChapterVolume(context, cubit, chapter),
         );
       },
-    );
+    ).withWindowsWheel();
   }
 }
 
@@ -808,7 +808,7 @@ class _ImageGridPane extends StatefulWidget {
 }
 
 class _ImageGridPaneState extends State<_ImageGridPane> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = CalmScrollController();
   String _loadedChapterId = '';
   String _loadedSignature = '';
   Future<List<_ResolvedImage>> _imagesFuture = Future.value(const []);

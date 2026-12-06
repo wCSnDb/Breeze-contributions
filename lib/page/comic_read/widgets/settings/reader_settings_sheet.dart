@@ -281,7 +281,7 @@ class _SettingsTabContent extends StatelessWidget {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: child,
-    );
+    ).withWindowsWheel();
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/ui/components/calm_button.dart';
+import 'package:zephyr/ui/components/calm_scroll.dart';
 import 'package:zephyr/ui/theme/calm_theme.dart';
 
 /// 上下文弹出菜单项（支持图标、快捷键、分割线与危险态）。
@@ -484,7 +485,7 @@ class _CalmMenuPopupOverlayState<T> extends State<_CalmMenuPopupOverlay<T>>
                                 ),
                           ],
                         ),
-                      ),
+                      ).withWindowsWheel(),
                     ),
                   ),
                 ),
