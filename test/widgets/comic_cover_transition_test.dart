@@ -7,6 +7,8 @@ import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 
 /// 飞行卡片会把自己的封面前景再叠一层：
@@ -181,6 +183,46 @@ class _DeepPage extends StatelessWidget {
 }
 
 void main() {
+  void pushFlight(NavigatorState navigator, ComicCoverFlight flight) {
+    // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
+    navigator.push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        transitionDuration: const Duration(milliseconds: 400),
+        reverseTransitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (context, _, _) => ComicCoverTransition(
+          flight: flight,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: flight.destination(
+              context,
+              const SizedBox(width: 120, height: 160),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<int Function(int, int)> readPixels(
+    WidgetTester tester,
+    GlobalKey boundary,
+  ) async {
+    final layer =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final pixels = await tester.runAsync(() async {
+      final image = await layer.toImage();
+      try {
+        return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      } finally {
+        image.dispose();
+      }
+    });
+    int rgba(int x, int y) =>
+        pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
+    return rgba;
+  }
+
   Future<void> checkLayers(
     WidgetTester tester, {
     required bool withBar,
@@ -255,37 +297,9 @@ void main() {
     final original = tester.renderObject(find.byKey(_foregroundKey));
     final navigator = Navigator.of(scope, rootNavigator: true);
     controller.allowSnapshotting = snapshot;
-    // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
-    navigator.push<void>(
-      PageRouteBuilder<void>(
-        opaque: false,
-        transitionDuration: const Duration(milliseconds: 400),
-        reverseTransitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (context, _, _) => ComicCoverTransition(
-          flight: flight,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: flight.destination(
-              context,
-              const SizedBox(width: 120, height: 160),
-            ),
-          ),
-        ),
-      ),
-    );
+    pushFlight(navigator, flight);
     Future<void> checkFrame({bool landed = false}) async {
-      final layer =
-          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final pixels = await tester.runAsync(() async {
-        final image = await layer.toImage();
-        try {
-          return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        } finally {
-          image.dispose();
-        }
-      });
-      int rgba(int x, int y) =>
-          pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
+      final rgba = await readPixels(tester, boundary);
       if (paused.value) {
         // 原卡片仍可测量但没有绘制，浮层必须继续显示封面。
         expect(flight.sourceBounds?.call(), isNotNull);
@@ -356,6 +370,69 @@ void main() {
     expect(_sourceOpacity(tester), 1);
     if (!switchTab) await checkFrame(landed: true);
   }
+
+  testWidgets('封面跨过横向书单上沿时覆盖栏目标题，左右仍裁切', (tester) async {
+    final boundary = GlobalKey();
+    const comic = ComicSimplifyEntryInfo(
+      title: '测试漫画',
+      id: '1',
+      fileServer: 'https://example.com',
+      path: '/cover.jpg',
+      pictureType: PictureType.cover,
+      from: 'test',
+    );
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: _app(
+          home: Scaffold(
+            backgroundColor: const Color(0xFFFF0000),
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned(
+                  left: 20,
+                  top: 396,
+                  width: 260,
+                  child: ComicFixedSizeHorizontalList(
+                    itemWidth: 120,
+                    entries: [
+                      comic,
+                      comic.copyWith(id: '2'),
+                      comic.copyWith(id: '3'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final scope = tester.element(find.byType(ComicFixedSizeHorizontalList));
+    final navigator = Navigator.of(scope);
+    Future<void> checkRow({required bool moving}) async {
+      final rgba = await readPixels(tester, boundary);
+      // 红底模拟上方标题。横向溢出的第三张卡不能漏到右边。
+      expect(rgba(60, 385) == 0xFF0000FF, !moving);
+      expect(rgba(300, 450), 0xFF0000FF);
+    }
+
+    await checkRow(moving: false);
+    pushFlight(navigator, CoverWidget.flightFrom(scope));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 24));
+    await checkRow(moving: true);
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump(const Duration(milliseconds: 40));
+    await checkRow(moving: true);
+    await tester.pumpAndSettle();
+    await checkRow(moving: false);
+  });
 
   testWidgets('未登记且忽略点击的圆形前景在起飞和落回时仍按原顺序绘制', (tester) async {
     await checkLayers(tester, withBar: false);
