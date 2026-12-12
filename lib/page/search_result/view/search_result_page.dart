@@ -286,10 +286,7 @@ class _SearchResultPageState extends ConsumerState<_SearchResultPage>
                         backgroundColor: c.surface,
                         foregroundColor: c.accent,
                         labelBackgroundColor: c.surface,
-                        labelStyle: TextStyle(
-                          fontSize: m.label,
-                          color: c.text,
-                        ),
+                        labelStyle: TextStyle(fontSize: m.label, color: c.text),
                         onTap: _startBookmarkPick,
                       ),
                   ],

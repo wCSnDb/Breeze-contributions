@@ -229,7 +229,12 @@ class _SourceMotion extends FlowDelegate {
           0,
           1,
         )
-        ..scaleByDouble(frame.width / box.width, frame.height / box.height, 1, 1),
+        ..scaleByDouble(
+          frame.width / box.width,
+          frame.height / box.height,
+          1,
+          1,
+        ),
     );
   }
 
@@ -447,7 +452,8 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   : _FlightClip.at(sourceViewport, start, rect, viewport);
               final radius = flight.radius + (16 - flight.radius) * progress;
               // 没有真实来源卡片（手动坐标或列表已回收）时由浮层独立绘制。
-              final inPlace = flight.onDepart != null &&
+              final inPlace =
+                  flight.onDepart != null &&
                   !flight.returnInvalidated &&
                   (sourceViewport ?? viewport).overlaps(start);
               final opacity = inPlace
@@ -489,7 +495,9 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                 clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
                 clipper: clip,
                 child: Stack(
-                  children: [Positioned.fromRect(rect: rect, child: flyingCard)],
+                  children: [
+                    Positioned.fromRect(rect: rect, child: flyingCard),
+                  ],
                 ),
               );
             },
