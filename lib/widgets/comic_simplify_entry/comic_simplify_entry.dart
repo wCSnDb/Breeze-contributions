@@ -56,6 +56,20 @@ List<BoxShadow> buildComicCardShadow(
   ];
 }
 
+/// 横向书单只裁左右溢出的内容。上下留出转场空间，避免飞行封面被行边界切平。
+class _CoverRowClip extends CustomClipper<Rect> {
+  const _CoverRowClip(this.extent);
+
+  final double extent;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -extent, size.width, size.height + extent);
+
+  @override
+  bool shouldReclip(_CoverRowClip oldClipper) => extent != oldClipper.extent;
+}
+
 class ComicFixedSizeHorizontalList extends StatelessWidget {
   final List<ComicSimplifyEntryInfo> entries;
   final double spacing; // 卡片之间的横向间距
@@ -83,9 +97,10 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
     final double itemHeight = itemWidth / 0.75;
 
     // 预留垂直阴影空间，避免横向 ListView 默认裁切上下投影。
-    return SizedBox(
+    final row = SizedBox(
       height: itemHeight + 14,
       child: ListView.builder(
+        clipBehavior: Clip.none,
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
         scrollDirection: Axis.horizontal,
         itemCount: entries.length,
@@ -122,6 +137,10 @@ class ComicFixedSizeHorizontalList extends StatelessWidget {
           );
         },
       ),
+    );
+    return ClipRect(
+      clipper: _CoverRowClip(MediaQuery.sizeOf(context).height),
+      child: row,
     );
   }
 
