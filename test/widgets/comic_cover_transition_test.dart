@@ -186,10 +186,13 @@ void main() {
     required bool withBar,
     bool switchTab = false,
     bool delayPaint = false,
+    bool snapshot = false,
   }) async {
     final boundary = GlobalKey();
     final paused = ValueNotifier(false);
     addTearDown(paused.dispose);
+    final controller = SnapshotController();
+    addTearDown(controller.dispose);
     final list = Stack(
       fit: StackFit.expand,
       children: [
@@ -233,7 +236,13 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: boundary,
-        child: _app(home: home),
+        child: _app(
+          home: SnapshotWidget(
+            mode: SnapshotMode.permissive,
+            controller: controller,
+            child: home,
+          ),
+        ),
       ),
     );
     await tester.pump();
@@ -245,6 +254,7 @@ void main() {
     final flight = CoverWidget.flightFrom(scope);
     final original = tester.renderObject(find.byKey(_foregroundKey));
     final navigator = Navigator.of(scope, rootNavigator: true);
+    controller.allowSnapshotting = snapshot;
     // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
     navigator.push<void>(
       PageRouteBuilder<void>(
@@ -305,11 +315,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 24));
     await checkFrame();
     await tester.pumpAndSettle();
+    controller.allowSnapshotting = false;
+    await tester.pump();
     if (switchTab) {
       index.value = 1;
       await tester.pumpAndSettle();
     }
     paused.value = delayPaint;
+    controller.allowSnapshotting = snapshot;
     navigator.pop();
     await tester.pump();
     if (switchTab) {
@@ -338,6 +351,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       await checkFrame(landed: true);
     }
+    controller.allowSnapshotting = false;
     await tester.pumpAndSettle();
     expect(_sourceOpacity(tester), 1);
     if (!switchTab) await checkFrame(landed: true);
@@ -353,6 +367,10 @@ void main() {
 
   testWidgets('返回时列表已布局但尚未绘制，封面持续可见直到原卡片接手', (tester) async {
     await checkLayers(tester, withBar: false, delayPaint: true);
+  });
+
+  testWidgets('页面启用快照时原卡片仍能实时绘制并落回悬浮底栏下方', (tester) async {
+    await checkLayers(tester, withBar: true, snapshot: true);
   });
 
   testWidgets('详情页下方的标签已切换时，不飞回被隐藏的卡片', (tester) async {
