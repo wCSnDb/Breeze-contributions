@@ -11,6 +11,7 @@ env:
 
 jobs:
   android:
+    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -165,7 +166,7 @@ jobs:
           if-no-files-found: error
 
   build-ios:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo
       RUSTUP_HOME: ${{ github.workspace }}/.rustup
@@ -270,6 +271,7 @@ jobs:
           path: Breeze-iOS.ipa
 
   build-windows:
+    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') }}
     runs-on: windows-2025-vs2026
     steps:
       - name: 关闭 Git CRLF 转换
@@ -356,6 +358,7 @@ jobs:
             build/windows/installer/SHA256.txt
 
   check:
+    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
