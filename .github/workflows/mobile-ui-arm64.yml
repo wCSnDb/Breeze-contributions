@@ -260,7 +260,7 @@ jobs:
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
           cmp Payload/Runner.app/Frameworks/App.framework/flutter_assets/asset/nav.frames asset/nav.frames
-          lipo -verify_arch arm64 Payload/Runner.app/Runner
+          lipo Payload/Runner.app/Runner -verify_arch arm64
           zip -qry "Breeze-iOS.ipa" Payload
           unzip -tq Breeze-iOS.ipa
           shasum -a 256 Breeze-iOS.ipa
@@ -296,7 +296,7 @@ jobs:
           mv Breeze-iOS.ipa host.ipa
           echo '7d864abf3f4fb04195487c84d8522392ea3e17d35f249dd69ab4dde1c9016974  host.ipa' | shasum -a 256 -c -
           unzip -q host.ipa
-          lipo -verify_arch arm64 Payload/Runner.app/Runner
+          lipo Payload/Runner.app/Runner -verify_arch arm64
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
@@ -317,7 +317,7 @@ jobs:
             -dTrackWidgetCreation=false aot_assembly_release
           images=(.dart_tool/flutter_build/*/App.framework/App)
           test "${#images[@]}" = 1
-          lipo -verify_arch arm64 "${images[0]}"
+          lipo "${images[0]}" -verify_arch arm64
           framework=Payload/Runner.app/Frameworks/App.framework
           cp "${images[0]}" "$framework/App"
           cmp "${images[0]}" "$framework/App"
