@@ -185,12 +185,23 @@ void main() {
     WidgetTester tester, {
     required bool withBar,
     bool switchTab = false,
+    bool delayPaint = false,
   }) async {
     final boundary = GlobalKey();
+    final paused = ValueNotifier(false);
+    addTearDown(paused.dispose);
     final list = Stack(
       fit: StackFit.expand,
       children: [
-        _ListPage(holder: _FlightHolder(), topPadding: withBar ? 430 : 360),
+        ValueListenableBuilder<bool>(
+          valueListenable: paused,
+          builder: (_, hidden, child) =>
+              Opacity(opacity: hidden ? 0 : 1, child: child),
+          child: _ListPage(
+            holder: _FlightHolder(),
+            topPadding: withBar ? 430 : 360,
+          ),
+        ),
         const Positioned(
           left: 370,
           top: 440,
@@ -265,6 +276,13 @@ void main() {
       });
       int rgba(int x, int y) =>
           pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
+      if (paused.value) {
+        // 原卡片仍可测量但没有绘制，浮层必须继续显示封面。
+        expect(flight.sourceBounds?.call(), isNotNull);
+        expect(rgba(365, 450) >> 24, lessThan(24));
+        expect((rgba(365, 450) >> 16) & 255, greaterThan(230));
+        return;
+      }
       // 圆内仍是红色，圆角外仍能看到移动的绿色封面，不能按矩形挖空。
       expect(rgba(390, 460), 0xFF0000FF);
       expect(rgba(372, 442), 0x00FF00FF);
@@ -291,6 +309,7 @@ void main() {
       index.value = 1;
       await tester.pumpAndSettle();
     }
+    paused.value = delayPaint;
     navigator.pop();
     await tester.pump();
     if (switchTab) {
@@ -304,10 +323,17 @@ void main() {
       // 详情仍在退场，不能提前把封面交给下方尚未露出的列表。
       await tester.pump(const Duration(milliseconds: 110));
       expect(_sourceOpacity(tester), 0);
-      await tester.pump(const Duration(milliseconds: 110));
+      await tester.pump(const Duration(milliseconds: 70));
+      await tester.pump(const Duration(milliseconds: 40));
       await checkFrame();
+      if (delayPaint) {
+        await tester.pump(const Duration(milliseconds: 60));
+        await checkFrame();
+        paused.value = false;
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       // 检查落地前、结束帧及清理浮层后，原图不能消失或重新挂载。
-      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(Duration(milliseconds: delayPaint ? 40 : 120));
       await checkFrame();
       await tester.pump(const Duration(milliseconds: 20));
       await checkFrame(landed: true);
@@ -323,6 +349,10 @@ void main() {
 
   testWidgets('从标签页打开外层详情再返回，封面从悬浮底栏下飞出并落回', (tester) async {
     await checkLayers(tester, withBar: true);
+  });
+
+  testWidgets('返回时列表已布局但尚未绘制，封面持续可见直到原卡片接手', (tester) async {
+    await checkLayers(tester, withBar: false, delayPaint: true);
   });
 
   testWidgets('详情页下方的标签已切换时，不飞回被隐藏的卡片', (tester) async {

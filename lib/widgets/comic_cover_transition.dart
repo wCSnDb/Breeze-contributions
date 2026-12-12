@@ -118,6 +118,17 @@ class ComicCoverFlight {
   // 两层共用同一帧的全局矩形。上层完全接手前保持底图实心，避免交叉淡化透底。
   static const _lift = Interval(.125, .36, curve: Curves.easeInOut);
   Rect? _sourceFrame;
+  bool _sourcePainted = false;
+
+  // 路由退场时列表可能已经有尺寸，但还没恢复绘制。先让底图在浮层下
+  // 画一帧，确认它接得住再交接。跳帧或列表尚未绘制时保留完整的飞行封面。
+  double _placeSource(Rect? frame, bool returning) {
+    final ready = _sourcePainted;
+    _sourcePainted = false;
+    final opacity = frame == null ? 1.0 : _liftOpacity;
+    _sourceFrame = opacity < 1 ? frame : null;
+    return returning && !ready ? 1.0 : opacity;
+  }
 
   // 返程位移前快后慢。只按位移交接会在详情页仍遮住列表时就淡出浮层。
   // 用路由时间限制交接进度，保持原来的运动轨迹，正反向共用同一可见性判断。
@@ -291,6 +302,7 @@ class _RenderSourceMotion extends RenderProxyBox {
       ..scaleByDouble(frame.width / box.width, frame.height / box.height, 1, 1);
     _transform = transform;
     context.pushTransform(needsCompositing, offset, transform, super.paint);
+    _flight!._sourcePainted = true;
   }
 
   @override
@@ -464,6 +476,7 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
             child: flight.preview,
             builder: (context, thumbnail) {
               if (animation.isCompleted || animation.isDismissed) {
+                flight._placeSource(null, false);
                 return const SizedBox.shrink();
               }
               final returning = animation.status == AnimationStatus.reverse;
@@ -509,8 +522,10 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   flight.onDepart != null &&
                   !flight.returnInvalidated &&
                   (sourceViewport ?? viewport).overlaps(start);
-              final opacity = inPlace ? flight._liftOpacity : 1.0;
-              flight._sourceFrame = opacity < 1 ? rect.shift(origin) : null;
+              final opacity = flight._placeSource(
+                inPlace ? rect.shift(origin) : null,
+                returning,
+              );
               final flyingCard = Opacity(
                 opacity: opacity,
                 child: DecoratedBox(
