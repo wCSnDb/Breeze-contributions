@@ -175,10 +175,11 @@ class _NavigationBarState extends ConsumerState<NavigationBar> {
       updateInterval: Duration(seconds: 1),
       child: Builder(
         builder: (context) {
-          if (isTablet(context) ||
-              BreezePlatform.isWindows ||
-              BreezePlatform.isLinux ||
-              BreezePlatform.isMacOS) {
+          if (!previewBottomNav &&
+              (isTablet(context) ||
+                  BreezePlatform.isWindows ||
+                  BreezePlatform.isLinux ||
+                  BreezePlatform.isMacOS)) {
             return _buildTabletLayout(
               pageList: pageList,
               navItems: navItems,
@@ -222,6 +223,7 @@ class _NavigationBarState extends ConsumerState<NavigationBar> {
             items: navItems,
             currentIndex: selectedIndex,
             fullHeight: true,
+            instant: eInkInstantRoutes,
             onChanged: (int index) {
               setState(() {
                 _selectedBaseIndex = visibleBaseIndexes[index];

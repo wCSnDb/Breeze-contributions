@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/mobile_nav_metrics.dart';
+import 'package:zephyr/ui/components/nav_frames.dart';
+import 'package:zephyr/page/mobile_nav_strip.dart';
 import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
 import 'package:zephyr/ui/ui.dart';
@@ -77,6 +79,89 @@ void main() {
     addTearDown(() => eInkInstantRoutes = prevEInk);
   });
 
+  testWidgets('底栏五套资源各包含 15 帧非空矢量路径', (tester) async {
+    final data = await tester.runAsync(() => NavFrames.shared);
+    expect(data?.paths, hasLength(5));
+    for (final frames in data!.paths.values) {
+      expect(frames, hasLength(15));
+      expect(frames.every((p) => !p.getBounds().isEmpty), isTrue);
+    }
+  });
+
+  for (final legacy in [false, true]) {
+    testWidgets('底栏点击、长按、复位和取消 legacy=$legacy', (tester) async {
+      eInkInstantRoutes = false;
+      var selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _theme(),
+          home: Scaffold(
+            bottomNavigationBar: SizedBox(
+              height: legacy ? 60 : 54,
+              child: StatefulBuilder(
+                builder: (context, update) => MobileNavStrip(
+                  items: const [
+                    CalmNavItem(label: '首页', icon: Icons.home_outlined),
+                    CalmNavItem(label: '更多', icon: Icons.apps_outlined),
+                  ],
+                  currentIndex: selected,
+                  instant: false,
+                  legacy: legacy,
+                  onTap: (i) => update(() => selected = i),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final target = find.byKey(const ValueKey('nav-scale-1')).first;
+      double scale() => tester.widget<AnimatedScale>(target).scale;
+      double frame() => tester
+          .widget<NavFrameIcon>(
+            find
+                .descendant(of: target, matching: find.byType(NavFrameIcon))
+                .first,
+          )
+          .animation
+          .value;
+      final gesture = await tester.startGesture(tester.getCenter(target));
+      await tester.pump(const Duration(milliseconds: 119));
+      expect(scale(), 1);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(scale(), .9);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(selected, 0);
+      expect(scale(), .9);
+      await gesture.up();
+      await tester.pump();
+      expect(selected, 1);
+      expect(frame(), closeTo(2 / 15, .001));
+      await tester.pumpAndSettle();
+      final repeat = await tester.startGesture(tester.getCenter(target));
+      await tester.pump();
+      expect(scale(), .9);
+      await repeat.up();
+      await tester.pump();
+      expect(scale(), 1);
+      expect(frame(), 1);
+      final home = find.byKey(const ValueKey('nav-scale-0')).first;
+      final cancel = await tester.startGesture(tester.getCenter(home));
+      await tester.pump(const Duration(milliseconds: 180));
+      await cancel.cancel();
+      await tester.pumpAndSettle();
+      expect(selected, 1);
+      await tester.tap(home);
+      await tester.pump();
+      expect(selected, 0);
+      final first = tester.widget<NavFrameIcon>(
+        find.descendant(of: home, matching: find.byType(NavFrameIcon)).first,
+      );
+      expect(first.animation.value, 0);
+      await tester.pumpAndSettle();
+    });
+  }
+
   testWidgets('MobileTabScaffold 跨页切换保留页面动画且不挂载中间 tab', (tester) async {
     eInkInstantRoutes = false;
     final mounted = <String>[];
@@ -121,8 +206,10 @@ void main() {
     );
     await tester.pump();
 
-    final indicator = tester.widget<AnimatedAlign>(find.byType(AnimatedAlign));
-    expect(indicator.duration, Duration.zero);
+    expect(
+      tester.widget<MobileNavStrip>(find.byType(MobileNavStrip)).instant,
+      isTrue,
+    );
 
     await tester.tap(find.text('云收藏'));
     await tester.pump();
@@ -236,12 +323,16 @@ void main() {
     expect(box.widthFactor, closeTo(1 / 3, 1e-6));
     final pillWidth3 = tester.getSize(find.byType(BackdropFilter)).width;
 
-    var align = tester.widget<AnimatedAlign>(find.byType(AnimatedAlign));
+    var align = tester.widget<Align>(
+      find.byKey(const ValueKey('mobile-indicator')),
+    );
     expect(align.alignment, const AlignmentDirectional(-1.0, 0));
 
     await tester.tap(find.text('Tab 1'));
     await tester.pumpAndSettle();
-    align = tester.widget<AnimatedAlign>(find.byType(AnimatedAlign));
+    align = tester.widget<Align>(
+      find.byKey(const ValueKey('mobile-indicator')),
+    );
     expect(align.alignment, const AlignmentDirectional(0.0, 0));
 
     await tester.pumpWidget(buildWithCount(5));
@@ -256,7 +347,9 @@ void main() {
 
     await tester.tap(find.text('Tab 4'));
     await tester.pumpAndSettle();
-    align = tester.widget<AnimatedAlign>(find.byType(AnimatedAlign));
+    align = tester.widget<Align>(
+      find.byKey(const ValueKey('mobile-indicator')),
+    );
     expect(align.alignment, const AlignmentDirectional(1.0, 0));
 
     final selectedRect = tester.getRect(find.text('Tab 4'));

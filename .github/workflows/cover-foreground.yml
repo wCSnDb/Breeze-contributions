@@ -1,4 +1,4 @@
-name: Breeze cover foreground · Android arm64 + tests
+name: Breeze navigation and cover return · Android arm64 + tests
 on:
   push:
     branches: [codex/test-cover-foreground]
@@ -144,7 +144,8 @@ jobs:
 
       - name: 使用独立应用 ID 和测试签名
         run: |
-          sed -i '/^    defaultConfig {/a\        applicationIdSuffix = ".test.coverforeground"' android/app/build.gradle.kts
+          sed -i '/^    defaultConfig {/a\        applicationIdSuffix = ".test.comiceditor.gallery"' android/app/build.gradle.kts
+          sed -i 's/android:label="Breeze"/android:label="Breeze 测试"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/signingConfig = signingConfigs\["release"\]/signingConfig = signingConfigs["debug"]/' android/app/build.gradle.kts
           rm android/key.properties
 
@@ -154,6 +155,7 @@ jobs:
       - name: Check APK contents and signature
         run: |
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          unzip -p "$apk" assets/flutter_assets/asset/nav.frames | cmp - asset/nav.frames
           test "$(unzip -Z1 "$apk" | awk -F/ '/^lib\//{print $2}' | sort -u)" = arm64-v8a
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
           sha256sum "$apk"
@@ -208,4 +210,4 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          flutter test test/widgets/comic_cover_transition_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart --reporter expanded
+          flutter test test/widgets/comic_cover_transition_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart test/widgets/calm_nav_rail_test.dart --reporter expanded
