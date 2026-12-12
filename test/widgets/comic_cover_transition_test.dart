@@ -242,9 +242,24 @@ void main() {
           valueListenable: paused,
           builder: (_, hidden, child) =>
               Opacity(opacity: hidden ? 0 : 1, child: child),
-          child: _ListPage(
-            holder: _FlightHolder(),
-            topPadding: withBar ? 430 : 360,
+          child: ComicCoverSurface(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _ListPage(
+                  holder: _FlightHolder(),
+                  topPadding: withBar ? 430 : 360,
+                ),
+                // 模拟绘制顺序靠后的相邻卡片，飞行封面应越过它。
+                Positioned(
+                  left: 350,
+                  top: withBar ? 415 : 345,
+                  width: 85,
+                  height: 10,
+                  child: const ColoredBox(color: Color(0xFF0000FF)),
+                ),
+              ],
+            ),
           ),
         ),
         const Positioned(
@@ -313,6 +328,8 @@ void main() {
       final source = find.byKey(_foregroundKey).first;
       expect(tester.renderObject(source), same(original));
       final moving = tester.getRect(source);
+      final y = withBar ? 420 : 350;
+      if (moving.top < y - 3) expect(rgba(380, y), 0x00FF00FF);
       if (landed) {
         expect(moving, flight.start);
       } else {
@@ -326,6 +343,8 @@ void main() {
     }
 
     await tester.pump();
+    // Navigator 在首帧可能暂时将详情设为 offstage，此时原图仍须显示。
+    await checkFrame(landed: true);
     await tester.pump(const Duration(milliseconds: 24));
     await checkFrame();
     await tester.pumpAndSettle();
@@ -394,13 +413,15 @@ void main() {
                   left: 20,
                   top: 396,
                   width: 260,
-                  child: ComicFixedSizeHorizontalList(
-                    itemWidth: 120,
-                    entries: [
-                      comic,
-                      comic.copyWith(id: '2'),
-                      comic.copyWith(id: '3'),
-                    ],
+                  child: ComicCoverSurface(
+                    child: ComicFixedSizeHorizontalList(
+                      itemWidth: 120,
+                      entries: [
+                        comic,
+                        comic.copyWith(id: '2'),
+                        comic.copyWith(id: '3'),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -471,6 +492,8 @@ void main() {
     expect(baseline, 1);
 
     await tester.tap(find.byKey(_cardKey));
+    await tester.pump();
+    expect(_sourceOpacity(tester), 1);
     await tester.pumpAndSettle();
 
     final flight = holder.value!;

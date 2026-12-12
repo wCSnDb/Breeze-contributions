@@ -293,11 +293,12 @@ class _ComicInfoState extends ConsumerState<_ComicInfo>
                             state.allInfo!,
                           );
                           // 已读集合由 bloc 订阅数据库变更维护，这里只消费。
-                          return _infoView(
+                          final body = _infoView(
                             state.allInfo!,
                             state.localCollected,
                             state.readChapterIds,
                           );
+                          return ComicCoverSurface(child: body);
                       }
                     },
                   ),

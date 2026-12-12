@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:zephyr/widgets/comic_cover_transition.dart';
 import 'package:zephyr/util/ohos/platform.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/main.dart';
@@ -908,7 +909,7 @@ class _FolderShelfPageContentState
                 }
                 return false;
               },
-              child: shelfList,
+              child: ComicCoverSurface(child: shelfList),
             );
             return RefreshIndicator(
               onRefresh: () async {
