@@ -232,6 +232,7 @@ void main() {
           .first,
     );
     final flight = CoverWidget.flightFrom(scope);
+    final original = tester.renderObject(find.byKey(_foregroundKey));
     final navigator = Navigator.of(scope, rootNavigator: true);
     // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
     navigator.push<void>(
@@ -251,7 +252,7 @@ void main() {
         ),
       ),
     );
-    Future<void> checkFrame() async {
+    Future<void> checkFrame({bool landed = false}) async {
       final layer =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final pixels = await tester.runAsync(() async {
@@ -267,8 +268,14 @@ void main() {
       // 圆内仍是红色，圆角外仍能看到移动的绿色封面，不能按矩形挖空。
       expect(rgba(390, 460), 0xFF0000FF);
       expect(rgba(372, 442), 0x00FF00FF);
-      final moving = tester.getRect(find.byKey(_foregroundKey).first);
-      expect(moving.left, lessThan(flight.start!.left));
+      final source = find.byKey(_foregroundKey).first;
+      expect(tester.renderObject(source), same(original));
+      final moving = tester.getRect(source);
+      if (landed) {
+        expect(moving, flight.start);
+      } else {
+        expect(moving.left, lessThan(flight.start!.left));
+      }
       if (withBar) {
         // 胶囊上沿以内仍由浅色磨砂底栏合成，飞行卡片不应直接盖成绿色。
         expect(moving.contains(const Offset(395, 540)), isTrue);
@@ -294,11 +301,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
       expect(_foregroundCopies(tester), 2);
       expect(_sourceOpacity(tester), 0);
-      await tester.pump(const Duration(milliseconds: 220));
+      // 详情仍在退场，不能提前把封面交给下方尚未露出的列表。
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(_sourceOpacity(tester), 0);
+      await tester.pump(const Duration(milliseconds: 110));
       await checkFrame();
+      // 检查落地前、结束帧及清理浮层后，原图不能消失或重新挂载。
+      await tester.pump(const Duration(milliseconds: 120));
+      await checkFrame();
+      await tester.pump(const Duration(milliseconds: 20));
+      await checkFrame(landed: true);
     }
     await tester.pumpAndSettle();
     expect(_sourceOpacity(tester), 1);
+    if (!switchTab) await checkFrame(landed: true);
   }
 
   testWidgets('未登记且忽略点击的圆形前景在起飞和落回时仍按原顺序绘制', (tester) async {
