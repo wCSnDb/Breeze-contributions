@@ -211,7 +211,10 @@ void main() {
           )
         : list;
     await tester.pumpWidget(
-      RepaintBoundary(key: boundary, child: _app(home: home)),
+      RepaintBoundary(
+        key: boundary,
+        child: _app(home: home),
+      ),
     );
     await tester.pump();
     final scope = tester.element(
