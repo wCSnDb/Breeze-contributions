@@ -27,8 +27,9 @@ class ComicCoverFlight {
   final Future<ImageProvider?>? pendingImage;
   final Rect? start;
 
-  /// 卡片所在的列表路由。返程飞行只对「仍然存活且紧贴详情页下方」的它有效。
+  /// 卡片所在的列表路由。标签页有独立的 Navigator，详情可能由外层打开。
   final ModalRoute<dynamic>? sourceRoute;
+  ModalRoute<dynamic>? _tabHost;
   final Rect? Function()? sourceBounds;
   final Rect? sourceViewport;
   final List<BoxShadow>? sourceShadows;
@@ -47,6 +48,29 @@ class ComicCoverFlight {
 
   /// 返程飞行已被吊销。单向状态，一旦置位不再恢复。
   bool get returnInvalidated => _returnInvalidated;
+
+  bool _isSource(Route<dynamic>? route) =>
+      route != null &&
+      (identical(route, sourceRoute) || identical(route, _tabHost));
+
+  bool _canReturnTo(Route<dynamic>? previous) {
+    final source = sourceRoute;
+    if (previous == null || source == null || !source.isActive) {
+      return false;
+    }
+    if (identical(previous, source)) {
+      final navigator = _route?.navigator;
+      return navigator == null || source.navigator == navigator;
+    }
+    // 只允许回到打开详情时的同一个宿主页和仍可见的原标签页。
+    final tab = source.navigator;
+    return identical(previous, _tabHost) &&
+        previous.isActive &&
+        source.isCurrent &&
+        tab != null &&
+        tab.mounted &&
+        tab.context.findAncestorWidgetOfExactType<Offstage>()?.offstage != true;
+  }
 
   /// 深层跳转、跨层退栈或来源列表消失时吊销返程飞行：此后封面的反向动画
   /// 只是普通页面退场，既不再飞回原地，也不再隐藏源卡片。
@@ -71,6 +95,10 @@ class ComicCoverFlight {
       ComicCoverFlightObserver.unregister(previous, this);
     }
     _route = route;
+    final tab = sourceRoute?.navigator;
+    _tabHost = tab != null && tab.mounted && tab != route.navigator
+        ? ModalRoute.of(tab.context)
+        : null;
     final movement = CurvedAnimation(
       parent: animation,
       curve: _curve,
@@ -287,27 +315,21 @@ class ComicCoverFlightObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     for (final MapEntry(key: detail, value: flight) in _snapshot) {
-      if (identical(route, flight.sourceRoute)) {
+      if (flight._isSource(route)) {
         // 来源列表自己也在退栈（popUntil 会一次摘掉多层），返程无处可落。
         flight.invalidateReturn();
         continue;
       }
-      if (!identical(route, detail)) continue;
-      final source = flight.sourceRoute;
-      // 只有紧贴在详情页正下方、且仍然存活的来源页才允许飞回。
-      final adjacent =
-          source != null &&
-          identical(previousRoute, source) &&
-          source.isActive &&
-          (route.navigator == null || source.navigator == route.navigator);
-      if (!adjacent) flight.invalidateReturn();
+      if (identical(route, detail) && !flight._canReturnTo(previousRoute)) {
+        flight.invalidateReturn();
+      }
     }
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     for (final MapEntry(key: detail, value: flight) in _snapshot) {
-      if (identical(route, detail) || identical(route, flight.sourceRoute)) {
+      if (identical(route, detail) || flight._isSource(route)) {
         flight.invalidateReturn();
       }
     }
@@ -317,8 +339,7 @@ class ComicCoverFlightObserver extends NavigatorObserver {
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute == null) return;
     for (final MapEntry(key: detail, value: flight) in _snapshot) {
-      if (identical(oldRoute, detail) ||
-          identical(oldRoute, flight.sourceRoute)) {
+      if (identical(oldRoute, detail) || flight._isSource(oldRoute)) {
         flight.invalidateReturn();
       }
     }

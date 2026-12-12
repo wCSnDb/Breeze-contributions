@@ -181,7 +181,11 @@ class _DeepPage extends StatelessWidget {
 }
 
 void main() {
-  Future<void> checkLayers(WidgetTester tester, {required bool withBar}) async {
+  Future<void> checkLayers(
+    WidgetTester tester, {
+    required bool withBar,
+    bool switchTab = false,
+  }) async {
     final boundary = GlobalKey();
     final list = Stack(
       fit: StackFit.expand,
@@ -198,16 +202,21 @@ void main() {
         ),
       ],
     );
+    final index = ValueNotifier(0);
+    addTearDown(index.dispose);
     final home = withBar
-        ? MobileTabScaffold(
-            index: 0,
-            exitOnBack: false,
-            onChanged: (_) {},
-            items: const [
-              CalmNavItem(label: '首页', icon: Icons.home_outlined),
-              CalmNavItem(label: '书架', icon: Icons.menu_book_outlined),
-            ],
-            pages: [list, const SizedBox.shrink()],
+        ? ValueListenableBuilder<int>(
+            valueListenable: index,
+            builder: (_, tab, _) => MobileTabScaffold(
+              index: tab,
+              exitOnBack: false,
+              onChanged: (next) => index.value = next,
+              items: const [
+                CalmNavItem(label: '首页', icon: Icons.home_outlined),
+                CalmNavItem(label: '书架', icon: Icons.menu_book_outlined),
+              ],
+              pages: [list, const SizedBox.shrink()],
+            ),
           )
         : list;
     await tester.pumpWidget(
@@ -271,13 +280,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 24));
     await checkFrame();
     await tester.pumpAndSettle();
+    if (switchTab) {
+      index.value = 1;
+      await tester.pumpAndSettle();
+    }
     navigator.pop();
     await tester.pump();
-    if (withBar) {
-      // 标签页有独立 Navigator，跨层返回仍遵守原有的返程吊销规则。
+    if (switchTab) {
       expect(flight.returnInvalidated, isTrue);
+      expect(flight.sourceBounds?.call(), isNull);
     } else {
-      await tester.pump(const Duration(milliseconds: 260));
+      expect(flight.returnInvalidated, isFalse);
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(_foregroundCopies(tester), 2);
+      expect(_sourceOpacity(tester), 0);
+      await tester.pump(const Duration(milliseconds: 220));
       await checkFrame();
     }
     await tester.pumpAndSettle();
@@ -288,8 +305,12 @@ void main() {
     await checkLayers(tester, withBar: false);
   });
 
-  testWidgets('从标签页打开详情时，封面仍从悬浮底栏下方起飞', (tester) async {
+  testWidgets('从标签页打开外层详情再返回，封面从悬浮底栏下飞出并落回', (tester) async {
     await checkLayers(tester, withBar: true);
+  });
+
+  testWidgets('详情页下方的标签已切换时，不飞回被隐藏的卡片', (tester) async {
+    await checkLayers(tester, withBar: true, switchTab: true);
   });
 
   testWidgets('普通进出详情页时封面飞回原卡片', (tester) async {
