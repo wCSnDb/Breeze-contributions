@@ -122,6 +122,7 @@ class ComicCoverFlight {
   // 两层共用同一帧的全局矩形。上层完全接手前保持底图实心，避免交叉淡化透底。
   static const _lift = Interval(.125, .36, curve: Curves.easeInOut);
   Rect? _sourceFrame;
+  Rect? _sourceClip;
   bool _sourcePainted = false;
 
   // 路由退场时列表可能已经有尺寸，但还没恢复绘制。先让底图在浮层下
@@ -148,7 +149,9 @@ class ComicCoverFlight {
             flight._route?.animation?.isDismissed == false
         ? flight
         : null;
-    final lifted = active != null && active._liftOpacity == 1;
+    // Navigator 预布局详情时会临时把路由动画设为已完成，此帧详情仍不可见。
+    final lifted =
+        active != null && !active._route!.offstage && active._liftOpacity == 1;
     return _SourceMotion(
       flight: flight,
       child: Opacity(opacity: lifted ? 0 : 1, child: child),
@@ -251,7 +254,30 @@ class ComicCoverFlight {
   }
 }
 
-/// 保持卡片子树不变，避免落地拆掉 Flow 时重建图片、边框和角标。
+/// 列表内容绘制结束后再画移动中的封面。工具栏、浮动按钮和底栏仍在它上面。
+/// 空闲时只透传子树，不增加离屏缓冲，也不改变滚动、布局或点击范围。
+class ComicCoverSurface extends SingleChildRenderObjectWidget {
+  const ComicCoverSurface({super.key, required super.child});
+
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) =>
+      _RenderCoverSurface();
+}
+
+class _RenderCoverSurface extends RenderProxyBox {
+  _RenderSourceMotion? deferred;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    final source = deferred;
+    deferred = null;
+    if (source == null || !source.attached || source.surface != this) return;
+    source.paintAboveList(context, offset, this);
+  }
+}
+
+/// 保持卡片子树不变，避免落地时重建图片、边框和角标。
 class _SourceMotion extends SingleChildRenderObjectWidget {
   const _SourceMotion({required this.flight, required super.child});
 
@@ -263,7 +289,12 @@ class _SourceMotion extends SingleChildRenderObjectWidget {
 
   @override
   void updateRenderObject(BuildContext context, _RenderSourceMotion object) {
-    object.updateFlight(flight);
+    object.updateFlight(
+      flight,
+      flight == null
+          ? null
+          : context.findAncestorRenderObjectOfType<_RenderCoverSurface>(),
+    );
   }
 }
 
@@ -279,12 +310,17 @@ class _RenderSourceMotion extends RenderProxyBox {
 
   ComicCoverFlight? _flight;
   Matrix4? _transform;
+  _RenderCoverSurface? surface;
 
   @override
   bool get alwaysNeedsCompositing => _flight != null;
 
-  void updateFlight(ComicCoverFlight? flight) {
+  void updateFlight(ComicCoverFlight? flight, _RenderCoverSurface? host) {
     if (flight == null && _flight == null) return;
+    // 卡片通常在独立的 RepaintBoundary 内，列表也需要在同一帧重绘。
+    if (surface != host) surface?.markNeedsPaint();
+    surface = host;
+    host?.markNeedsPaint();
     final wasLive = alwaysNeedsCompositing;
     _flight = flight;
     if (wasLive != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
@@ -327,8 +363,39 @@ class _RenderSourceMotion extends RenderProxyBox {
       )
       ..scaleByDouble(frame.width / box.width, frame.height / box.height, 1, 1);
     _transform = transform;
+    if (surface case final host?) {
+      host.deferred = this;
+      return;
+    }
     context.pushTransform(needsCompositing, offset, transform, super.paint);
     _flight!._sourcePainted = true;
+  }
+
+  // 每帧只画一次原来的图片和角标。坐标包含嵌套滚动、页面平移及缩放。
+  void paintAboveList(
+    PaintingContext context,
+    Offset offset,
+    _RenderCoverSurface host,
+  ) {
+    final flight = _flight;
+    final motion = _transform;
+    if (flight == null || motion == null || flight._sourceFrame == null) return;
+    final transform = getTransformTo(host)..multiply(motion);
+    void draw(PaintingContext context, Offset offset) {
+      context.pushTransform(true, offset, transform, super.paint);
+    }
+
+    final clip = flight._sourceClip;
+    if (clip == null) {
+      draw(context, offset);
+    } else {
+      final local = MatrixUtils.transformRect(
+        Matrix4.inverted(host.getTransformTo(null)),
+        clip,
+      );
+      context.pushClipRect(true, offset, local, draw);
+    }
+    flight._sourcePainted = true;
   }
 
   @override
@@ -501,7 +568,9 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
             animation: animation,
             child: flight.preview,
             builder: (context, thumbnail) {
-              if (animation.isCompleted || animation.isDismissed) {
+              if (route.offstage ||
+                  animation.isCompleted ||
+                  animation.isDismissed) {
                 flight._placeSource(null, false);
                 return const SizedBox.shrink();
               }
@@ -552,6 +621,7 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                 inPlace ? rect.shift(origin) : null,
                 returning,
               );
+              flight._sourceClip = clip?.bounds.shift(origin);
               final flyingCard = Opacity(
                 opacity: opacity,
                 child: DecoratedBox(

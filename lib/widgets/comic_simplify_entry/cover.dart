@@ -23,6 +23,7 @@ class CoverWidget extends StatefulWidget {
   final PictureType pictureType;
   final String from;
   final bool roundedCorner;
+  final double? cornerRadius;
   final bool showCardFrame;
   final bool selected;
   final double? width;
@@ -38,6 +39,7 @@ class CoverWidget extends StatefulWidget {
     required this.pictureType,
     required this.from,
     this.roundedCorner = true,
+    this.cornerRadius,
     this.showCardFrame = false,
     this.selected = false,
     this.width,
@@ -223,7 +225,8 @@ class _CoverWidgetState extends State<CoverWidget> {
       ? buildComicCardShadow(context, selected: widget.selected)
       : null;
 
-  double get _radius => widget.roundedCorner ? kComicCardBorderRadius : 0.0;
+  double get _radius =>
+      widget.cornerRadius ?? (widget.roundedCorner ? kComicCardBorderRadius : 0.0);
 
   @override
   Widget build(BuildContext context) {
