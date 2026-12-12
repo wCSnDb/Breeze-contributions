@@ -1,14 +1,16 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 /// 离线合并蒙版后的单色 Lottie 路径。每个顶点按 0.01 像素存位置、入切线和出切线。
 /// 对应转换脚本 tool/nav_motion/pack.py。顺序按图标确定，隐藏栏目不会改变映射。
-class MobileNavFrames {
+class NavFrames {
   static const count = 15;
+  static const duration = Duration(milliseconds: 250);
+  static const hold = Duration(milliseconds: 120);
+  static const afterHold = 2 / count;
   static const icons = [
     Icons.home_outlined,
     Icons.cloud_outlined,
@@ -19,19 +21,19 @@ class MobileNavFrames {
 
   static final shared = _load();
 
-  static Future<MobileNavFrames?> _load() async {
+  static Future<NavFrames?> _load() async {
     try {
-      return MobileNavFrames.decode(await rootBundle.load('asset/nav.frames'));
+      return NavFrames.decode(await rootBundle.load('asset/nav.frames'));
     } catch (e) {
-      debugPrint('底栏动画加载失败，使用静态图标 $e');
+      debugPrint('导航动画加载失败，使用静态图标 $e');
       return null;
     }
   }
 
   final Map<IconData, List<ui.Path>> paths;
-  MobileNavFrames._(this.paths);
+  NavFrames._(this.paths);
 
-  factory MobileNavFrames.decode(ByteData data) {
+  factory NavFrames.decode(ByteData data) {
     if (data.getUint32(0) != 0x4e415631) throw const FormatException('NAV1');
     var cursor = 4;
     int readCount() {
@@ -67,7 +69,7 @@ class MobileNavFrames {
       return path;
     }
 
-    final frames = MobileNavFrames._({
+    final frames = NavFrames._({
       for (final icon in icons)
         icon: List.generate(count, (_) => readFrame(), growable: false),
     });
@@ -76,8 +78,8 @@ class MobileNavFrames {
   }
 }
 
-class MobileNavIcon extends StatelessWidget {
-  const MobileNavIcon({
+class NavFrameIcon extends StatelessWidget {
+  const NavFrameIcon({
     super.key,
     required this.icon,
     required this.fallback,
@@ -95,8 +97,8 @@ class MobileNavIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = color ?? IconTheme.of(context).color!;
-    return FutureBuilder<MobileNavFrames?>(
-      future: MobileNavFrames.shared,
+    return FutureBuilder<NavFrames?>(
+      future: NavFrames.shared,
       builder: (context, snapshot) {
         final paths = snapshot.data?.paths[icon];
         if (paths == null) return Icon(fallback, size: size, color: ink);
