@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart'
+    show PaintingContext, RenderAbstractViewport, RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/ui/ui.dart';
@@ -115,22 +116,27 @@ class ComicCoverFlight {
 
   // 飞行前段仍由原卡片绘制，遵循列表原本的绘制顺序、裁剪、渐变和模糊。
   // 两层共用同一帧的全局矩形。上层完全接手前保持底图实心，避免交叉淡化透底。
-  static const _lift = Interval(.12, .36, curve: Curves.easeInOut);
+  static const _lift = Interval(.125, .36, curve: Curves.easeInOut);
   Rect? _sourceFrame;
 
-  Widget source(BuildContext context, Widget child) {
-    final animation = _route?.animation;
-    if (animation == null || animation.isDismissed || returnInvalidated) {
-      return Opacity(opacity: 1, child: child);
-    }
-    final lifted = animation.isCompleted || _movement!.value >= _lift.end;
+  // 返程位移前快后慢。只按位移交接会在详情页仍遮住列表时就淡出浮层。
+  // 用路由时间限制交接进度，保持原来的运动轨迹，正反向共用同一可见性判断。
+  double get _liftOpacity {
+    final t = _route!.animation!.value;
+    return _lift.transform(math.max(_movement!.value, t * t));
+  }
+
+  static Widget source(ComicCoverFlight? flight, Widget child) {
+    final active =
+        flight != null &&
+            !flight.returnInvalidated &&
+            flight._route?.animation?.isDismissed == false
+        ? flight
+        : null;
+    final lifted = active != null && active._liftOpacity == 1;
     return Opacity(
       opacity: lifted ? 0 : 1,
-      child: Flow(
-        clipBehavior: Clip.none,
-        delegate: _SourceMotion(this, context, animation),
-        children: [child],
-      ),
+      child: _SourceMotion(flight: lifted ? null : active, child: child),
     );
   }
 
@@ -230,44 +236,68 @@ class ComicCoverFlight {
   }
 }
 
-/// 在绘制阶段读取位置，此时列表和详情两边都已完成本帧布局。
-/// 只移动正被点击的封面，列表单元格仍占据原位。
-class _SourceMotion extends FlowDelegate {
-  _SourceMotion(this.flight, this.source, Animation<double> animation)
-    : super(repaint: animation);
+/// 保持卡片子树不变，避免落地拆掉 Flow 时重建图片、边框和角标。
+class _SourceMotion extends SingleChildRenderObjectWidget {
+  const _SourceMotion({required this.flight, required super.child});
 
-  final ComicCoverFlight flight;
-  final BuildContext source;
+  final ComicCoverFlight? flight;
 
   @override
-  void paintChildren(FlowPaintingContext context) {
-    final frame = flight._sourceFrame;
-    final box = ComicCoverFlight.bounds(source);
-    if (frame == null || box == null) {
-      context.paintChild(0);
-      return;
-    }
-    final size = context.size;
-    context.paintChild(
-      0,
-      transform: Matrix4.identity()
-        ..translateByDouble(
-          (frame.left - box.left) * size.width / box.width,
-          (frame.top - box.top) * size.height / box.height,
-          0,
-          1,
-        )
-        ..scaleByDouble(
-          frame.width / box.width,
-          frame.height / box.height,
-          1,
-          1,
-        ),
-    );
+  _RenderSourceMotion createRenderObject(BuildContext context) =>
+      _RenderSourceMotion(flight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSourceMotion object) {
+    object.updateFlight(flight);
+  }
+}
+
+class _RenderSourceMotion extends RenderProxyBox {
+  _RenderSourceMotion(this._flight);
+
+  ComicCoverFlight? _flight;
+  Matrix4? _transform;
+
+  void updateFlight(ComicCoverFlight? flight) {
+    if (flight == null && _flight == null) return;
+    _flight = flight;
+    // AnimatedBuilder 每帧更新，浮层在同一帧稍后才写入最新矩形。
+    markNeedsPaint();
   }
 
   @override
-  bool shouldRepaint(_SourceMotion oldDelegate) => oldDelegate.flight != flight;
+  void paint(PaintingContext context, Offset offset) {
+    _transform = null;
+    final frame = _flight?._sourceFrame;
+    if (frame == null) {
+      super.paint(context, offset);
+      return;
+    }
+    final box = MatrixUtils.transformRect(
+      getTransformTo(null),
+      Offset.zero & size,
+    );
+    if (box.isEmpty || !box.isFinite) {
+      super.paint(context, offset);
+      return;
+    }
+    final transform = Matrix4.identity()
+      ..translateByDouble(
+        (frame.left - box.left) * size.width / box.width,
+        (frame.top - box.top) * size.height / box.height,
+        0,
+        1,
+      )
+      ..scaleByDouble(frame.width / box.width, frame.height / box.height, 1, 1);
+    _transform = transform;
+    context.pushTransform(needsCompositing, offset, transform, super.paint);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    super.applyPaintTransform(child, transform);
+    if (_transform case final motion?) transform.multiply(motion);
+  }
 }
 
 /// 统一追踪仍在等待返程的封面转场。
@@ -433,7 +463,9 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
             animation: animation,
             child: flight.preview,
             builder: (context, thumbnail) {
-              if (animation.isCompleted) return const SizedBox.shrink();
+              if (animation.isCompleted || animation.isDismissed) {
+                return const SizedBox.shrink();
+              }
               final returning = animation.status == AnimationStatus.reverse;
               // 返程已吊销：完全交给普通页面退场动画，不再绘制飞行卡片。
               if (returning && flight.returnInvalidated) {
@@ -477,9 +509,7 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   flight.onDepart != null &&
                   !flight.returnInvalidated &&
                   (sourceViewport ?? viewport).overlaps(start);
-              final opacity = inPlace
-                  ? ComicCoverFlight._lift.transform(progress)
-                  : 1.0;
+              final opacity = inPlace ? flight._liftOpacity : 1.0;
               flight._sourceFrame = opacity < 1 ? rect.shift(origin) : null;
               final flyingCard = Opacity(
                 opacity: opacity,

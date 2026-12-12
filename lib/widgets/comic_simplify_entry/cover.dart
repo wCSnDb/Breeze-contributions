@@ -371,9 +371,7 @@ class _CoverWidgetState extends State<CoverWidget> {
       height: height,
       child: AnimatedBuilder(
         animation: animation,
-        builder: (_, child) =>
-            _flight?.source(context, child!) ??
-            Opacity(opacity: 1, child: child),
+        builder: (_, child) => ComicCoverFlight.source(_flight, child!),
         child: card,
       ),
     );
