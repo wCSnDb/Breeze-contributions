@@ -44,11 +44,16 @@ void main() {
         ),
       ),
     );
+    // 资源 Future 在 runAsync 的真实事件循环完成。先让挂载后的
+    // FutureBuilder 收到回调，再推进测试时钟，检查实际绘制组件。
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     final icons = find.byType(NavFrameIcon);
     expect(icons, findsNWidgets(5));
-    expect(find.descendant(of: icons, matching: find.byType(CustomPaint)),
-        findsNWidgets(5));
+    expect(
+      find.descendant(of: icons, matching: find.byType(CustomPaint)),
+      findsNWidgets(5),
+    );
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     double frame(int i) =>
         tester.widget<NavFrameIcon>(icons.at(i)).animation.value;

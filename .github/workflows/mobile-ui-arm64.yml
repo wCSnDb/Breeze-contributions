@@ -362,7 +362,7 @@ jobs:
           if-no-files-found: error
 
   build-windows:
-    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') && !contains(github.event.head_commit.message, '[check-only]') }}
     runs-on: windows-2025-vs2026
     steps:
       - name: 关闭 Git CRLF 转换
