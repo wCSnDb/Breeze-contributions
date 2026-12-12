@@ -99,6 +99,7 @@ class CoverWidget extends StatefulWidget {
                 : null;
           },
         );
+        if (flight.canFly) state._prepareFlight(flight);
         result = flight;
         return;
       }
@@ -130,6 +131,16 @@ class _CoverWidgetState extends State<CoverWidget> {
 
   ComicCoverFlight? _flight;
   ModalRoute<dynamic>? get _coverRoute => _flight?.detailRoute;
+
+  // 必须赶在来源页第一次取快照前标记，等详情页首帧结束就晚了。
+  void _prepareFlight(ComicCoverFlight flight) {
+    setState(() => _flight = flight);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _flight == flight && flight.detailRoute == null) {
+        setState(() => _flight = null);
+      }
+    });
+  }
 
   void _hideThumbnail(
     ModalRoute<dynamic> route,

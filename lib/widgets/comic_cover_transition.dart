@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart'
-    show PaintingContext, RenderAbstractViewport, RenderProxyBox;
+    show ContainerLayer, PaintingContext, RenderAbstractViewport, RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/ui/ui.dart';
@@ -145,9 +145,9 @@ class ComicCoverFlight {
         ? flight
         : null;
     final lifted = active != null && active._liftOpacity == 1;
-    return Opacity(
-      opacity: lifted ? 0 : 1,
-      child: _SourceMotion(flight: lifted ? null : active, child: child),
+    return _SourceMotion(
+      flight: flight,
+      child: Opacity(opacity: lifted ? 0 : 1, child: child),
     );
   }
 
@@ -263,15 +263,27 @@ class _SourceMotion extends SingleChildRenderObjectWidget {
   }
 }
 
+// material_ui 的淡入转场会缓存来源页首帧，此时封面可能正被隐藏。
+// 仅在有飞行卡片时让 SnapshotMode.permissive 回退到实时绘制。
+class _LiveCoverLayer extends ContainerLayer {
+  @override
+  bool supportsRasterization() => false;
+}
+
 class _RenderSourceMotion extends RenderProxyBox {
   _RenderSourceMotion(this._flight);
 
   ComicCoverFlight? _flight;
   Matrix4? _transform;
 
+  @override
+  bool get alwaysNeedsCompositing => _flight != null;
+
   void updateFlight(ComicCoverFlight? flight) {
     if (flight == null && _flight == null) return;
+    final wasLive = alwaysNeedsCompositing;
     _flight = flight;
+    if (wasLive != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
     // AnimatedBuilder 每帧更新，浮层在同一帧稍后才写入最新矩形。
     markNeedsPaint();
   }
@@ -279,6 +291,16 @@ class _RenderSourceMotion extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     _transform = null;
+    if (_flight == null) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer ??= _LiveCoverLayer();
+    context.pushLayer(layer!, _paintFrame, offset);
+  }
+
+  void _paintFrame(PaintingContext context, Offset offset) {
     final frame = _flight?._sourceFrame;
     if (frame == null) {
       super.paint(context, offset);
