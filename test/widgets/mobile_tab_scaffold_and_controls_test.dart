@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/mobile_nav_metrics.dart';
-import 'package:zephyr/page/mobile_nav_frames.dart';
+import 'package:zephyr/ui/components/nav_frames.dart';
 import 'package:zephyr/page/mobile_nav_strip.dart';
 import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
@@ -80,7 +80,7 @@ void main() {
   });
 
   testWidgets('底栏五套资源各包含 15 帧非空矢量路径', (tester) async {
-    final data = await tester.runAsync(() => MobileNavFrames.shared);
+    final data = await tester.runAsync(() => NavFrames.shared);
     expect(data?.paths, hasLength(5));
     for (final frames in data!.paths.values) {
       expect(frames, hasLength(15));
@@ -118,9 +118,9 @@ void main() {
       final target = find.byKey(const ValueKey('nav-scale-1')).first;
       double scale() => tester.widget<AnimatedScale>(target).scale;
       double frame() => tester
-          .widget<MobileNavIcon>(
+          .widget<NavFrameIcon>(
             find
-                .descendant(of: target, matching: find.byType(MobileNavIcon))
+                .descendant(of: target, matching: find.byType(NavFrameIcon))
                 .first,
           )
           .animation
@@ -154,8 +154,8 @@ void main() {
       await tester.tap(home);
       await tester.pump();
       expect(selected, 0);
-      final first = tester.widget<MobileNavIcon>(
-        find.descendant(of: home, matching: find.byType(MobileNavIcon)).first,
+      final first = tester.widget<NavFrameIcon>(
+        find.descendant(of: home, matching: find.byType(NavFrameIcon)).first,
       );
       expect(first.animation.value, 0);
       await tester.pumpAndSettle();

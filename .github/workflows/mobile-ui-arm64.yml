@@ -11,7 +11,7 @@ env:
 
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[ios-only]') && !contains(github.event.head_commit.message, '[windows-only]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -166,7 +166,7 @@ jobs:
           if-no-files-found: error
 
   build-ios:
-    if: ${{ !contains(github.event.head_commit.message, '[ios-host]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[ios-host]') && !contains(github.event.head_commit.message, '[windows-only]') }}
     runs-on: macos-latest
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo
@@ -468,7 +468,7 @@ jobs:
       - name: Analyze
         id: analyze
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/page/mobile_nav_frames.dart lib/page/mobile_tab_scaffold.dart lib/page/mobile_nav_strip.dart lib/page/navigation_bar.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart > analysis.txt 2>&1 || { cat analysis.txt; exit 1; }
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/ui/components/nav_frames.dart lib/ui/components/calm_navigation.dart lib/page/mobile_tab_scaffold.dart lib/page/mobile_nav_strip.dart lib/page/navigation_bar.dart test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart > analysis.txt 2>&1 || { cat analysis.txt; exit 1; }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -485,4 +485,4 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
-          flutter test test/widgets/mobile_tab_scaffold_and_controls_test.dart --reporter expanded
+          flutter test test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart --reporter expanded

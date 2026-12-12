@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart'
     show PointerDownEvent, PointerEvent, kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
-import 'package:zephyr/page/mobile_nav_frames.dart';
+import 'package:zephyr/ui/components/nav_frames.dart';
 import 'package:zephyr/ui/ui.dart';
 
 /// 手机导航共用一条指示器时间线，图标从松手时独立起播。
@@ -30,7 +30,6 @@ class MobileNavStrip extends StatefulWidget {
 
 class _MobileNavStripState extends State<MobileNavStrip>
     with TickerProviderStateMixin {
-  static const hold = Duration(milliseconds: 120);
   static const inactive = AlwaysStoppedAnimation<double>(0);
   late final slide = AnimationController.unbounded(
     vsync: this,
@@ -38,7 +37,7 @@ class _MobileNavStripState extends State<MobileNavStrip>
   );
   late final icon = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 250),
+    duration: NavFrames.duration,
     value: 1,
   );
   Timer? _timer;
@@ -67,7 +66,7 @@ class _MobileNavStripState extends State<MobileNavStrip>
       curve: Cubic(.28 + .04 * far, 0, .22 + .06 * far, 1),
     );
     _handoff = _skipIntro == widget.currentIndex;
-    icon.forward(from: _handoff ? 2 / MobileNavFrames.count : 0);
+    icon.forward(from: _handoff ? NavFrames.afterHold : 0);
     _skipIntro = null;
   }
 
@@ -98,7 +97,7 @@ class _MobileNavStripState extends State<MobileNavStrip>
     if (i == widget.currentIndex) {
       setState(() => _pressed = i);
     } else {
-      _timer = Timer(hold, () {
+      _timer = Timer(NavFrames.hold, () {
         if (mounted && !_cancelled) setState(() => _pressed = i);
       });
     }
@@ -146,7 +145,7 @@ class _MobileNavStripState extends State<MobileNavStrip>
           ? Duration.zero
           : Duration(milliseconds: down ? 75 : 130),
       curve: const Cubic(.22, .65, .28, 1),
-      child: MobileNavIcon(
+      child: NavFrameIcon(
         icon: item.icon,
         fallback: selected ? (item.activeIcon ?? item.icon) : item.icon,
         animation: selected ? icon : inactive,
