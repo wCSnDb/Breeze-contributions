@@ -372,7 +372,8 @@ class _CoverWidgetState extends State<CoverWidget> {
       child: AnimatedBuilder(
         animation: animation,
         builder: (_, child) =>
-            _flight?.source(context, child!) ?? Opacity(opacity: 1, child: child),
+            _flight?.source(context, child!) ??
+            Opacity(opacity: 1, child: child),
         child: card,
       ),
     );

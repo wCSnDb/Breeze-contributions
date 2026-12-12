@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_cover_transition.dart';
@@ -180,36 +181,46 @@ class _DeepPage extends StatelessWidget {
 }
 
 void main() {
-  testWidgets('未登记且忽略点击的前景在封面起飞和落回时仍按原顺序绘制', (tester) async {
+  Future<void> checkLayers(WidgetTester tester, {required bool withBar}) async {
     final boundary = GlobalKey();
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: boundary,
-        child: _app(
-          home: Stack(
-            fit: StackFit.expand,
-            children: [
-              _ListPage(holder: _FlightHolder(), topPadding: 360),
-              const Positioned(
-                left: 370,
-                top: 440,
-                width: 40,
-                height: 40,
-                child: IgnorePointer(
-                  child: ClipOval(child: ColoredBox(color: Color(0xFFFF0000))),
-                ),
-              ),
-            ],
+    final list = Stack(
+      fit: StackFit.expand,
+      children: [
+        _ListPage(holder: _FlightHolder(), topPadding: withBar ? 430 : 360),
+        const Positioned(
+          left: 370,
+          top: 440,
+          width: 40,
+          height: 40,
+          child: IgnorePointer(
+            child: ClipOval(child: ColoredBox(color: Color(0xFFFF0000))),
           ),
         ),
-      ),
+      ],
+    );
+    final home = withBar
+        ? MobileTabScaffold(
+            index: 0,
+            exitOnBack: false,
+            onChanged: (_) {},
+            items: const [
+              CalmNavItem(label: '首页', icon: Icons.home_outlined),
+              CalmNavItem(label: '书架', icon: Icons.menu_book_outlined),
+            ],
+            pages: [list, const SizedBox.shrink()],
+          )
+        : list;
+    await tester.pumpWidget(
+      RepaintBoundary(key: boundary, child: _app(home: home)),
     );
     await tester.pump();
     final scope = tester.element(
-      find.ancestor(of: find.byKey(_cardKey), matching: find.byType(Builder)).first,
+      find
+          .ancestor(of: find.byKey(_cardKey), matching: find.byType(Builder))
+          .first,
     );
     final flight = CoverWidget.flightFrom(scope);
-    final navigator = Navigator.of(scope);
+    final navigator = Navigator.of(scope, rootNavigator: true);
     // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
     navigator.push<void>(
       PageRouteBuilder<void>(
@@ -220,14 +231,17 @@ void main() {
           flight: flight,
           child: Align(
             alignment: Alignment.topLeft,
-            child: flight.destination(context, const SizedBox(width: 120, height: 160)),
+            child: flight.destination(
+              context,
+              const SizedBox(width: 120, height: 160),
+            ),
           ),
         ),
       ),
     );
     Future<void> checkFrame() async {
-      final layer = boundary.currentContext!.findRenderObject()!
-          as RenderRepaintBoundary;
+      final layer =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final pixels = await tester.runAsync(() async {
         final image = await layer.toImage();
         try {
@@ -236,12 +250,18 @@ void main() {
           image.dispose();
         }
       });
-      int rgba(int x, int y) => pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
+      int rgba(int x, int y) =>
+          pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
       // 圆内仍是红色，圆角外仍能看到移动的绿色封面，不能按矩形挖空。
       expect(rgba(390, 460), 0xFF0000FF);
       expect(rgba(372, 442), 0x00FF00FF);
-      expect(tester.getTopLeft(find.byKey(_foregroundKey).first).dx,
-          lessThan(flight.start!.left));
+      final moving = tester.getRect(find.byKey(_foregroundKey).first);
+      expect(moving.left, lessThan(flight.start!.left));
+      if (withBar) {
+        // 胶囊上沿以内仍由浅色磨砂底栏合成，飞行卡片不应直接盖成绿色。
+        expect(moving.contains(const Offset(395, 540)), isTrue);
+        expect(rgba(395, 540) >> 24, greaterThan(120));
+      }
     }
 
     await tester.pump();
@@ -250,10 +270,23 @@ void main() {
     await tester.pumpAndSettle();
     navigator.pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 260));
-    await checkFrame();
+    if (withBar) {
+      // 标签页有独立 Navigator，跨层返回仍遵守原有的返程吊销规则。
+      expect(flight.returnInvalidated, isTrue);
+    } else {
+      await tester.pump(const Duration(milliseconds: 260));
+      await checkFrame();
+    }
     await tester.pumpAndSettle();
     expect(_sourceOpacity(tester), 1);
+  }
+
+  testWidgets('未登记且忽略点击的圆形前景在起飞和落回时仍按原顺序绘制', (tester) async {
+    await checkLayers(tester, withBar: false);
+  });
+
+  testWidgets('从标签页打开详情时，封面仍从悬浮底栏下方起飞', (tester) async {
+    await checkLayers(tester, withBar: true);
   });
 
   testWidgets('普通进出详情页时封面飞回原卡片', (tester) async {
