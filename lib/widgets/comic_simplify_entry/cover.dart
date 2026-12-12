@@ -77,7 +77,6 @@ class CoverWidget extends StatefulWidget {
               ? null
               : InheritedTheme.captureAll(element, state.widget.foreground!),
           sourceViewport: viewport,
-          sourceObstacles: ComicCoverObstacle.visibleBounds(element),
           onDepart: (route) =>
               ref.target?._hideThumbnail(route, picture, flight),
           onReturnInvalidated: () => ref.target?._revealThumbnail(flight),
@@ -129,7 +128,8 @@ class _CoverWidgetState extends State<CoverWidget> {
     _pendingImage = null;
   }
 
-  ModalRoute<dynamic>? _coverRoute;
+  ComicCoverFlight? _flight;
+  ModalRoute<dynamic>? get _coverRoute => _flight?.detailRoute;
 
   void _hideThumbnail(
     ModalRoute<dynamic> route,
@@ -143,9 +143,9 @@ class _CoverWidgetState extends State<CoverWidget> {
           !identical(_pictureInfo, picture)) {
         return;
       }
-      setState(() => _coverRoute = route);
+      setState(() => _flight = flight);
       route.completed.then((_) {
-        if (mounted && _coverRoute == route) setState(() => _coverRoute = null);
+        if (mounted && _coverRoute == route) setState(() => _flight = null);
       });
     });
   }
@@ -158,7 +158,7 @@ class _CoverWidgetState extends State<CoverWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !flight.returnInvalidated) return;
       if (!identical(_coverRoute, flight.detailRoute)) return;
-      setState(() => _coverRoute = null);
+      setState(() => _flight = null);
     });
   }
 
@@ -186,7 +186,7 @@ class _CoverWidgetState extends State<CoverWidget> {
       _pictureInfo = _buildPictureInfo();
       // 尺寸/图源变了，旧的解码图失效，重新拉图。
       _imageProvider = null;
-      _coverRoute = null;
+      _flight = null;
       _bloc.add(GetPicture(_pictureInfo));
     }
   }
@@ -372,7 +372,7 @@ class _CoverWidgetState extends State<CoverWidget> {
       child: AnimatedBuilder(
         animation: animation,
         builder: (_, child) =>
-            Opacity(opacity: animation.isDismissed ? 1 : 0, child: child),
+            _flight?.source(context, child!) ?? Opacity(opacity: 1, child: child),
         child: card,
       ),
     );

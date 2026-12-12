@@ -41,8 +41,6 @@ import 'package:zephyr/service/download/download_service_manager.dart';
 import 'package:zephyr/service/download/models/download_task_json.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
-import 'package:zephyr/widgets/comic_cover_transition.dart'
-    show ComicCoverObstacle;
 import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.dart';
@@ -568,9 +566,7 @@ class _FolderShelfPageContentState
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 160),
               opacity: _navVisible ? 1 : 0,
-              child: ComicCoverObstacle(
-                child: _buildNavMenuButton(context, state),
-              ),
+              child: _buildNavMenuButton(context, state),
             ),
           ),
         ),
@@ -588,9 +584,7 @@ class _FolderShelfPageContentState
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 160),
               opacity: pillHidden ? 0 : 1,
-              child: ComicCoverObstacle(
-                child: _buildBreadcrumbPill(context, state),
-              ),
+              child: _buildBreadcrumbPill(context, state),
             ),
           ),
         ),

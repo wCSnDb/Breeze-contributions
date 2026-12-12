@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/type/enum.dart';
@@ -110,9 +113,9 @@ class _ListPage extends StatelessWidget {
                       from: 'test',
                       width: 120,
                       height: 160,
-                      foreground: KeyedSubtree(
+                      foreground: ColoredBox(
                         key: _foregroundKey,
-                        child: SizedBox.expand(),
+                        color: Color(0xFF00FF00),
                       ),
                     ),
                   ),
@@ -177,6 +180,82 @@ class _DeepPage extends StatelessWidget {
 }
 
 void main() {
+  testWidgets('未登记且忽略点击的前景在封面起飞和落回时仍按原顺序绘制', (tester) async {
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: _app(
+          home: Stack(
+            fit: StackFit.expand,
+            children: [
+              _ListPage(holder: _FlightHolder(), topPadding: 360),
+              const Positioned(
+                left: 370,
+                top: 440,
+                width: 40,
+                height: 40,
+                child: IgnorePointer(
+                  child: ClipOval(child: ColoredBox(color: Color(0xFFFF0000))),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final scope = tester.element(
+      find.ancestor(of: find.byKey(_cardKey), matching: find.byType(Builder)).first,
+    );
+    final flight = CoverWidget.flightFrom(scope);
+    final navigator = Navigator.of(scope);
+    // 透明详情路由排除平台转场颜色影响，只验证封面与真实前景的合成顺序。
+    navigator.push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        transitionDuration: const Duration(milliseconds: 400),
+        reverseTransitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (context, _, _) => ComicCoverTransition(
+          flight: flight,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: flight.destination(context, const SizedBox(width: 120, height: 160)),
+          ),
+        ),
+      ),
+    );
+    Future<void> checkFrame() async {
+      final layer = boundary.currentContext!.findRenderObject()!
+          as RenderRepaintBoundary;
+      final pixels = await tester.runAsync(() async {
+        final image = await layer.toImage();
+        try {
+          return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        } finally {
+          image.dispose();
+        }
+      });
+      int rgba(int x, int y) => pixels!.getUint32((y * layer.size.width.toInt() + x) * 4);
+      // 圆内仍是红色，圆角外仍能看到移动的绿色封面，不能按矩形挖空。
+      expect(rgba(390, 460), 0xFF0000FF);
+      expect(rgba(372, 442), 0x00FF00FF);
+      expect(tester.getTopLeft(find.byKey(_foregroundKey).first).dx,
+          lessThan(flight.start!.left));
+    }
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 24));
+    await checkFrame();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 260));
+    await checkFrame();
+    await tester.pumpAndSettle();
+    expect(_sourceOpacity(tester), 1);
+  });
+
   testWidgets('普通进出详情页时封面飞回原卡片', (tester) async {
     final holder = _FlightHolder();
     await tester.pumpWidget(
@@ -205,9 +284,9 @@ void main() {
 
     await tester.tap(find.text('pop_detail'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 40));
 
-    // 正常退栈：飞行卡片在场，详情封面交给飞行卡片绘制。
+    // 刚开始退栈，尚未进入靠近列表的交接区间。
     expect(flight.returnInvalidated, isFalse);
     expect(_foregroundCopies(tester), baseline + 1);
     expect(_detailCoverOpacity(tester), 0);

@@ -346,20 +346,18 @@ class _ComicInfoState extends ConsumerState<_ComicInfo>
           Widget buildReadFab() {
             return BlocBuilder<StringSelectCubit, String>(
               builder: (context, stringSelectDate) {
-                return ComicCoverObstacle(
-                  child: _ReadActionButton(
-                    hasHistory: stringSelectDate.isNotEmpty,
-                    activation: _contentOpacity,
-                    onPressed: status == GetComicInfoStatus.success
-                        ? () => goToComicRead(
-                            context,
-                            _comicId,
-                            widget.type,
-                            comicInfoDyn,
-                            widget.from,
-                          )
-                        : null,
-                  ),
+                return _ReadActionButton(
+                  hasHistory: stringSelectDate.isNotEmpty,
+                  activation: _contentOpacity,
+                  onPressed: status == GetComicInfoStatus.success
+                      ? () => goToComicRead(
+                          context,
+                          _comicId,
+                          widget.type,
+                          comicInfoDyn,
+                          widget.from,
+                        )
+                      : null,
                 );
               },
             );
