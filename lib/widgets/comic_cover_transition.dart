@@ -165,6 +165,8 @@ class ComicCoverFlight {
   final double radius;
   final _pageKey = GlobalKey();
   final _targetKey = GlobalKey();
+  WeakReference<_RenderCoverSurface>? _listBody;
+  WeakReference<RenderAbstractViewport>? _detailBody;
 
   static Rect? bounds(BuildContext? context, {RenderObject? ancestor}) {
     if (context == null || !context.mounted) return null;
@@ -235,6 +237,8 @@ class ComicCoverFlight {
     if (element == null || page == null) return;
     final rect = bounds(element, ancestor: page);
     if (rect != null) _targetAnchor = scrollAnchor(element, rect);
+    final viewport = RenderAbstractViewport.maybeOf(element.findRenderObject());
+    if (viewport != null) _detailBody = WeakReference(viewport);
   }
 
   Widget destination(BuildContext context, Widget child) {
@@ -326,7 +330,10 @@ class _RenderSourceMotion extends RenderProxyBox {
   void updateFlight(ComicCoverFlight? flight, _RenderCoverSurface? host) {
     if (flight == null && _flight == null) return;
     // 卡片通常在独立的 RepaintBoundary 内，列表也需要在同一帧重绘。
-    if (surface != host) surface?.markNeedsPaint();
+    if (surface != host || _flight != flight) {
+      surface?.markNeedsPaint();
+      flight?._listBody = host == null ? null : WeakReference(host);
+    }
     surface = host;
     host?.markNeedsPaint();
     final wasLive = alwaysNeedsCompositing;
@@ -615,7 +622,8 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
               final origin = overlay?.localToGlobal(Offset.zero) ?? Offset.zero;
               final anchor = flight.sourceAnchor?.call();
               // 滚回初始偏移的那一帧也要使用当前位置，不能切回旧布局。
-              flight._followingScroll = returning &&
+              flight._followingScroll =
+                  returning &&
                   anchor != null &&
                   (flight._followingScroll || anchor.bounds != flight.start);
               final scrolled = flight._followingScroll;
@@ -644,7 +652,16 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                 inPlace ? rect.shift(origin) : null,
                 returning,
               );
-              flight._sourceClip = clip?.bounds.shift(origin);
+              // 横向书单的标题可以跨越，列表内容区上方的固定顶栏不能跨越。
+              final list = returning ? flight._listBody?.target : null;
+              final top = list != null && list.attached && list.hasSize
+                  ? list.localToGlobal(Offset.zero).dy - origin.dy
+                  : 0.0;
+              final area = clip?.bounds ?? viewport;
+              final listArea = top > area.top ? Rect.fromLTRB(area.left, top, area.right, area.bottom) : area;
+              flight._sourceClip = listArea == viewport
+                  ? null
+                  : listArea.shift(origin);
               final flyingCard = Opacity(
                 opacity: opacity,
                 child: DecoratedBox(
@@ -676,15 +693,17 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   ),
                 ),
               );
-              return ClipRect(
-                clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
-                clipper: clip,
-                child: Stack(
-                  children: [
-                    Positioned.fromRect(rect: rect, child: flyingCard),
-                  ],
-                ),
+              final layer = Stack(
+                children: [Positioned.fromRect(rect: rect, child: flyingCard)],
               );
+              if (returning) {
+                return ClipPath(
+                  clipBehavior: Clip.hardEdge,
+                  clipper: _ReturnClip(area, listArea, flight._detailBody?.target, origin),
+                  child: layer,
+                );
+              }
+              return clip == null ? layer : ClipRect(clipper: clip, child: layer);
             },
           ),
         ),
@@ -737,4 +756,42 @@ class _FlightClip extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_FlightClip oldClipper) => oldClipper.bounds != bounds;
+}
+
+// iOS 横滑时两页同时可见。绘制时再取详情滚动区的位置，只在它实际覆盖的
+// 那段宽度内使用详情页的顶栏边界，露出的列表仍沿用自己的顶栏高度。
+class _ReturnClip extends CustomClipper<Path> {
+  const _ReturnClip(this.area, this.listArea, this.detail, this.origin);
+
+  final Rect area;
+  final Rect listArea;
+  final RenderAbstractViewport? detail;
+  final Offset origin;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final view = detail;
+    if (view == null || !view.attached) return path..addRect(listArea);
+    final body = MatrixUtils.transformRect(
+      view.getTransformTo(null),
+      view.paintBounds,
+    ).shift(-origin);
+    final left = math.max(area.left, body.left);
+    final right = math.min(area.right, body.right);
+    if (right <= left || body.top == listArea.top) return path..addRect(listArea);
+    void add(double x, double y, double end) {
+      if (end > x && area.bottom > y) {
+        path.addRect(Rect.fromLTRB(x, y, end, area.bottom));
+      }
+    }
+
+    add(area.left, listArea.top, left);
+    add(left, math.max(area.top, body.top), right);
+    add(right, listArea.top, area.right);
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_ReturnClip oldClipper) => true;
 }

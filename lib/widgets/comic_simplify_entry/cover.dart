@@ -57,7 +57,11 @@ class CoverWidget extends StatefulWidget {
         final start = ComicCoverFlight.bounds(element);
         final anchor = start == null
             ? null
-            : ComicCoverFlight.scrollAnchor(element, start, trackViewport: true);
+            : ComicCoverFlight.scrollAnchor(
+                element,
+                start,
+                trackViewport: true,
+              );
         final screen = Offset.zero & MediaQuery.sizeOf(element);
         final picture = state._pictureInfo;
         final ref = WeakReference(state);
