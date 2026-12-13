@@ -226,7 +226,8 @@ class _CoverWidgetState extends State<CoverWidget> {
       : null;
 
   double get _radius =>
-      widget.cornerRadius ?? (widget.roundedCorner ? kComicCardBorderRadius : 0.0);
+      widget.cornerRadius ??
+      (widget.roundedCorner ? kComicCardBorderRadius : 0.0);
 
   @override
   Widget build(BuildContext context) {

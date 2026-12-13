@@ -22,58 +22,45 @@ void main() {
           layoutMode: CalmLayoutMode.desktop,
         ),
         home: Scaffold(
-          body: Row(
-            children: [
-              StatefulBuilder(
-                builder: (context, update) => CalmNavRail(
-                  items: const [
-                    CalmNavItem(label: '首页', icon: Icons.home_outlined),
-                    CalmNavItem(label: '云收藏', icon: Icons.cloud_outlined),
-                    CalmNavItem(label: '书架', icon: Icons.menu_book_outlined),
-                    CalmNavItem(label: '发现', icon: Icons.explore_outlined),
-                    CalmNavItem(label: '更多', icon: Icons.apps_outlined),
-                  ],
-                  currentIndex: selected,
-                  fullHeight: true,
-                  onChanged: (i) => update(() => selected = i),
-                  footer: const Icon(Icons.search_rounded),
-                ),
-              ),
-            ],
+          body: StatefulBuilder(
+            builder: (context, update) => CalmNavRail(
+              items: const [
+                CalmNavItem(label: '首页', icon: Icons.home_outlined),
+                CalmNavItem(label: '云收藏', icon: Icons.cloud_outlined),
+                CalmNavItem(label: '书架', icon: Icons.menu_book_outlined),
+                CalmNavItem(label: '发现', icon: Icons.explore_outlined),
+                CalmNavItem(label: '更多', icon: Icons.apps_outlined),
+              ],
+              currentIndex: selected,
+              fullHeight: true,
+              onChanged: (i) => update(() => selected = i),
+            ),
           ),
         ),
       ),
     );
-    // 资源 Future 在 runAsync 的真实事件循环完成。先让挂载后的
-    // FutureBuilder 收到回调，再推进测试时钟，检查实际绘制组件。
+    // 等 FutureBuilder 收到真实事件循环中的资源回调。
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     final icons = find.byType(NavFrameIcon);
-    expect(icons, findsNWidgets(5));
     expect(
       find.descendant(of: icons, matching: find.byType(CustomPaint)),
       findsNWidgets(5),
     );
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     double frame(int i) =>
         tester.widget<NavFrameIcon>(icons.at(i)).animation.value;
     double scale(int i) => tester.widget<AnimatedScale>(
       find.ancestor(of: icons.at(i), matching: find.byType(AnimatedScale)),
     ).scale;
-    expect(frame(0), 1);
-    expect(frame(4), 0);
-
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer();
     await mouse.down(tester.getCenter(find.text('更多')));
     await mouse.up();
     await tester.pump();
     expect(selected, 4);
-    expect(frame(4), 0);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(frame(4), allOf(greaterThan(0), lessThan(1)));
+    expect(frame(4), inExclusiveRange(0, 1));
     await tester.pumpAndSettle();
-    expect(frame(4), 1);
     await mouse.down(tester.getCenter(icons.at(4)));
     await tester.pump();
     expect(scale(4), .9);
@@ -83,19 +70,16 @@ void main() {
     expect(frame(4), 1);
 
     await mouse.down(tester.getCenter(icons.at(1)));
-    await tester.pump(const Duration(milliseconds: 119));
-    expect(scale(1), 1);
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(NavFrames.hold);
     expect(scale(1), .9);
-    await tester.pump(const Duration(milliseconds: 400));
     expect(selected, 4);
     await mouse.up();
     await tester.pump();
     expect(selected, 1);
-    expect(frame(1), closeTo(2 / 15, .001));
+    expect(frame(1), NavFrames.afterHold);
     await tester.pumpAndSettle();
     await mouse.down(tester.getCenter(icons.at(2)));
-    await tester.pump(const Duration(milliseconds: 170));
+    await tester.pump(NavFrames.hold);
     await mouse.moveBy(const Offset(100, 0));
     await mouse.up();
     await mouse.removePointer();

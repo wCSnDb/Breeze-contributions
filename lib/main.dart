@@ -254,11 +254,7 @@ void _showStartupFailure(Object error, StackTrace stackTrace) {
   }
 }
 
-bool previewBottomNav = false;
-
 Future<void> main(List<String> args) async {
-  previewBottomNav =
-      BreezePlatform.isWindows && args.contains('--preview-bottom-nav');
   // 1. 基础初始化
   WidgetsFlutterBinding.ensureInitialized();
   // 兜底处理器要在平台插件/业务初始化之前就位：任何启动失败都能显示页面，

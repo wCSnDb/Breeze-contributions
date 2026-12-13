@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/mobile_nav_metrics.dart';
-import 'package:zephyr/ui/components/nav_frames.dart';
 import 'package:zephyr/page/mobile_nav_strip.dart';
 import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/page/search/widget/searchable_list_scaffold.dart';
+import 'package:zephyr/ui/components/nav_frames.dart';
 import 'package:zephyr/ui/ui.dart';
 
 class _MountTracker extends StatefulWidget {
@@ -33,7 +33,9 @@ class _MountTrackerState extends State<_MountTracker> {
 }
 
 class _TabHost extends StatefulWidget {
-  const _TabHost({required this.mountedLabels});
+  const _TabHost({required this.mountedLabels, this.legacy = false});
+
+  final bool legacy;
 
   final List<String> mountedLabels;
 
@@ -48,6 +50,7 @@ class _TabHostState extends State<_TabHost> {
   Widget build(BuildContext context) {
     return MobileTabScaffold(
       index: _index,
+      useLegacyNavBar: widget.legacy,
       exitOnBack: false,
       onChanged: (next) => setState(() => _index = next),
       items: const [
@@ -91,51 +94,29 @@ void main() {
   for (final legacy in [false, true]) {
     testWidgets('底栏点击、长按、复位和取消 legacy=$legacy', (tester) async {
       eInkInstantRoutes = false;
-      var selected = 0;
       await tester.pumpWidget(
         MaterialApp(
           theme: _theme(),
-          home: Scaffold(
-            bottomNavigationBar: SizedBox(
-              height: legacy ? 60 : 54,
-              child: StatefulBuilder(
-                builder: (context, update) => MobileNavStrip(
-                  items: const [
-                    CalmNavItem(label: '首页', icon: Icons.home_outlined),
-                    CalmNavItem(label: '更多', icon: Icons.apps_outlined),
-                  ],
-                  currentIndex: selected,
-                  instant: false,
-                  legacy: legacy,
-                  onTap: (i) => update(() => selected = i),
-                ),
-              ),
-            ),
-          ),
+          home: _TabHost(mountedLabels: [], legacy: legacy),
         ),
       );
       await tester.pumpAndSettle();
-      final target = find.byKey(const ValueKey('nav-scale-1')).first;
-      double scale() => tester.widget<AnimatedScale>(target).scale;
-      double frame() => tester
-          .widget<NavFrameIcon>(
-            find
-                .descendant(of: target, matching: find.byType(NavFrameIcon))
-                .first,
-          )
-          .animation
-          .value;
+      final icons = find.byType(NavFrameIcon);
+      final target = icons.at(1);
+      double scale() => tester.widget<AnimatedScale>(
+        find.ancestor(of: target, matching: find.byType(AnimatedScale)),
+      ).scale;
+      double frame() => tester.widget<NavFrameIcon>(target).animation.value;
       final gesture = await tester.startGesture(tester.getCenter(target));
       await tester.pump(const Duration(milliseconds: 119));
       expect(scale(), 1);
       await tester.pump(const Duration(milliseconds: 1));
       expect(scale(), .9);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(selected, 0);
+      expect(find.text('page:cloud'), findsNothing);
       expect(scale(), .9);
       await gesture.up();
       await tester.pump();
-      expect(selected, 1);
       expect(frame(), closeTo(2 / 15, .001));
       await tester.pumpAndSettle();
       final repeat = await tester.startGesture(tester.getCenter(target));
@@ -145,19 +126,16 @@ void main() {
       await tester.pump();
       expect(scale(), 1);
       expect(frame(), 1);
-      final home = find.byKey(const ValueKey('nav-scale-0')).first;
+      final home = icons.first;
       final cancel = await tester.startGesture(tester.getCenter(home));
-      await tester.pump(const Duration(milliseconds: 180));
+      await tester.pump(NavFrames.hold);
       await cancel.cancel();
       await tester.pumpAndSettle();
-      expect(selected, 1);
+      expect(find.text('page:cloud'), findsOneWidget);
       await tester.tap(home);
       await tester.pump();
-      expect(selected, 0);
-      final first = tester.widget<NavFrameIcon>(
-        find.descendant(of: home, matching: find.byType(NavFrameIcon)).first,
-      );
-      expect(first.animation.value, 0);
+      expect(tester.widget<NavFrameIcon>(home).animation.value, 0);
+      expect(find.text('page:home'), findsOneWidget);
       await tester.pumpAndSettle();
     });
   }
@@ -323,17 +301,13 @@ void main() {
     expect(box.widthFactor, closeTo(1 / 3, 1e-6));
     final pillWidth3 = tester.getSize(find.byType(BackdropFilter)).width;
 
-    var align = tester.widget<Align>(
-      find.byKey(const ValueKey('mobile-indicator')),
-    );
-    expect(align.alignment, const AlignmentDirectional(-1.0, 0));
+    final indicator = find.byKey(const ValueKey('mobile-indicator'));
+    AlignmentGeometry alignment() => tester.widget<Align>(indicator).alignment;
+    expect(alignment(), const AlignmentDirectional(-1.0, 0));
 
     await tester.tap(find.text('Tab 1'));
     await tester.pumpAndSettle();
-    align = tester.widget<Align>(
-      find.byKey(const ValueKey('mobile-indicator')),
-    );
-    expect(align.alignment, const AlignmentDirectional(0.0, 0));
+    expect(alignment(), const AlignmentDirectional(0.0, 0));
 
     await tester.pumpWidget(buildWithCount(5));
     await tester.pumpAndSettle();
@@ -347,10 +321,7 @@ void main() {
 
     await tester.tap(find.text('Tab 4'));
     await tester.pumpAndSettle();
-    align = tester.widget<Align>(
-      find.byKey(const ValueKey('mobile-indicator')),
-    );
-    expect(align.alignment, const AlignmentDirectional(1.0, 0));
+    expect(alignment(), const AlignmentDirectional(1.0, 0));
 
     final selectedRect = tester.getRect(find.text('Tab 4'));
     final unselectedRect = tester.getRect(find.text('Tab 0'));

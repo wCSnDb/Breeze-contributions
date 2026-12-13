@@ -175,11 +175,10 @@ class _NavigationBarState extends ConsumerState<NavigationBar> {
       updateInterval: Duration(seconds: 1),
       child: Builder(
         builder: (context) {
-          if (!previewBottomNav &&
-              (isTablet(context) ||
-                  BreezePlatform.isWindows ||
-                  BreezePlatform.isLinux ||
-                  BreezePlatform.isMacOS)) {
+          if (isTablet(context) ||
+              BreezePlatform.isWindows ||
+              BreezePlatform.isLinux ||
+              BreezePlatform.isMacOS) {
             return _buildTabletLayout(
               pageList: pageList,
               navItems: navItems,
