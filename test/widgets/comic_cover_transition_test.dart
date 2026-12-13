@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -383,12 +384,14 @@ void main() {
     await checkFrame(landed: true);
   }
 
-  testWidgets('返回横滑时两侧顶栏都在封面上方，露出的列表内容不被误裁', (tester) async {
+  Future<void> checkTopBars(WidgetTester tester, {required bool swipe}) async {
     final boundary = GlobalKey();
     final scroll = ScrollController(initialScrollOffset: 170);
     addTearDown(scroll.dispose);
-    Widget bar(double height, Color color) =>
-        SizedBox(height: height, child: ColoredBox(color: color));
+    Widget bar(double height, Color color) => SizedBox(
+      height: height,
+      child: ColoredBox(color: color),
+    );
     await tester.pumpWidget(
       RepaintBoundary(
         key: boundary,
@@ -397,7 +400,11 @@ void main() {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               bar(56, const Color(0xFFFF0000)),
-              Expanded(child: ComicCoverSurface(child: _ListPage(holder: _FlightHolder()))),
+              Expanded(
+                child: ComicCoverSurface(
+                  child: _ListPage(holder: _FlightHolder()),
+                ),
+              ),
             ],
           ),
         ),
@@ -406,34 +413,86 @@ void main() {
     final scope = tester.element(find.byType(_ListPage));
     final flight = CoverWidget.flightFrom(scope);
     final nav = Navigator.of(scope);
+    final detail = ComicCoverTransition(
+      flight: flight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          bar(96, const Color(0xFF0000FF)),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: scroll,
+              child: Column(
+                children: [
+                  Builder(
+                    builder: (context) => flight.destination(
+                      context,
+                      const SizedBox(width: 120, height: 160),
+                    ),
+                  ),
+                  const SizedBox(height: 800),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (swipe) {
+      nav.push<void>(CupertinoPageRoute<void>(builder: (_) => detail));
+      await tester.pumpAndSettle();
+      Future<TestGesture> drag() async {
+        final gesture = await tester.startGesture(const Offset(2, 300));
+        await gesture.moveBy(const Offset(30, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(120, 0));
+        await tester.pump();
+        expect(nav.userGestureInProgress, isTrue);
+        return gesture;
+      }
+
+      Future<void> checkBar() async {
+        final rect = tester.getRect(find.byType(ComicCoverPreview));
+        final x = rect.center.dx.round();
+        expect(rect.contains(Offset(x.toDouble(), 76)), isTrue);
+        final pixels = await readPixels(tester, boundary);
+        expect(pixels(x, 76), 0x0000FFFF);
+      }
+
+      final cancel = await drag();
+      await checkBar();
+      await cancel.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      await checkBar();
+      await cancel.up();
+      await tester.pumpAndSettle();
+      expect(nav.canPop(), isTrue);
+      expect(flight.returnInvalidated, isFalse);
+
+      final finish = await drag();
+      await checkBar();
+      await finish.moveBy(const Offset(400, 0));
+      await tester.pump();
+      await finish.up();
+      await tester.pumpAndSettle();
+      expect(nav.canPop(), isFalse);
+      expect(_sourceOpacity(tester), 1);
+      expect(_foregroundCopies(tester), 1);
+      return;
+    }
+
     nav.push<void>(
       PageRouteBuilder<void>(
         opaque: false,
         reverseTransitionDuration: const Duration(milliseconds: 400),
         transitionsBuilder: (_, animation, _, child) => SlideTransition(
-          position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
+          position: Tween(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(animation),
           child: child,
         ),
-        pageBuilder: (_, _, _) => ComicCoverTransition(
-          flight: flight,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              bar(96, const Color(0xFF0000FF)),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scroll,
-                  child: Column(
-                    children: [
-                      Builder(builder: (context) => flight.destination(context, const SizedBox(width: 120, height: 160))),
-                      const SizedBox(height: 800),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        pageBuilder: (_, _, _) => detail,
       ),
     );
     await tester.pumpAndSettle();
@@ -446,6 +505,14 @@ void main() {
     expect(pixels(370, 76) >> 24, lessThan(120));
     await tester.pumpAndSettle();
     expect(_sourceOpacity(tester), 1);
+  }
+
+  testWidgets('返回横滑时两侧顶栏都在封面上方，露出的列表内容不被误裁', (tester) async {
+    await checkTopBars(tester, swipe: false);
+  });
+
+  testWidgets('手拖返回时保持顶栏可见，拖回取消后还能再次侧滑退出', (tester) async {
+    await checkTopBars(tester, swipe: true);
   });
 
   testWidgets('返回途中滚动嵌套书单，封面不被旧行裁切也不落后一帧', (tester) async {

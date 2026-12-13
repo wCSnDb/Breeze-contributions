@@ -187,7 +187,7 @@ jobs:
       - name: Analyze
         id: analyze
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_follow/view/comic_follow_page.dart lib/page/comic_info/view/comic_info.dart lib/page/comic_list/view/plugin_comic_grid_sliver.dart lib/page/discover/view/discover_scheme_renderer.dart lib/page/search_aggregate/view/search_aggregate_result_page.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/search_result/view/search_result_page.dart lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart lib/widgets/comic_simplify_entry/comic_simplify_entry.dart test/widgets/comic_cover_transition_test.dart test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart > analysis.txt 2>&1 || { cat analysis.txt; exit 1; }
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_follow/view/comic_follow_page.dart lib/page/comic_info/view/comic_info.dart lib/page/comic_list/view/plugin_comic_grid_sliver.dart lib/page/discover/view/discover_scheme_renderer.dart lib/page/search_aggregate/view/search_aggregate_result_page.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/search_result/view/search_result_page.dart lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart lib/page/comic_info/widgets/cover.dart lib/widgets/comic_simplify_entry/comic_simplify_entry.dart test/widgets/comic_cover_transition_test.dart test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart > analysis.txt 2>&1 || { cat analysis.txt; exit 1; }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -195,7 +195,7 @@ jobs:
           path: analysis.txt
       - name: Check patch formatting
         run: |
-          dart format lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_follow/view/comic_follow_page.dart lib/page/comic_info/view/comic_info.dart lib/page/comic_list/view/plugin_comic_grid_sliver.dart lib/page/discover/view/discover_scheme_renderer.dart lib/page/search_aggregate/view/search_aggregate_result_page.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/search_result/view/search_result_page.dart lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart lib/widgets/comic_simplify_entry/comic_simplify_entry.dart test/widgets/comic_cover_transition_test.dart test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart
+          dart format lib/page/bookshelf/widgets/folder_shelf_page.dart lib/page/comic_follow/view/comic_follow_page.dart lib/page/comic_info/view/comic_info.dart lib/page/comic_list/view/plugin_comic_grid_sliver.dart lib/page/discover/view/discover_scheme_renderer.dart lib/page/search_aggregate/view/search_aggregate_result_page.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/search_result/view/search_result_page.dart lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart lib/page/comic_info/widgets/cover.dart lib/widgets/comic_simplify_entry/comic_simplify_entry.dart test/widgets/comic_cover_transition_test.dart test/widgets/calm_nav_rail_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart
           git diff -- '*.dart' > formatting.patch
       - uses: actions/upload-artifact@v6
         with:
@@ -213,14 +213,14 @@ jobs:
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
           cp lib/widgets/comic_cover_transition.dart "$RUNNER_TEMP/fixed.dart"
-          cp lib/widgets/comic_simplify_entry/cover.dart "$RUNNER_TEMP/fixed-card.dart"
-          git restore --source=HEAD~2 --worktree -- lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart
-          if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '返回横滑时两侧顶栏' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
+          cp lib/page/comic_info/widgets/cover.dart "$RUNNER_TEMP/fixed-card.dart"
+          git restore --source=HEAD^ --worktree -- lib/widgets/comic_cover_transition.dart lib/page/comic_info/widgets/cover.dart
+          if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '手拖返回时保持顶栏' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
             echo 'Previous result: passed'
           else
             echo 'Previous result: failed'
             tail -n 48 "$RUNNER_TEMP/before.log"
           fi
           cp "$RUNNER_TEMP/fixed.dart" lib/widgets/comic_cover_transition.dart
-          cp "$RUNNER_TEMP/fixed-card.dart" lib/widgets/comic_simplify_entry/cover.dart
+          cp "$RUNNER_TEMP/fixed-card.dart" lib/page/comic_info/widgets/cover.dart
           flutter test test/widgets/comic_cover_transition_test.dart test/widgets/comic_card_shadow_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart test/widgets/calm_nav_rail_test.dart --reporter expanded
