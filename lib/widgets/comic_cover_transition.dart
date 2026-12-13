@@ -804,8 +804,9 @@ class _ReturnClip extends CustomClipper<Path> {
     ).shift(-origin);
     final left = math.max(area.left, body.left);
     final right = math.min(area.right, body.right);
-    if (right <= left || body.top == listArea.top)
+    if (right <= left || body.top == listArea.top) {
       return path..addRect(listArea);
+    }
     void add(double x, double y, double end) {
       if (end > x && area.bottom > y) {
         path.addRect(Rect.fromLTRB(x, y, end, area.bottom));

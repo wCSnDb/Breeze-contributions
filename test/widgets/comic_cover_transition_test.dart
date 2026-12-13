@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -439,7 +438,12 @@ void main() {
       ),
     );
     if (swipe) {
-      nav.push<void>(CupertinoPageRoute<void>(builder: (_) => detail));
+      nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => detail,
+          allowSnapshotting: false,
+        ),
+      );
       await tester.pumpAndSettle();
       Future<TestGesture> drag() async {
         final gesture = await tester.startGesture(const Offset(2, 300));
@@ -511,9 +515,11 @@ void main() {
     await checkTopBars(tester, swipe: false);
   });
 
-  testWidgets('手拖返回时保持顶栏可见，拖回取消后还能再次侧滑退出', (tester) async {
-    await checkTopBars(tester, swipe: true);
-  });
+  testWidgets(
+    '手拖返回时保持顶栏可见，拖回取消后还能再次侧滑退出',
+    (tester) => checkTopBars(tester, swipe: true),
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
 
   testWidgets('返回途中滚动嵌套书单，封面不被旧行裁切也不落后一帧', (tester) async {
     final boundary = GlobalKey();
