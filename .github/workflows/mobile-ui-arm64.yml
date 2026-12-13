@@ -1,0 +1,102 @@
+name: Breeze navigation and cover transitions - iOS arm64
+on:
+  push:
+    branches: [codex/test-ios-e5bc83b5]
+
+permissions:
+  contents: read
+
+env:
+  BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  ios-from-host:
+    runs-on: macos-26-intel
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Verify matching official iOS host and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=a75e81dfdfe00dbf1857edcbc7fa48ff384bf947
+          git diff --exit-code "$base" HEAD -- ios rust hook .fvmrc pubspec.lock asset ':(exclude)asset/nav.frames'
+          git show "$base:pubspec.yaml" > "$RUNNER_TEMP/pubspec.yaml"
+          sed '/^    - asset\/nav.frames$/d' pubspec.yaml | cmp - "$RUNNER_TEMP/pubspec.yaml"
+          gh api repos/breeze-project-org/Breeze/actions/artifacts/16593690680/zip > host.zip
+          echo 'a60010409244c1b967406e029664a0aa4c2bdb5e48210ccfb80bda2eb38bc394  host.zip' | shasum -a 256 -c -
+          unzip -q host.zip
+          mv Breeze-iOS.ipa host.ipa
+          echo '7d864abf3f4fb04195487c84d8522392ea3e17d35f249dd69ab4dde1c9016974  host.ipa' | shasum -a 256 -c -
+          unzip -q host.ipa
+          lipo Payload/Runner.app/Runner -verify_arch arm64
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+      - name: Verify Flutter engine UUID and build ARM64 AOT
+        run: |
+          set -euo pipefail
+          flutter precache --ios
+          flutter pub get --enforce-lockfile
+          engine="$FLUTTER_ROOT/bin/cache/artifacts/engine/ios-release/Flutter.xcframework/ios-arm64/Flutter.framework/Flutter"
+          host="$(dwarfdump --uuid Payload/Runner.app/Frameworks/Flutter.framework/Flutter | awk '/\(arm64\)/{print $2}')"
+          sdk="$(dwarfdump --uuid "$engine" | awk '/\(arm64\)/{print $2}')"
+          echo "Device Flutter UUIDs $host $sdk"
+          test -n "$host" && test "$host" = "$sdk" || exit 1
+          flutter assemble --output=build/ios-aot \
+            -dTargetPlatform=ios -dBuildMode=release -dIosArchs=arm64 \
+            -dSdkRoot="$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -dTrackWidgetCreation=false aot_assembly_release
+          images=(.dart_tool/flutter_build/*/App.framework/App)
+          test "${#images[@]}" = 1
+          lipo "${images[0]}" -verify_arch arm64
+          framework=Payload/Runner.app/Frameworks/App.framework
+          cp "${images[0]}" "$framework/App"
+          cmp "${images[0]}" "$framework/App"
+      - name: Add vector frames and index the new asset using Flutter's codec
+        run: |
+          set -euo pipefail
+          framework=Payload/Runner.app/Frameworks/App.framework
+          assets="$framework/flutter_assets"
+          cp asset/nav.frames "$assets/asset/nav.frames"
+          cmp "$assets/asset/nav.frames" asset/nav.frames
+          cat > "$RUNNER_TEMP/index.dart" <<'DART'
+          import 'dart:io';
+          import 'dart:typed_data';
+          import 'package:standard_message_codec/standard_message_codec.dart';
+          void main(List<String> args) {
+            const codec = StandardMessageCodec();
+            final file = File(args.single);
+            Map read() => codec.decodeMessage(ByteData.sublistView(file.readAsBytesSync())) as Map;
+            final manifest = read();
+            const key = 'asset/nav.frames';
+            manifest[key] = [{'asset': key}];
+            final bytes = codec.encodeMessage(manifest)!;
+            file.writeAsBytesSync(Uint8List.sublistView(bytes));
+            final check = read();
+            if (check.length != manifest.length || check[key].single['asset'] != key) exit(1);
+          }
+          DART
+          tools="$FLUTTER_ROOT/packages/flutter_tools"
+          if [ ! -f "$tools/.dart_tool/package_config.json" ]; then
+            (cd "$tools" && dart pub get)
+          fi
+          dart --packages="$tools/.dart_tool/package_config.json" "$RUNNER_TEMP/index.dart" "$assets/AssetManifest.bin"
+          codesign --force --sign - "$framework"
+          codesign --verify "$framework"
+          zip -qry Breeze-iOS.ipa Payload
+          unzip -tq Breeze-iOS.ipa
+          shasum -a 256 Breeze-iOS.ipa | tee SHA256.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ios-ipa
+          path: |
+            Breeze-iOS.ipa
+            SHA256.txt
+          if-no-files-found: error
