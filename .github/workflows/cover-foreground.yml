@@ -213,12 +213,14 @@ jobs:
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
           cp lib/widgets/comic_cover_transition.dart "$RUNNER_TEMP/fixed.dart"
-          git show HEAD^:lib/widgets/comic_cover_transition.dart > lib/widgets/comic_cover_transition.dart
-          if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '连续打开推荐后逐层返回' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
+          cp lib/widgets/comic_simplify_entry/cover.dart "$RUNNER_TEMP/fixed-card.dart"
+          git restore --source=HEAD^ --worktree -- lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart
+          if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '返回途中滚动嵌套书单' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
             echo 'Previous result: passed'
           else
             echo 'Previous result: failed'
             tail -n 48 "$RUNNER_TEMP/before.log"
           fi
           cp "$RUNNER_TEMP/fixed.dart" lib/widgets/comic_cover_transition.dart
+          cp "$RUNNER_TEMP/fixed-card.dart" lib/widgets/comic_simplify_entry/cover.dart
           flutter test test/widgets/comic_cover_transition_test.dart test/widgets/comic_card_shadow_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart test/widgets/calm_nav_rail_test.dart --reporter expanded
