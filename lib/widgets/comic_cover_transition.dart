@@ -11,7 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/config/global/global_setting.dart';
 import 'package:zephyr/ui/ui.dart';
 
-typedef CoverScrollAnchor = ({Rect bounds, Rect? viewport}) Function();
+typedef CoverScrollAnchor =
+    ({Rect bounds, Rect? viewport, double? listTop}) Function();
 
 /// 转场绑定点中的卡片。即使多处展示同一本漫画，返回也有独立的目标位置。
 class ComicCoverFlight {
@@ -165,7 +166,6 @@ class ComicCoverFlight {
   final double radius;
   final _pageKey = GlobalKey();
   final _targetKey = GlobalKey();
-  WeakReference<_RenderCoverSurface>? _listBody;
   WeakReference<RenderAbstractViewport>? _detailBody;
 
   static Rect? bounds(BuildContext? context, {RenderObject? ancestor}) {
@@ -210,6 +210,7 @@ class ComicCoverFlight {
     return () {
       var offset = Offset.zero;
       Rect? viewport;
+      double? listTop;
       for (final (ref, initial, view) in positions.reversed) {
         if (view != null) {
           final current = view.shift(offset);
@@ -217,6 +218,9 @@ class ComicCoverFlight {
         }
         final position = ref.target;
         if (position == null || !position.hasPixels) continue;
+        if (view != null && axisDirectionToAxis(position.axisDirection) == Axis.vertical) {
+          listTop ??= view.top + offset.dy;
+        }
         final delta = initial - position.pixels;
         offset += switch (position.axisDirection) {
           AxisDirection.down => Offset(0, delta),
@@ -225,7 +229,7 @@ class ComicCoverFlight {
           AxisDirection.left => Offset(-delta, 0),
         };
       }
-      return (bounds: rect.shift(offset), viewport: viewport);
+      return (bounds: rect.shift(offset), viewport: viewport, listTop: listTop);
     };
   }
 
@@ -330,10 +334,7 @@ class _RenderSourceMotion extends RenderProxyBox {
   void updateFlight(ComicCoverFlight? flight, _RenderCoverSurface? host) {
     if (flight == null && _flight == null) return;
     // 卡片通常在独立的 RepaintBoundary 内，列表也需要在同一帧重绘。
-    if (surface != host || _flight != flight) {
-      surface?.markNeedsPaint();
-      flight?._listBody = host == null ? null : WeakReference(host);
-    }
+    if (surface != host) surface?.markNeedsPaint();
     surface = host;
     host?.markNeedsPaint();
     final wasLive = alwaysNeedsCompositing;
@@ -653,12 +654,11 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                 returning,
               );
               // 横向书单的标题可以跨越，列表内容区上方的固定顶栏不能跨越。
-              final list = returning ? flight._listBody?.target : null;
-              final top = list != null && list.attached && list.hasSize
-                  ? list.localToGlobal(Offset.zero).dy - origin.dy
-                  : 0.0;
+              final top = returning ? anchor?.listTop : null;
               final area = clip?.bounds ?? viewport;
-              final listArea = top > area.top ? Rect.fromLTRB(area.left, top, area.right, area.bottom) : area;
+              final listArea = top != null && top - origin.dy > area.top
+                  ? Rect.fromLTRB(area.left, top - origin.dy, area.right, area.bottom)
+                  : area;
               flight._sourceClip = listArea == viewport
                   ? null
                   : listArea.shift(origin);
@@ -703,7 +703,11 @@ class _ComicCoverTransitionState extends State<ComicCoverTransition> {
                   child: layer,
                 );
               }
-              return clip == null ? layer : ClipRect(clipper: clip, child: layer);
+              return ClipRect(
+                clipBehavior: clip == null ? Clip.none : Clip.hardEdge,
+                clipper: clip,
+                child: layer,
+              );
             },
           ),
         ),

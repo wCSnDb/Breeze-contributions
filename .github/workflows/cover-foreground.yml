@@ -172,7 +172,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
@@ -214,7 +214,7 @@ jobs:
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
           cp lib/widgets/comic_cover_transition.dart "$RUNNER_TEMP/fixed.dart"
           cp lib/widgets/comic_simplify_entry/cover.dart "$RUNNER_TEMP/fixed-card.dart"
-          git restore --source=HEAD^ --worktree -- lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart
+          git restore --source=HEAD~2 --worktree -- lib/widgets/comic_cover_transition.dart lib/widgets/comic_simplify_entry/cover.dart
           if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '返回横滑时两侧顶栏' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
             echo 'Previous result: passed'
           else
