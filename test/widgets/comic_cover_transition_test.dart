@@ -456,7 +456,11 @@ void main() {
       }
 
       Future<void> checkBar() async {
-        final rect = tester.getRect(find.byType(ComicCoverPreview));
+        final preview = find.descendant(
+          of: find.byType(ComicCoverTransition),
+          matching: find.byType(ComicCoverPreview),
+        );
+        final rect = tester.getRect(preview);
         final x = rect.center.dx.round();
         expect(rect.contains(Offset(x.toDouble(), 76)), isTrue);
         final pixels = await readPixels(tester, boundary);
