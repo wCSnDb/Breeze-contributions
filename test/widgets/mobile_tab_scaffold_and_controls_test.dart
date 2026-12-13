@@ -103,9 +103,11 @@ void main() {
       await tester.pumpAndSettle();
       final icons = find.byType(NavFrameIcon);
       final target = icons.at(1);
-      double scale() => tester.widget<AnimatedScale>(
-        find.ancestor(of: target, matching: find.byType(AnimatedScale)),
-      ).scale;
+      double scale() => tester
+          .widget<AnimatedScale>(
+            find.ancestor(of: target, matching: find.byType(AnimatedScale)),
+          )
+          .scale;
       double frame() => tester.widget<NavFrameIcon>(target).animation.value;
       final gesture = await tester.startGesture(tester.getCenter(target));
       await tester.pump(const Duration(milliseconds: 119));

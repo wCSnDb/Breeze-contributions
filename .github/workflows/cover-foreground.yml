@@ -171,6 +171,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
@@ -210,4 +212,13 @@ jobs:
           lib=$(find "$GITHUB_WORKSPACE" -name libwindcore.so -print -quit)
           test -f "$lib"
           export LD_LIBRARY_PATH="$(dirname "$lib"):${LD_LIBRARY_PATH:-}"
+          cp lib/widgets/comic_cover_transition.dart "$RUNNER_TEMP/fixed.dart"
+          git show HEAD^:lib/widgets/comic_cover_transition.dart > lib/widgets/comic_cover_transition.dart
+          if flutter test test/widgets/comic_cover_transition_test.dart --plain-name '连续打开推荐后逐层返回' --reporter expanded > "$RUNNER_TEMP/before.log" 2>&1; then
+            echo 'Previous result: passed'
+          else
+            echo 'Previous result: failed'
+            tail -n 48 "$RUNNER_TEMP/before.log"
+          fi
+          cp "$RUNNER_TEMP/fixed.dart" lib/widgets/comic_cover_transition.dart
           flutter test test/widgets/comic_cover_transition_test.dart test/widgets/comic_card_shadow_test.dart test/widgets/mobile_tab_scaffold_and_controls_test.dart test/widgets/calm_nav_rail_test.dart --reporter expanded

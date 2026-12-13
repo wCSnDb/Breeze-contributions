@@ -49,9 +49,11 @@ void main() {
     );
     double frame(int i) =>
         tester.widget<NavFrameIcon>(icons.at(i)).animation.value;
-    double scale(int i) => tester.widget<AnimatedScale>(
-      find.ancestor(of: icons.at(i), matching: find.byType(AnimatedScale)),
-    ).scale;
+    double scale(int i) => tester
+        .widget<AnimatedScale>(
+          find.ancestor(of: icons.at(i), matching: find.byType(AnimatedScale)),
+        )
+        .scale;
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer();
     await mouse.down(tester.getCenter(find.text('更多')));
