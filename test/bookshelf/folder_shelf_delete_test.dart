@@ -262,7 +262,10 @@ void main() {
     );
 
     expect(changes.any((s) => s.isLoading), isFalse);
-    expect(changes.firstWhere((s) => s.comics.isEmpty).folderComicCounts['/A'], 1);
+    expect(
+      changes.firstWhere((s) => s.comics.isEmpty).folderComicCounts['/A'],
+      1,
+    );
     expect(bloc.state.folderComicCounts['/A'], 1);
     expect(bloc.state.nextOffset, 0);
 

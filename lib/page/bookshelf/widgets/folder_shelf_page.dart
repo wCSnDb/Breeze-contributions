@@ -313,6 +313,28 @@ class _FolderShelfPageContentState
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // 同目录增删时在列表重建前记下旧卡位。翻页和跨目录已有各自的过渡。
+    return BlocListener<FolderShelfBloc, FolderShelfState>(
+      listenWhen: (previous, current) =>
+          widget.isActive &&
+          !_changingPath &&
+          !_motion.busy &&
+          _cells.isNotEmpty &&
+          !previous.isLoadingMore &&
+          !current.isLoadingMore &&
+          !current.isLoading &&
+          current.error == null &&
+          previous.currentPath == current.currentPath &&
+          previous.search == current.search &&
+          previous.hideFolders == current.hideFolders &&
+          (previous.folders.length != current.folders.length ||
+              previous.comics.length != current.comics.length),
+      listener: (context, state) => unawaited(_motion.run()),
+      child: _buildShelf(),
+    );
+  }
+
+  Widget _buildShelf() {
     return BlocConsumer<FolderShelfBloc, FolderShelfState>(
       // 选中项变化只刷新底栏和订阅对应 id 的卡片，滑选不重建整张列表。
       buildWhen: (previous, current) =>
@@ -680,9 +702,9 @@ class _FolderShelfPageContentState
   /// 面包屑：返回 / 路径 / 回根。菜单由右端常驻按钮负责，这里不重复放。
   Widget _buildBreadcrumbPill(BuildContext context, FolderShelfState state) {
     final c = context.calm;
+    final buttonSize = max(36.0, context.calmMetrics.iconButtonSize);
     return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(999),
@@ -693,18 +715,17 @@ class _FolderShelfPageContentState
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           CalmIconButton(
+            size: buttonSize,
             icon: Icons.arrow_back_rounded,
             tooltip: t.common.back,
             onPressed: () =>
                 context.read<FolderShelfBloc>().add(const FolderShelfGoBack()),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: 8),
           Expanded(
-            // 路径很长时横向滚动，不把 44px 高的浮条撑成多行。
+            // 路径很长时横向滚动，不把浮条撑成多行。
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              // Center(widthFactor: 1) 让面包屑在 44px 高内垂直居中，
-              // 同时保持自身宽度不撑满。
               child: Center(
                 widthFactor: 1,
                 child: CalmBreadcrumb(
@@ -714,8 +735,9 @@ class _FolderShelfPageContentState
               ),
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: 8),
           CalmIconButton(
+            size: buttonSize,
             icon: Icons.home_rounded,
             tooltip: t.common.root,
             onPressed: () =>

@@ -57,14 +57,16 @@ class _ShelfCellState extends State<_ShelfCell> {
       ),
       builder: (_, child) {
         final inserting =
-            motion.destination == widget.id &&
-            !motion.origins.containsKey(widget.id);
+            motion.ready && !motion.origins.containsKey(widget.id);
         return _Reflow(
           origin: motion.origins[widget.id] ?? motion.expandFrom,
           animation: motion.reflow,
           child: FadeTransition(
             opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation,
-            child: child,
+            child: ScaleTransition(
+              scale: inserting ? motion.appear : kAlwaysCompleteAnimation,
+              child: child,
+            ),
           ),
         );
       },
@@ -122,7 +124,22 @@ class _RenderReflow extends RenderProxyBox {
     final start = _origin;
     if (start != null && animation.value < 1) {
       final delta = start - localToGlobal(Offset.zero);
-      offset += delta * (1 - Curves.easeOutCubic.transform(animation.value));
+      if (delta.distanceSquared > 1) {
+        final t = Curves.easeOutCubic.transform(animation.value);
+        offset += delta * (1 - t);
+        // 沿位移方向轻压，首尾保持原尺寸。只变换绘制，不重新布局封面。
+        final squeeze = .05 * 4 * t * (1 - t);
+        final horizontal = delta.dx.abs() > delta.dy.abs();
+        final sx = horizontal ? 1 - squeeze : 1.0;
+        final sy = horizontal ? 1.0 : 1 - squeeze;
+        context.pushTransform(
+          needsCompositing,
+          offset + Offset(size.width * (1 - sx), size.height * (1 - sy)) * .5,
+          Matrix4.diagonal3Values(sx, sy, 1),
+          super.paint,
+        );
+        return;
+      }
     }
     super.paint(context, offset);
   }
@@ -137,6 +154,7 @@ class _ShelfMotion extends ChangeNotifier {
   // 补位和飞行共享时间轴。目标随补位移动，封面始终落入实际位置。
   final _interval = CurveTween(curve: Curves.linear);
   late final reflow = controller.drive(_interval);
+  late final appear = reflow.drive(Tween<double>(begin: .82, end: 1));
   int get flightMs => 245 + stagger;
   Rect? viewport;
   final images = <PictureInfo, ImageProvider>{};
@@ -172,7 +190,8 @@ class _ShelfMotion extends ChangeNotifier {
     }
   }
 
-  Future<void> run(FolderShelfEvent event) async {
+  /// 不传事件时只为已提交的列表变化补位，不再写库或刷新。
+  Future<void> run([FolderShelfEvent? event]) async {
     if (busy || !page.mounted) return;
     final bloc = page.context.read<FolderShelfBloc>();
     final state = bloc.state;
@@ -190,6 +209,7 @@ class _ShelfMotion extends ChangeNotifier {
         : move?.targetPaths;
     final view = ComicCoverFlight.bounds(page._viewport.currentContext);
     final animate = !MediaQuery.disableAnimationsOf(page.context);
+    if (event == null && (!animate || view == null)) return;
     busy = true;
     notifyListeners();
     try {
@@ -219,7 +239,9 @@ class _ShelfMotion extends ChangeNotifier {
           if (snapshot != null && snapshot.image != null) {
             images[snapshot.picture] = snapshot.image!;
           }
-          if (!(id.folder ? folders : comics).contains(id.key)) continue;
+          if (event == null || !(id.folder ? folders : comics).contains(id.key)) {
+            continue;
+          }
           if (dissolve != null) {
             if (id.folder) expand ??= card.topLeft;
             continue;
@@ -254,24 +276,26 @@ class _ShelfMotion extends ChangeNotifier {
         }
       }
 
-      // 先订阅再派发。让数据库提交和目标目录布局完成后再启动飞行。
-      var loading = false;
-      final completed = bloc.stream.firstWhere((next) {
-        loading |= next.isLoading;
-        if (next.error != null || next.currentPath != state.currentPath) {
-          return true;
+      if (event != null) {
+        // 先订阅再派发。让数据库提交和目标目录布局完成后再启动飞行。
+        var loading = false;
+        final completed = bloc.stream.firstWhere((next) {
+          loading |= next.isLoading;
+          if (next.error != null || next.currentPath != state.currentPath) {
+            return true;
+          }
+          if (dissolve != null) return loading && !next.isLoading;
+          if (create) return next.folders.any((folder) => folder.name == name);
+          return !next.selectionMode;
+        }, orElse: () => state);
+        bloc.add(event);
+        final next = await completed;
+        if (!page.mounted ||
+            !animate ||
+            next.error != null ||
+            next.currentPath != state.currentPath) {
+          return;
         }
-        if (dissolve != null) return loading && !next.isLoading;
-        if (create) return next.folders.any((folder) => folder.name == name);
-        return !next.selectionMode;
-      }, orElse: () => state);
-      bloc.add(event);
-      final next = await completed;
-      if (!page.mounted ||
-          !animate ||
-          next.error != null ||
-          next.currentPath != state.currentPath) {
-        return;
       }
       ready = true;
       notifyListeners();
