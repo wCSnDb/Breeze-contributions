@@ -422,9 +422,13 @@ void main() {
     expect(shelfBlocOf(tester).state.selectionMode, isFalse);
     await tester.runAsync(() async {
       for (final folder in ['f00', 'f01']) {
-        expect(await ComicFolderService.folderSyncIdByPath(
-          '/group/$folder/inner', ComicFolderType.favorite,
-        ), isNotNull);
+        expect(
+          await ComicFolderService.folderSyncIdByPath(
+            '/group/$folder/inner',
+            ComicFolderType.favorite,
+          ),
+          isNotNull,
+        );
       }
     });
   });

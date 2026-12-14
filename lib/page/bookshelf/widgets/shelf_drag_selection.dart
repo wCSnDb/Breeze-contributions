@@ -41,7 +41,8 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
   Timer? _timer;
 
   int? _hit(Offset position) {
-    final page = context.findAncestorStateOfType<_FolderShelfPageContentState>()!;
+    final page = context
+        .findAncestorStateOfType<_FolderShelfPageContentState>()!;
     for (final cell in page._cells) {
       final rect = ComicCoverFlight.bounds(cell.context);
       if (rect != null && rect.contains(position)) return cell.widget.index;
@@ -63,8 +64,11 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     final view = ComicCoverFlight.bounds(context);
     if (view == null) return;
     final dy = _position.dy;
-    final edge = dy < view.top + 56 ? dy - view.top - 56
-        : dy > view.bottom - 88 ? dy - view.bottom + 88 : 0.0;
+    final edge = dy < view.top + 56
+        ? dy - view.top - 56
+        : dy > view.bottom - 88
+        ? dy - view.bottom + 88
+        : 0.0;
     if (edge == 0) {
       _timer?.cancel();
       _timer = null;
@@ -73,14 +77,24 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
         if (!widget.controller.hasClients) return;
         final scroll = widget.controller.position;
         final speed = (_position.dy < view.center.dy
-          ? _position.dy - view.top - 56 : _position.dy - view.bottom + 88);
+            ? _position.dy - view.top - 56
+            : _position.dy - view.bottom + 88);
         final next = (scroll.pixels + (speed * .23).clamp(-18.0, 18.0))
-          .clamp(scroll.minScrollExtent, scroll.maxScrollExtent).toDouble();
+            .clamp(scroll.minScrollExtent, scroll.maxScrollExtent)
+            .toDouble();
         if (next != scroll.pixels) scroll.jumpTo(next);
         _extend();
       });
     }
-    final index = _hit(Offset(_position.dx, dy.clamp(view.top + 1, view.bottom - 1).toDouble())) ?? _last ?? anchor;
+    final index =
+        _hit(
+          Offset(
+            _position.dx,
+            dy.clamp(view.top + 1, view.bottom - 1).toDouble(),
+          ),
+        ) ??
+        _last ??
+        anchor;
     if (index == _last || index >= widget.ids.length) return;
     _last = index;
     // 每次在手势起点的快照上应用区间，回拖时恢复原选中状态。
@@ -88,11 +102,20 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     final comics = {..._initial.selectedComicKeys};
     final first = widget.ids[anchor];
     final remove = (first.folder ? folders : comics).contains(first.key);
-    for (final item in widget.ids.getRange(min(anchor, index), max(anchor, index) + 1)) {
+    for (final item in widget.ids.getRange(
+      min(anchor, index),
+      max(anchor, index) + 1,
+    )) {
       final keys = item.folder ? folders : comics;
-      if (remove) { keys.remove(item.key); } else { keys.add(item.key); }
+      if (remove) {
+        keys.remove(item.key);
+      } else {
+        keys.add(item.key);
+      }
     }
-    context.read<FolderShelfBloc>().add(FolderShelfSelectRange(folders, comics));
+    context.read<FolderShelfBloc>().add(
+      FolderShelfSelectRange(folders, comics),
+    );
   }
 
   @override

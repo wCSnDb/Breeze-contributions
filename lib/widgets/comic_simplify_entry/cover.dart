@@ -54,12 +54,16 @@ class CoverWidget extends StatefulWidget {
       if (element is StatefulElement && element.state is _CoverWidgetState) {
         final bounds = ComicCoverFlight.bounds(element);
         if (bounds != null) {
-          result = (bounds: bounds, image: (element.state as _CoverWidgetState)._imageProvider);
+          result = (
+            bounds: bounds,
+            image: (element.state as _CoverWidgetState)._imageProvider,
+          );
         }
         return;
       }
       element.visitChildren(visit);
     }
+
     card.visitChildElements(visit);
     return result;
   }

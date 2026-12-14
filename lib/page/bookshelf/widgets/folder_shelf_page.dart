@@ -7,7 +7,6 @@ import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 import 'package:collection/collection.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart' show TickerCanceled;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,7 +128,6 @@ class _FolderShelfPageContentState
   final _cells = <_ShelfCellState>{};
   final _viewport = GlobalKey();
   late final _motion = _ShelfMotion(this);
-
 
   @override
   bool get wantKeepAlive => true;
@@ -330,35 +328,39 @@ class _FolderShelfPageContentState
       builder: (context, state) {
         return ListenableBuilder(
           listenable: _motion,
-          builder: (_, child) => AbsorbPointer(absorbing: _motion.busy, child: child),
+          builder: (_, child) =>
+              AbsorbPointer(absorbing: _motion.busy, child: child),
           child: NotificationListener<ScrollNotification>(
-          onNotification: _onGridScroll,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Consumer(
-                  builder: (context, ref, _) {
-                    final customGridColumns = ref.watch(
-                      localPreferenceProvider.select(
-                        (state) => state.bookshelf.customGridColumns,
-                      ),
-                    );
-                    return _buildBody(
-                      context,
-                      customGridColumns: customGridColumns,
-                    );
-                  },
+            onNotification: _onGridScroll,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final customGridColumns = ref.watch(
+                        localPreferenceProvider.select(
+                          (state) => state.bookshelf.customGridColumns,
+                        ),
+                      );
+                      return _buildBody(
+                        context,
+                        customGridColumns: customGridColumns,
+                      );
+                    },
+                  ),
                 ),
-              ),
-              Positioned.fill(child: IgnorePointer(child: _ShelfFlights(motion: _motion))),
-              BlocBuilder<FolderShelfBloc, FolderShelfState>(
-                builder: _buildSelectionBar,
-              ),
-              // 顶部悬浮导航：选择模式下隐藏，由底部悬浮操作条接管。
-              if (!state.selectionMode) ..._buildFloatingNav(context, state),
-            ],
+                Positioned.fill(
+                  child: IgnorePointer(child: _ShelfFlights(motion: _motion)),
+                ),
+                BlocBuilder<FolderShelfBloc, FolderShelfState>(
+                  builder: _buildSelectionBar,
+                ),
+                // 顶部悬浮导航：选择模式下隐藏，由底部悬浮操作条接管。
+                if (!state.selectionMode) ..._buildFloatingNav(context, state),
+              ],
+            ),
           ),
-        ));
+        );
       },
     );
   }
@@ -850,40 +852,50 @@ class _FolderShelfPageContentState
               navInset > 0 ? navInset + 88 : 88,
             );
             final ids = <_ShelfId>[
-              for (final folder in filteredFolders) (folder: true, key: folderPathOf(folder)),
-              for (final comic in filteredComics) (folder: false, key: '${comic.from.trim()}:${comic.id}'),
+              for (final folder in filteredFolders)
+                (folder: true, key: folderPathOf(folder)),
+              for (final comic in filteredComics)
+                (folder: false, key: comicFavoriteKey(comic.from, comic.id)),
             ];
-            Widget shelfItemBuilder(BuildContext context, int index) => _ShelfCell(
-              key: ValueKey(ids[index]), index: index, id: ids[index],
-              builder: (coverKey) {
-              if (index < filteredFolders.length) {
-                final folder = filteredFolders[index];
-                final folderPath = folderPathOf(folder);
-                return _ShelfFolderEntry(
-                  coverKey: coverKey,
-                  folder: folder,
-                  folderPath: folderPath,
-                  detailed: detailed,
-                  comicCount: state.folderComicCounts[folderPath],
-                  coverInfo: state.folderCovers[folderPath],
-                  onFolderAction: (position) =>
-                      _showFolderActions(context, folder, folderPath, position),
+            Widget shelfItemBuilder(BuildContext context, int index) =>
+                _ShelfCell(
+                  key: ValueKey(ids[index]),
+                  index: index,
+                  id: ids[index],
+                  builder: (coverKey) {
+                    if (index < filteredFolders.length) {
+                      final folder = filteredFolders[index];
+                      final folderPath = folderPathOf(folder);
+                      return _ShelfFolderEntry(
+                        coverKey: coverKey,
+                        folder: folder,
+                        folderPath: folderPath,
+                        detailed: detailed,
+                        comicCount: state.folderComicCounts[folderPath],
+                        coverInfo: state.folderCovers[folderPath],
+                        onFolderAction: (position) => _showFolderActions(
+                          context,
+                          folder,
+                          folderPath,
+                          position,
+                        ),
+                      );
+                    }
+                    final comicIndex = index - filteredFolders.length;
+                    final comic = filteredComics[comicIndex];
+                    return _ShelfComicEntry(
+                      key: ValueKey('comic-${comic.from}:${comic.id}'),
+                      info: comic,
+                      type: comicType,
+                      detailed: detailed,
+                      canDownload: state.mode == ShelfPageMode.favorite,
+                      onComicAction: (info, position) =>
+                          _showComicActions(context, info, position),
+                      onDownload: (info) =>
+                          unawaited(_downloadComicChapters(context, info)),
+                    );
+                  },
                 );
-              }
-              final comicIndex = index - filteredFolders.length;
-              final comic = filteredComics[comicIndex];
-              return _ShelfComicEntry(
-                key: ValueKey('comic-${comic.from}:${comic.id}'),
-                info: comic,
-                type: comicType,
-                detailed: detailed,
-                canDownload: state.mode == ShelfPageMode.favorite,
-                onComicAction: (info, position) =>
-                    _showComicActions(context, info, position),
-                onDownload: (info) =>
-                    unawaited(_downloadComicChapters(context, info)),
-              );
-            });
 
             // 文件夹与漫画混排：详情模式多列懒加载（见 DetailColumnsSliver）。
             // 列数只与视口宽有关，build 期快照一次，不进 SliverLayoutBuilder。
@@ -943,7 +955,8 @@ class _FolderShelfPageContentState
                 return false;
               },
               child: _ShelfDragSelection(
-                ids: ids, selectionMode: state.selectionMode,
+                ids: ids,
+                selectionMode: state.selectionMode,
                 controller: _scrollControllerFor(state.currentPath),
                 child: ComicCoverSurface(key: _viewport, child: shelfList),
               ),
@@ -1001,26 +1014,53 @@ class _FolderShelfPageContentState
                   child: CalmPopupMenuButton<String>(
                     icon: Icons.folder_outlined,
                     entries: [
-                      CalmPopupMenuEntry.item(value: 'create', label: t.bookshelf.newFolder, icon: Icons.create_new_folder_outlined),
-                      CalmPopupMenuEntry.item(value: 'move', label: t.bookshelf.moveTo, icon: Icons.drive_file_move_outline),
-                      CalmPopupMenuEntry.item(value: 'copy', label: t.bookshelf.copyTo, icon: Icons.folder_copy_outlined),
+                      CalmPopupMenuEntry.item(
+                        value: 'create',
+                        label: t.bookshelf.newFolder,
+                        icon: Icons.create_new_folder_outlined,
+                      ),
+                      CalmPopupMenuEntry.item(
+                        value: 'move',
+                        label: t.bookshelf.moveTo,
+                        icon: Icons.drive_file_move_outline,
+                      ),
+                      CalmPopupMenuEntry.item(
+                        value: 'copy',
+                        label: t.bookshelf.copyTo,
+                        icon: Icons.folder_copy_outlined,
+                      ),
                       if (state.selectedFolderPaths.isNotEmpty)
-                        CalmPopupMenuEntry.item(value: 'dissolve', label: t.bookshelf.dissolveFolders, icon: Icons.folder_off_outlined),
+                        CalmPopupMenuEntry.item(
+                          value: 'dissolve',
+                          label: t.bookshelf.dissolveFolders,
+                          icon: Icons.folder_off_outlined,
+                        ),
                     ],
                     onSelected: (action) {
                       switch (action) {
                         case 'create':
-                          _showCreateFolderDialog(context, selection: bloc.state);
+                          _showCreateFolderDialog(
+                            context,
+                            selection: bloc.state,
+                          );
                         case 'dissolve':
-                          _confirmDissolve(context, bloc.state.selectedFolderPaths);
+                          _confirmDissolve(
+                            context,
+                            bloc.state.selectedFolderPaths,
+                          );
                         case 'move':
                         case 'copy':
-                          _showTargetFolderDialog(context, onConfirmed: (targets) {
-                            if (!mounted) return;
-                            _motion.run(action == 'copy'
-                              ? FolderShelfCopySelected(targets)
-                              : FolderShelfMoveSelected(targets));
-                          });
+                          _showTargetFolderDialog(
+                            context,
+                            onConfirmed: (targets) {
+                              if (!mounted) return;
+                              _motion.run(
+                                action == 'copy'
+                                    ? FolderShelfCopySelected(targets)
+                                    : FolderShelfMoveSelected(targets),
+                              );
+                            },
+                          );
                       }
                     },
                   ),
@@ -1064,28 +1104,43 @@ class _FolderShelfPageContentState
     );
   }
 
-  Future<void> _showCreateFolderDialog(BuildContext context, {FolderShelfState? selection}) async {
+  Future<void> _showCreateFolderDialog(
+    BuildContext context, {
+    FolderShelfState? selection,
+  }) async {
     final draft = await showCreateFolderDialog(context, selection: selection);
     if (draft == null || !context.mounted) return;
     if (selection == null) {
       context.read<FolderShelfBloc>().add(FolderShelfCreateFolder(draft.name));
     } else {
-      await _motion.run(FolderShelfMoveSelected(
-        const {}, createFolderName: draft.name,
-        sourceFolderPaths: draft.folders, sourceComicKeys: draft.comics,
-      ));
+      await _motion.run(
+        FolderShelfMoveSelected(
+          const {},
+          createFolderName: draft.name,
+          sourceFolderPaths: draft.folders,
+          sourceComicKeys: draft.comics,
+        ),
+      );
     }
   }
 
   Future<void> _confirmDissolve(BuildContext context, Set<String> paths) async {
     final confirmed = await showCalmDialog<bool>(
-      context, title: t.bookshelf.dissolveFolders, icon: Icons.folder_off_outlined,
+      context,
+      title: t.bookshelf.dissolveFolders,
+      icon: Icons.folder_off_outlined,
       bodyBuilder: (_) => Text(t.bookshelf.dissolveDescription),
       actionsBuilder: (ctx) => [
-        CalmButton(label: t.common.cancel, variant: CalmButtonVariant.ghost,
-            onPressed: () => Navigator.of(ctx).pop(false)),
-        CalmButton(label: t.bookshelf.dissolveFolders, variant: CalmButtonVariant.primary,
-            onPressed: () => Navigator.of(ctx).pop(true)),
+        CalmButton(
+          label: t.common.cancel,
+          variant: CalmButtonVariant.ghost,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+        CalmButton(
+          label: t.bookshelf.dissolveFolders,
+          variant: CalmButtonVariant.primary,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
       ],
     );
     if (confirmed == true && context.mounted) {
@@ -1142,7 +1197,9 @@ class _FolderShelfPageContentState
         if (!context.mounted) return;
         switch (value) {
           case 'multi_select':
-            context.read<FolderShelfBloc>().add(FolderShelfToggleFolderSelection(folderPath));
+            context.read<FolderShelfBloc>().add(
+              FolderShelfToggleFolderSelection(folderPath),
+            );
           case 'dissolve':
             unawaited(_confirmDissolve(context, {folderPath}));
           case 'rename':
@@ -1815,7 +1872,6 @@ Future<void> _confirmDeleteSelected(BuildContext context) async {
 ///（会触发 widget is! SliverWithKeepAliveWidget 断言）。
 class _ShelfFolderEntry extends StatelessWidget {
   const _ShelfFolderEntry({
-    super.key,
     required this.folder,
     required this.folderPath,
     required this.coverKey,
@@ -1857,18 +1913,17 @@ class _ShelfFolderEntry extends StatelessWidget {
           : () => context.read<FolderShelfBloc>().add(
               FolderShelfEnterFolder(folderPath),
             ),
-      onLongPress: (details) => _ShelfDragSelection.hold(
-        context, details.globalPosition, () {
-          if (!context.mounted) return;
-          if (selectionMode) {
-            context.read<FolderShelfBloc>().add(
-              FolderShelfToggleFolderSelection(folderPath),
-            );
-          } else {
-            onFolderAction(details.globalPosition);
-          }
-        },
-      ),
+      onLongPress: (details) =>
+          _ShelfDragSelection.hold(context, details.globalPosition, () {
+            if (!context.mounted) return;
+            if (selectionMode) {
+              context.read<FolderShelfBloc>().add(
+                FolderShelfToggleFolderSelection(folderPath),
+              );
+            } else {
+              onFolderAction(details.globalPosition);
+            }
+          }),
       onSecondaryTapDown: selectionMode
           ? null
           : (details) => onFolderAction(details.globalPosition),
@@ -1924,18 +1979,17 @@ class _ShelfComicEntry extends StatelessWidget {
               FolderShelfToggleComicSelection(comicKey),
             )
           : null,
-      onLongPressOverride: (info, details) => _ShelfDragSelection.hold(
-        context, details.globalPosition, () {
-          if (!context.mounted) return;
-          if (selectionMode) {
-            context.read<FolderShelfBloc>().add(
-              FolderShelfToggleComicSelection(comicKey),
-            );
-          } else {
-            onComicAction(info, details.globalPosition);
-          }
-        },
-      ),
+      onLongPressOverride: (info, details) =>
+          _ShelfDragSelection.hold(context, details.globalPosition, () {
+            if (!context.mounted) return;
+            if (selectionMode) {
+              context.read<FolderShelfBloc>().add(
+                FolderShelfToggleComicSelection(comicKey),
+              );
+            } else {
+              onComicAction(info, details.globalPosition);
+            }
+          }),
       onSecondaryTapDown: selectionMode
           ? null
           : (info, details) => onComicAction(info, details.globalPosition),

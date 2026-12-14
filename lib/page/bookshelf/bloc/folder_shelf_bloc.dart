@@ -34,14 +34,19 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     on<FolderShelfToggleFolderSelection>(_onToggleFolderSelection);
     on<FolderShelfToggleComicSelection>(_onToggleComicSelection);
     on<FolderShelfSelectRange>((event, emit) {
-      emit(state.copyWith(
-        selectionMode: true,
-        selectedFolderPaths: event.folders,
-        selectedComicKeys: event.comics,
-        error: null,
-      ));
+      emit(
+        state.copyWith(
+          selectionMode: true,
+          selectedFolderPaths: event.folders,
+          selectedComicKeys: event.comics,
+          error: null,
+        ),
+      );
     });
-    on<FolderShelfDissolveFolders>(_onDissolveFolders, transformer: droppable());
+    on<FolderShelfDissolveFolders>(
+      _onDissolveFolders,
+      transformer: droppable(),
+    );
     on<FolderShelfSelectAll>(_onSelectAll);
     on<FolderShelfMoveSelected>(_onMoveSelected);
     on<FolderShelfCopySelected>(_onCopySelected);
@@ -399,7 +404,11 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       final name = event.createFolderName;
       var targetPaths = event.targetPaths;
       if (name != null) {
-        final folder = await ComicFolderService.createFolder(source.currentPath, name, _folderType);
+        final folder = await ComicFolderService.createFolder(
+          source.currentPath,
+          name,
+          _folderType,
+        );
         targetPaths = {'${source.currentPath}/${folder.name}'};
       }
       final sourceFolderPaths =
@@ -417,7 +426,8 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         }
         // 平铺模式下选中的漫画可能来自任意文件夹，必须逐条从原位置移走，
         // 否则只会新增目标链接而旧链接原地残留。
-        if (source.hideFolders || (source.search?.keyword.trim().isNotEmpty ?? false)) {
+        if (source.hideFolders ||
+            (source.search?.keyword.trim().isNotEmpty ?? false)) {
           await ComicLinkService.batchMoveComicsFromAll(
             comics,
             targetPath,
@@ -435,7 +445,7 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       _exitSelectionAndRefresh();
     } catch (e) {
       logger.e(e);
-      emit(source.copyWith(error: e.toString()));
+      emit(state.copyWith(error: e.toString()));
     }
   }
 

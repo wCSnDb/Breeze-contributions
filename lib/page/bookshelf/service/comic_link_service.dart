@@ -250,7 +250,10 @@ class ComicLinkService {
       if (id == null) continue;
       final links = await database.links.listActiveByFolder(id, type.name);
       await batchMoveComics(
-        links.map((link) => link.comicUniqueKey).toSet(), path, parent, type,
+        links.map((link) => link.comicUniqueKey).toSet(),
+        path,
+        parent,
+        type,
       );
       await ComicFolderService.dissolveEmptyParent(path, type);
     }

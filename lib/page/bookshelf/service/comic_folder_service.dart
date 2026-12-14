@@ -325,10 +325,15 @@ class ComicFolderService {
     ComicFolderType type,
   ) async {
     if (path.isEmpty) return;
-    final folder = await database.folders.getByUniqueKey(await _uniqueKey(path, type));
+    final folder = await database.folders.getByUniqueKey(
+      await _uniqueKey(path, type),
+    );
     if (folder == null || folder.deletedAt != null) return;
-    final links = await database.links.listActiveByFolder(folder.syncId, type.name);
-    if (links.isNotEmpty) throw StateError(t.bookshelf.dissolveDescription);
+    final links = await database.links.listActiveByFolder(
+      folder.syncId,
+      type.name,
+    );
+    if (links.isNotEmpty) throw StateError(t.error.operationFailed);
 
     final parent = _parentPath(path);
     final now = _now();
@@ -352,8 +357,9 @@ class ComicFolderService {
     var candidate = name;
     var suffix = 1;
     while (await database.folders.getByUniqueKey(
-      '${parentId ?? ''}|$candidate|${type.name}',
-    ) != null) {
+          '${parentId ?? ''}|$candidate|${type.name}',
+        ) !=
+        null) {
       candidate = '$name (${++suffix})';
     }
     return candidate;
@@ -434,7 +440,11 @@ class ComicFolderService {
   ) async {
     // 确定目标名称，处理重名
     final parentKey = targetParentSyncId ?? '';
-    final targetName = await _availableName(sourceFolder.name, targetParentSyncId, type);
+    final targetName = await _availableName(
+      sourceFolder.name,
+      targetParentSyncId,
+      type,
+    );
 
     // 创建目标文件夹
     final targetFolder = ComicFolder(

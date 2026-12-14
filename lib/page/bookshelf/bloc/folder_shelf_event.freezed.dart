@@ -963,7 +963,7 @@ as String,
 
 class FolderShelfSelectRange implements FolderShelfEvent {
   const FolderShelfSelectRange( Set<String> folders,  Set<String> comics): _folders = folders,_comics = comics;
-  
+
 
  final  Set<String> _folders;
  Set<String> get folders {
@@ -1045,7 +1045,7 @@ as Set<String>,
 
 class FolderShelfDissolveFolders implements FolderShelfEvent {
   const FolderShelfDissolveFolders( Set<String> paths): _paths = paths;
-  
+
 
  final  Set<String> _paths;
  Set<String> get paths {
