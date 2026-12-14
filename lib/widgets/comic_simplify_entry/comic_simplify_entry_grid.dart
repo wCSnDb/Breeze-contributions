@@ -276,10 +276,14 @@ class DetailColumnsSliver extends StatelessWidget {
             flex: 1,
             sliver: SliverList.separated(
               itemCount: detailColumnItemCount(itemCount, columns, c),
-              findItemIndexCallback: findItemIndexCallback == null ? null : (key) {
-                final index = findItemIndexCallback!(key);
-                return index != null && index % columns == c ? index ~/ columns : null;
-              },
+              findItemIndexCallback: findItemIndexCallback == null
+                  ? null
+                  : (key) {
+                      final index = findItemIndexCallback!(key);
+                      return index != null && index % columns == c
+                          ? index ~/ columns
+                          : null;
+                    },
               itemBuilder: (context, row) =>
                   itemBuilder(context, row * columns + c),
               separatorBuilder: (context, index) =>

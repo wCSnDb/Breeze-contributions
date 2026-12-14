@@ -126,11 +126,14 @@ class _FolderEditorState extends State<_FolderEditor> {
   Widget build(BuildContext context) {
     final c = context.calm;
     final size = MediaQuery.sizeOf(context);
-    final availableHeight = size.height - MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight =
+        size.height - MediaQuery.viewInsetsOf(context).bottom;
     final previewWidth = (availableHeight * .23).clamp(128.0, 176.0).toDouble();
     final pending = _items.where(_selected.contains).toList();
     final items = _adding ? _items : pending;
-    final positions = {for (var i = 0; i < items.length; i++) ValueKey(items[i]): i};
+    final positions = {
+      for (var i = 0; i < items.length; i++) ValueKey(items[i]): i,
+    };
     final preview = pending
         .where((item) => item.folder == null)
         .map((item) => item.cover)
@@ -196,15 +199,14 @@ class _FolderEditorState extends State<_FolderEditor> {
                     FocusScope.of(context).unfocus();
                     setState(() => _adding = !_adding);
                   },
-                  label: '${_adding ? t.bookshelf.addItems : t.bookshelf.pendingItems} · ${pending.length}',
+                  label:
+                      '${_adding ? t.bookshelf.addItems : t.bookshelf.pendingItems} · ${pending.length}',
                 ),
               ),
             ),
             if (items.isNotEmpty)
               SizedBox(
-                height: (availableHeight * .36)
-                    .clamp(120.0, 320.0)
-                    .toDouble(),
+                height: (availableHeight * .36).clamp(120.0, 320.0).toDouble(),
                 child: GridView.builder(
                   findChildIndexCallback: (key) => positions[key],
                   primary: false,

@@ -119,19 +119,35 @@ void main() {
           extern: {'path': 'reflow.jpg'},
         );
       await database.favorites.put(comic);
-      await ComicLinkService.addComic(comic.uniqueKey, null, ComicFolderType.favorite);
+      await ComicLinkService.addComic(
+        comic.uniqueKey,
+        null,
+        ComicFolderType.favorite,
+      );
     });
     await pumpShelf(tester);
     final cover = find.byType(CoverWidget);
-    await waitFor(tester, () => cover.evaluate().isNotEmpty, description: '根目录封面');
+    await waitFor(
+      tester,
+      () => cover.evaluate().isNotEmpty,
+      description: '根目录封面',
+    );
     final original = tester.state(cover.first);
     final origin = tester.getTopLeft(cover.first);
     final bloc = tester.element(cover.first).read<FolderShelfBloc>();
     await tester.runAsync(() async {
-      await ComicFolderService.createFolder('', 'Before', ComicFolderType.favorite);
+      await ComicFolderService.createFolder(
+        '',
+        'Before',
+        ComicFolderType.favorite,
+      );
     });
     bloc.add(const FolderShelfLoadRequested());
-    await waitFor(tester, () => find.text('Before').evaluate().isNotEmpty, description: '新文件夹');
+    await waitFor(
+      tester,
+      () => find.text('Before').evaluate().isNotEmpty,
+      description: '新文件夹',
+    );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(cover.first), isNot(origin));
     expect(tester.state(cover.first), same(original));

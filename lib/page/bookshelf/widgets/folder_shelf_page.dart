@@ -860,7 +860,8 @@ class _FolderShelfPageContentState
             ];
             // 删掉前面的条目时，按稳定标识迁移已有的封面和 PictureBloc。
             final positions = {for (var i = 0; i < ids.length; i++) ids[i]: i};
-            int? indexOf(Key key) => key is ValueKey<_ShelfId> ? positions[key.value] : null;
+            int? indexOf(Key key) =>
+                key is ValueKey<_ShelfId> ? positions[key.value] : null;
             Widget shelfItemBuilder(BuildContext context, int index) =>
                 _ShelfCell(
                   key: ValueKey(ids[index]),
