@@ -2,9 +2,9 @@ part of 'folder_shelf_page.dart';
 
 typedef _ShelfId = ({bool folder, String key});
 
-/// 长按由卡片原有的识别器胜出；这里只在松手时打开菜单，避免与列表滚动竞争。
 class _ShelfDragSelection extends StatefulWidget {
   const _ShelfDragSelection({
+    super.key,
     required this.ids,
     required this.selectionMode,
     required this.controller,
@@ -16,16 +16,6 @@ class _ShelfDragSelection extends StatefulWidget {
   final ScrollController controller;
   final Widget child;
 
-  static void hold(BuildContext context, Offset position, VoidCallback action) {
-    final state = context.findAncestorStateOfType<_ShelfDragSelectionState>();
-    if (state == null || state._pointer == null) {
-      action();
-      return;
-    }
-    state._onRelease = action;
-    state._start = position;
-  }
-
   @override
   State<_ShelfDragSelection> createState() => _ShelfDragSelectionState();
 }
@@ -34,7 +24,21 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
   int? _pointer;
   Offset _start = Offset.zero;
   Offset _position = Offset.zero;
-  VoidCallback? _onRelease;
+  void dragFromMenu(_ShelfId id, Offset? position) {
+    if (position == null) {
+      _reset();
+      return;
+    }
+    _position = position;
+    if (_anchor == null) {
+      final index = widget.ids.indexOf(id);
+      if (index < 0) return;
+      _anchor = index;
+      _initial = context.read<FolderShelfBloc>().state;
+    }
+    _extend();
+  }
+
   int? _anchor;
   int? _last;
   late FolderShelfState _initial;
@@ -53,7 +57,6 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
   void _begin() {
     _anchor = _hit(_start);
     if (_anchor == null) return;
-    _onRelease = null;
     _initial = context.read<FolderShelfBloc>().state;
     _extend();
   }
@@ -131,7 +134,6 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     _timer?.cancel();
     _timer = null;
     _pointer = _anchor = _last = null;
-    _onRelease = null;
   }
 
   @override
@@ -150,17 +152,11 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     onPointerMove: (event) {
       if (event.pointer != _pointer) return;
       _position = event.position;
-      if (_onRelease != null && (_position - _start).distance > 10) {
-        _begin();
-      } else if (_anchor != null) {
-        _extend();
-      }
+      if (_anchor != null) _extend();
     },
     onPointerUp: (event) {
       if (event.pointer != _pointer) return;
-      final release = _onRelease;
       _reset();
-      release?.call();
     },
     onPointerCancel: (event) {
       if (event.pointer == _pointer) _reset();
