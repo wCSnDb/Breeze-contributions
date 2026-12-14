@@ -46,6 +46,28 @@ class CoverWidget extends StatefulWidget {
     this.height,
   });
 
+  /// 书架批量操作只复用已解码的图片，不注册详情页的路由和返程监听。
+  static ({Rect bounds, ImageProvider? image})? snapshot(BuildContext card) {
+    ({Rect bounds, ImageProvider? image})? result;
+    void visit(Element element) {
+      if (result != null) return;
+      if (element is StatefulElement && element.state is _CoverWidgetState) {
+        final bounds = ComicCoverFlight.bounds(element);
+        if (bounds != null) {
+          result = (
+            bounds: bounds,
+            image: (element.state as _CoverWidgetState)._imageProvider,
+          );
+        }
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    card.visitChildElements(visit);
+    return result;
+  }
+
   /// 点击时只查当前卡片的封面，避免与其它列表中相同漫画的缩略图混淆。
   static ComicCoverFlight flightFrom(BuildContext card, {String title = ''}) {
     ComicCoverFlight? result;

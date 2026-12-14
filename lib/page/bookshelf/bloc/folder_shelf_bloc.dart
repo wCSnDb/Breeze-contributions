@@ -33,6 +33,20 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     on<FolderShelfExitSelectionMode>(_onExitSelectionMode);
     on<FolderShelfToggleFolderSelection>(_onToggleFolderSelection);
     on<FolderShelfToggleComicSelection>(_onToggleComicSelection);
+    on<FolderShelfSelectRange>((event, emit) {
+      emit(
+        state.copyWith(
+          selectionMode: true,
+          selectedFolderPaths: event.folders,
+          selectedComicKeys: event.comics,
+          error: null,
+        ),
+      );
+    });
+    on<FolderShelfDissolveFolders>(
+      _onDissolveFolders,
+      transformer: droppable(),
+    );
     on<FolderShelfSelectAll>(_onSelectAll);
     on<FolderShelfMoveSelected>(_onMoveSelected);
     on<FolderShelfCopySelected>(_onCopySelected);
@@ -363,15 +377,42 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         .toSet();
   }
 
+  Future<void> _onDissolveFolders(
+    FolderShelfDissolveFolders event,
+    Emitter<FolderShelfState> emit,
+  ) async {
+    if (_isHistoryMode) return;
+    if (state.error != null) emit(state.copyWith(error: null));
+    try {
+      await ComicLinkService.dissolveFolders(event.paths, _folderType);
+      _exitSelectionAndRefresh();
+    } catch (e) {
+      logger.e(e);
+      emit(state.copyWith(error: e.toString()));
+    }
+  }
+
   Future<void> _onMoveSelected(
     FolderShelfMoveSelected event,
     Emitter<FolderShelfState> emit,
   ) async {
     if (_isHistoryMode) return;
+    if (state.error != null) emit(state.copyWith(error: null));
     try {
-      final targetPaths = event.targetPaths;
+      final source = state;
+      final comics = event.sourceComicKeys ?? source.selectedComicKeys;
+      final name = event.createFolderName;
+      var targetPaths = event.targetPaths;
+      if (name != null) {
+        final folder = await ComicFolderService.createFolder(
+          source.currentPath,
+          name,
+          _folderType,
+        );
+        targetPaths = {'${source.currentPath}/${folder.name}'};
+      }
       final sourceFolderPaths =
-          event.sourceFolderPaths ?? state.selectedFolderPaths;
+          event.sourceFolderPaths ?? source.selectedFolderPaths;
       if (sourceFolderPaths.isNotEmpty && targetPaths.length > 1) {
         throw StateError(t.bookshelf.moveFoldersOnlyOneTarget);
       }
@@ -385,16 +426,17 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         }
         // 平铺模式下选中的漫画可能来自任意文件夹，必须逐条从原位置移走，
         // 否则只会新增目标链接而旧链接原地残留。
-        if (state.hideFolders) {
+        if (source.hideFolders ||
+            (source.search?.keyword.trim().isNotEmpty ?? false)) {
           await ComicLinkService.batchMoveComicsFromAll(
-            state.selectedComicKeys,
+            comics,
             targetPath,
             _folderType,
           );
         } else {
           await ComicLinkService.batchMoveComics(
-            state.selectedComicKeys,
-            state.currentPath.isEmpty ? null : state.currentPath,
+            comics,
+            source.currentPath.isEmpty ? null : source.currentPath,
             targetPath,
             _folderType,
           );
@@ -412,6 +454,7 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     Emitter<FolderShelfState> emit,
   ) async {
     if (_isHistoryMode) return;
+    if (state.error != null) emit(state.copyWith(error: null));
     try {
       for (final targetPath in event.targetPaths) {
         await ComicFolderService.batchCopyFolders(
