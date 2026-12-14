@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/i18n/strings.g.dart';
+import 'package:zephyr/page/bookshelf/widgets/create_folder_dialog.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/bookshelf/service/comic_folder_service.dart';
@@ -180,7 +181,7 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
 
   /// 在 [parentPath] 下新建文件夹；成功后展开父级并选中新文件夹。
   Future<void> _createFolder(String parentPath) async {
-    final name = await _askFolderName(context);
+    final name = (await showCreateFolderDialog(context))?.name;
     if (name == null || name.trim().isEmpty) return;
     try {
       final folder = await ComicFolderService.createFolder(
@@ -274,39 +275,6 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
     }
     _createFolder(parentPath);
   }
-}
-
-Future<String?> _askFolderName(BuildContext context) {
-  final controller = TextEditingController();
-  return showCalmDialog<String>(
-    context,
-    title: t.bookshelf.createFolder,
-    icon: Icons.create_new_folder_outlined,
-    bodyBuilder: (dialogContext) => CalmTextField(
-      controller: controller,
-      hintText: t.bookshelf.folderName,
-      prefixIcon: Icons.folder_outlined,
-      onSubmitted: (text) {
-        final value = text.trim();
-        if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
-      },
-    ),
-    actionsBuilder: (dialogContext) => [
-      CalmButton(
-        label: t.common.cancel,
-        variant: CalmButtonVariant.ghost,
-        onPressed: () => Navigator.of(dialogContext).pop(),
-      ),
-      CalmButton(
-        label: t.common.ok,
-        variant: CalmButtonVariant.primary,
-        onPressed: () {
-          final text = controller.text.trim();
-          if (text.isNotEmpty) Navigator.of(dialogContext).pop(text);
-        },
-      ),
-    ],
-  ).whenComplete(controller.dispose);
 }
 
 class _RootTargetTile extends StatelessWidget {

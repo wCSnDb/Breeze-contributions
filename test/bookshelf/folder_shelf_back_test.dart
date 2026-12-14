@@ -372,6 +372,63 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('长按滑选、回拖和多选模式横滑取消', (tester) async {
+    await tester.runAsync(() => seedFolders(ComicFolderType.favorite, 3));
+    await pumpShelf(tester);
+    await waitForItemText(tester, 'f00');
+    final cells = find.byType(FolderShelfItem);
+    final first = tester.getCenter(cells.first);
+    final second = tester.getCenter(cells.at(1));
+    final bloc = shelfBlocOf(tester);
+    final drag = await tester.startGesture(first);
+    await tester.pump(const Duration(milliseconds: 600));
+    await drag.moveTo(second);
+    await tester.pump();
+    expect(bloc.state.selectedCount, 2);
+    await drag.moveTo(first);
+    await tester.pump();
+    expect(bloc.state.selectedCount, 1);
+    await drag.moveTo(second);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedCount, 2);
+    await tester.dragFrom(first, second - first);
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedCount, 0);
+  });
+
+  testWidgets('文件夹长按菜单直接选中，补选后创建并保留子目录', (tester) async {
+    await tester.runAsync(() => seedFolders(ComicFolderType.favorite, 2));
+    await pumpShelf(tester);
+    await waitForItemText(tester, 'f00');
+    await tester.longPress(itemText('f00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.multiSelect).hitTestable());
+    await tester.pumpAndSettle();
+    expect(shelfBlocOf(tester).state.selectedFolderPaths, {'/f00'});
+    await tester.tap(find.byIcon(Icons.folder_outlined).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.newFolder).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'group');
+    await tester.tap(find.byIcon(Icons.add_rounded).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('f01').hitTestable().last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.common.ok).hitTestable());
+    await tester.pumpAndSettle();
+    await waitForItemText(tester, 'group');
+    await tester.pumpAndSettle();
+    expect(shelfBlocOf(tester).state.selectionMode, isFalse);
+    await tester.runAsync(() async {
+      for (final folder in ['f00', 'f01']) {
+        expect(await ComicFolderService.folderSyncIdByPath(
+          '/group/$folder/inner', ComicFolderType.favorite,
+        ), isNotNull);
+      }
+    });
+  });
+
   testWidgets('空文件夹可关闭多选并返回上一级', (tester) async {
     await tester.runAsync(
       () => ComicFolderService.createFolder(

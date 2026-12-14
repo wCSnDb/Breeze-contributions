@@ -18,6 +18,7 @@ class FolderShelfItem extends StatelessWidget {
     super.key,
     required this.folder,
     this.onTap,
+    this.coverKey,
     this.onLongPress,
     this.onSecondaryTapDown,
     this.selectionMode = false,
@@ -29,6 +30,7 @@ class FolderShelfItem extends StatelessWidget {
 
   final ComicFolder folder;
   final VoidCallback? onTap;
+  final Key? coverKey;
   final GestureLongPressStartCallback? onLongPress;
   final GestureTapDownCallback? onSecondaryTapDown;
   final bool selectionMode;
@@ -97,6 +99,7 @@ class FolderShelfItem extends StatelessWidget {
                   // 封面区实际尺寸由信息条高度反推，交给 LayoutBuilder 精确下发：
                   // 传大尺寸会让封面按错误目标框解码并被裁掉一截。
                   child: LayoutBuilder(
+                    key: coverKey,
                     builder: (context, coverConstraints) {
                       final coverWidth = coverConstraints.maxWidth;
                       final coverHeight = coverConstraints.maxHeight;
@@ -284,6 +287,7 @@ class FolderShelfItem extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: SizedBox(
+                        key: coverKey,
                         width: 42,
                         height: 56,
                         child: coverInfo == null
