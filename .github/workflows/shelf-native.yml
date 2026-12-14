@@ -1,0 +1,55 @@
+name: Shelf iOS native library
+on:
+  push:
+    branches: [test/shelf-native-order]
+permissions:
+  contents: read
+env:
+  BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+jobs:
+  windcore:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v5
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.96.1
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      - name: Compile ARM64 windcore with host-fronting
+        working-directory: rust
+        run: |
+          set -eo pipefail
+          export RUSTUP_TOOLCHAIN=1.96.1
+          export IPHONEOS_DEPLOYMENT_TARGET=15.0
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$(xcrun --sdk iphoneos --find clang)"
+          export CFLAGS_aarch64_apple_ios="-target arm64-apple-ios15.0 -isysroot $sdk"
+          export CXXFLAGS_aarch64_apple_ios="$CFLAGS_aarch64_apple_ios"
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="--target=arm64-apple-ios15.0 -isysroot $sdk"
+          export CARGO_TARGET_AARCH64_APPLE_IOS_RUSTFLAGS="-C link-arg=-miphoneos-version-min=15.0 -C link-arg=-Wl,-install_name,@rpath/windcore.framework/windcore"
+          cargo build --locked --release --features host-fronting --target aarch64-apple-ios --lib
+          cp target/aarch64-apple-ios/release/libwindcore.dylib ../windcore
+          cd ..
+          lipo windcore -verify_arch arm64
+          otool -L windcore
+          xcrun vtool -show-build windcore
+          install_name_tool -id '@rpath/windcore.framework/windcore' windcore
+          strip -x windcore
+          chmod 755 windcore
+          git rev-parse HEAD:rust > native-tree.txt
+          shasum -a 256 windcore > native-sha.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windcore-ios
+          path: |
+            windcore
+            native-tree.txt
+            native-sha.txt
+          if-no-files-found: error
