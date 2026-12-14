@@ -17,7 +17,11 @@ import 'package:zephyr/util/io/local_image.dart';
 /// 仅在书架重排期间把可见缩略图交给新卡片（如跨列移动、漫画成为文件夹封面）。
 /// 严格按图源和路径匹配，不保留全局图片缓存。
 class CoverThumbnailScope extends InheritedWidget {
-  const CoverThumbnailScope({super.key, required this.images, required super.child});
+  const CoverThumbnailScope({
+    super.key,
+    required this.images,
+    required super.child,
+  });
 
   final Map<PictureInfo, ImageProvider> images;
 
@@ -58,7 +62,9 @@ class CoverWidget extends StatefulWidget {
   });
 
   /// 书架批量操作只复用已解码的图片，不注册详情页的路由和返程监听。
-  static ({Rect bounds, PictureInfo picture, ImageProvider? image})? snapshot(BuildContext card) {
+  static ({Rect bounds, PictureInfo picture, ImageProvider? image})? snapshot(
+    BuildContext card,
+  ) {
     ({Rect bounds, PictureInfo picture, ImageProvider? image})? result;
     void visit(Element element) {
       if (result != null) return;
@@ -227,7 +233,9 @@ class _CoverWidgetState extends State<CoverWidget> {
 
   void _loadPicture() {
     _pictureInfo = _buildPictureInfo();
-    _placeholder = context.getInheritedWidgetOfExactType<CoverThumbnailScope>()?.images[_pictureInfo];
+    _placeholder = context
+        .getInheritedWidgetOfExactType<CoverThumbnailScope>()
+        ?.images[_pictureInfo];
     // Bloc 由 State 持有：build 里只引用，不创建。
     // 以前写在 BlocProvider.create 闭包里，每次 build 都会 new 一个 Bloc
     // 并 add 一次 GetPicture（实例被丢弃但 IO 已发出），纯浪费。
@@ -294,21 +302,24 @@ class _CoverWidgetState extends State<CoverWidget> {
     // 可见缩略图和最终图片共用同一个绘制节点，新尺寸解码好再换帧。
     Widget buildImage(ImageProvider provider) => RepaintBoundary(
       key: ValueKey(_pictureInfo),
-      child: Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: ColoredBox(
           color: c.surface2,
-          borderRadius: BorderRadius.circular(radius),
-          image: DecorationImage(
-            fit: BoxFit.cover,
+          child: Image(
             image: provider,
-            onError: (error, stackTrace) {
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            fit: BoxFit.cover,
+            width: width,
+            height: height,
+            errorBuilder: (_, error, stackTrace) {
               logger.d(
                 '图片解码失败: ${_imageProviderPath ?? widget.path}',
                 error: error,
                 stackTrace: stackTrace,
               );
+              return const ComicCoverPreview();
             },
           ),
         ),
@@ -335,7 +346,7 @@ class _CoverWidgetState extends State<CoverWidget> {
               );
             case PictureLoadStatus.success:
               // image 对象缓存：选中切换等无关 rebuild 不 new provider，
-              // DecorationImage 相等就不重新 resolve，封面不闪。
+              // 同一图源调整尺寸时由 gaplessPlayback 保留上一帧。
               // 只按目标框等比缩放，保持原图宽高比；再由 BoxFit.cover
               // 裁切。exact 会把封面强行拉成目标框比例（挤压变形）。
               if (_imageProvider == null ||
