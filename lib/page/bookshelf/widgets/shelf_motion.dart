@@ -43,7 +43,7 @@ class _ShelfCellState extends State<_ShelfCell> {
         opacity: motion.hidden.contains(widget.id) ? 0 : 1,
         child: _Reflow(
           origin: motion.origins[widget.id] ?? motion.expandFrom,
-          animation: motion.controller,
+          animation: motion.reflow,
           child: child!,
         ),
       ),
@@ -113,6 +113,10 @@ class _ShelfMotion extends ChangeNotifier {
   _ShelfMotion(this.page) : controller = AnimationController(vsync: page);
   final _FolderShelfPageContentState page;
   final AnimationController controller;
+  // 目标自身要挪位时等封面落下再移动；其余情况在封面离开原格后马上补位。
+  final _interval = CurveTween(curve: Curves.linear);
+  late final reflow = controller.drive(_interval);
+  int get flightMs => 245 + stagger;
   Rect? viewport;
   final hidden = <_ShelfId>{};
   final origins = <_ShelfId, Offset>{};
@@ -120,7 +124,6 @@ class _ShelfMotion extends ChangeNotifier {
   Offset? expandFrom;
   Rect? target;
   Rect? label;
-  String? name;
   bool busy = false;
   int get stagger => min(90, max(0, sources.length - 1) * 10);
 
@@ -131,6 +134,7 @@ class _ShelfMotion extends ChangeNotifier {
     final move = event is FolderShelfMoveSelected ? event : null;
     final dissolve = event is FolderShelfDissolveFolders ? event : null;
     final copy = event is FolderShelfCopySelected;
+    final name = move?.createFolderName;
     final folders =
         dissolve?.paths ?? move?.sourceFolderPaths ?? state.selectedFolderPaths;
     final comics = move?.sourceComicKeys ?? state.selectedComicKeys;
@@ -140,13 +144,15 @@ class _ShelfMotion extends ChangeNotifier {
     final view = ComicCoverFlight.bounds(page._viewport.currentContext);
     final animate =
         view != null && !MediaQuery.disableAnimationsOf(page.context);
+    final shiftsTarget = move != null && (move.createFolderName != null ||
+        state.folders.takeWhile((f) => !move.targetPaths.contains('${state.currentPath}/${f.name}'))
+          .any((f) => folders.contains('${state.currentPath}/${f.name}')));
     busy = true;
     try {
       final previous = <_ShelfId, Offset>{};
       Offset? expand;
       if (animate) {
         viewport = view;
-        name = move?.createFolderName;
         final cells = page._cells.toList()
           ..sort((a, b) => a.widget.index.compareTo(b.widget.index));
         for (final cell in cells) {
@@ -199,39 +205,34 @@ class _ShelfMotion extends ChangeNotifier {
           ));
         }
       }
+      final hasFlight = sources.isNotEmpty;
+      final startMs = !hasFlight || copy ? 0 : shiftsTarget ? flightMs : 56;
+      final totalMs = hasFlight ? max(flightMs, startMs + 175) : 175;
+      _interval.curve = Interval(startMs / totalMs, (startMs + 175) / totalMs);
+      controller.duration = Duration(milliseconds: totalMs);
       controller.value = 0;
+      if (animate && !copy) {
+        origins.addAll(previous);
+        expandFrom = expand;
+        if (name != null && target != null) {
+          final key = '${state.currentPath}/$name';
+          origins[(folder: true, key: key)] = target!.topLeft;
+        }
+      }
       notifyListeners();
-      if (sources.isNotEmpty) {
-        controller.duration = Duration(milliseconds: 270 + stagger);
-        await controller.forward().orCancel;
-      }
-      if (!page.mounted ||
-          bloc.isClosed ||
-          bloc.state.currentPath != state.currentPath) {
-        return;
-      }
-      // 成功时 Bloc 退出多选并重新加载，失败时立即还原源卡片。
+
+      // 先订阅再派发。普通移动、复制与创建不要求整页重载。
       var loading = false;
-      final refreshed = bloc.stream.firstWhere((next) {
+      final completed = bloc.stream.firstWhere((next) {
         loading |= next.isLoading;
-        return next.error != null || (loading && !next.isLoading);
+        if (next.error != null || next.currentPath != state.currentPath) return true;
+        if (dissolve != null) return loading && !next.isLoading;
+        return !next.selectionMode;
       }, orElse: () => state);
       bloc.add(event);
-      final result = await refreshed;
-      if (!page.mounted || result.error != null || !animate || copy) return;
-      hidden.clear();
-      sources.clear();
-      final created = name;
-      name = null;
-      origins.addAll(previous);
-      expandFrom = expand;
-      if (created != null && target != null) {
-        final key = '${state.currentPath}/$created';
-        origins[(folder: true, key: key)] = target!.topLeft;
-      }
-      controller.duration = const Duration(milliseconds: 180);
-      notifyListeners();
-      await controller.forward(from: 0).orCancel;
+      if (dissolve != null) await completed;
+      if (page.mounted && animate) await controller.forward().orCancel;
+      await completed;
     } on TickerCanceled {
       // 页面离开。
     } finally {
@@ -241,7 +242,6 @@ class _ShelfMotion extends ChangeNotifier {
       origins.clear();
       expandFrom = null;
       viewport = target = label = null;
-      name = null;
       if (page.mounted) notifyListeners();
     }
   }
@@ -280,14 +280,17 @@ class _ShelfFlights extends StatelessWidget {
       return AnimatedBuilder(
         animation: motion.controller,
         builder: (_, _) {
+          if (motion.controller.value * motion.controller.duration!.inMilliseconds >= motion.flightMs) {
+            return const SizedBox.shrink();
+          }
           final children = <Widget>[];
           final count = motion.sources.length;
           for (var i = 0; i < count; i++) {
             final source = motion.sources[i];
             final start = source.rect.shift(-view.topLeft);
-            final elapsed = motion.controller.value * (270 + motion.stagger);
+            final elapsed = motion.controller.value * motion.controller.duration!.inMilliseconds;
             final delay = motion.stagger * i / max(1, count - 1);
-            final t = ((elapsed - delay) / 270).clamp(0.0, 1.0).toDouble();
+            final t = ((elapsed - delay) / 245).clamp(0.0, 1.0).toDouble();
             final rect = Rect.lerp(start, destination, _curve.transform(t))!;
             children.add(
               ClipRect(
@@ -307,41 +310,6 @@ class _ShelfFlights extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-            );
-          }
-          if (motion.name != null) {
-            children.add(
-              Positioned.fromRect(
-                rect: destination,
-                child: Opacity(
-                  opacity: _curve.transform(motion.controller.value),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.calm.accentSoft,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: Icon(
-                      Icons.folder_rounded,
-                      color: context.calm.accent,
-                    ),
-                  ),
-                ),
-              ),
-            );
-            children.add(
-              Positioned(
-                left: destination.left,
-                bottom: local.height - destination.bottom,
-                width: destination.width,
-                child: ColoredBox(
-                  color: context.calm.surface,
-                  child: Text(
-                    motion.name!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
                 ),
               ),
             );

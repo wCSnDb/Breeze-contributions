@@ -181,7 +181,10 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
 
   /// 在 [parentPath] 下新建文件夹；成功后展开父级并选中新文件夹。
   Future<void> _createFolder(String parentPath) async {
-    final name = (await showCreateFolderDialog(context))?.name;
+    final name = (await showCreateFolderDialog(
+      context,
+      siblingNames: _folders.where((f) => _parentPathOf(_pathMap[f.syncId]!) == parentPath).map((f) => f.name),
+    ))?.name;
     if (name == null || name.trim().isEmpty) return;
     try {
       final folder = await ComicFolderService.createFolder(

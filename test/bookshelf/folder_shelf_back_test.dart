@@ -372,7 +372,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('长按滑选、回拖和多选模式横滑取消', (tester) async {
+  testWidgets('长按只开菜单，从多选按钮拖选、回拖和横滑取消', (tester) async {
     await tester.runAsync(() => seedFolders(ComicFolderType.favorite, 3));
     await pumpShelf(tester);
     await waitForItemText(tester, 'f00');
@@ -380,8 +380,16 @@ void main() {
     final first = tester.getCenter(cells.first);
     final second = tester.getCenter(cells.at(1));
     final bloc = shelfBlocOf(tester);
-    final drag = await tester.startGesture(first);
+    final press = await tester.startGesture(first);
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text(t.bookshelf.multiSelect).hitTestable(), findsOneWidget);
+    await press.moveTo(second);
+    await press.up();
+    await tester.pump();
+    expect(bloc.state.selectionMode, isFalse);
+    final button = find.text(t.bookshelf.multiSelect).hitTestable();
+    final drag = await tester.startGesture(tester.getCenter(button));
     await drag.moveTo(second);
     await tester.pump();
     expect(bloc.state.selectedCount, 2);
@@ -410,7 +418,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.bookshelf.newFolder).hitTestable());
     await tester.pumpAndSettle();
+    expect(itemText(t.bookshelf.folderActions), findsOneWidget);
     await tester.enterText(find.byType(EditableText), 'group');
+    await tester.pump();
+    expect(itemText('group'), findsOneWidget);
+    expect(tester.getBottomLeft(itemText('group')).dy, lessThan(tester.getTopLeft(find.byType(EditableText)).dy));
     await tester.tap(find.byIcon(Icons.add_rounded).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('f01').hitTestable().last);
@@ -418,6 +430,9 @@ void main() {
     await tester.tap(find.text(t.common.ok).hitTestable());
     await tester.pumpAndSettle();
     await waitForItemText(tester, 'group');
+    await waitFor(tester, find.byWidgetPredicate(
+      (w) => w is FolderShelfItem && w.folder.name == 'group' && !w.selectionMode,
+    ), '等待多选创建完成');
     await tester.pumpAndSettle();
     expect(shelfBlocOf(tester).state.selectionMode, isFalse);
     await tester.runAsync(() async {
@@ -431,6 +446,24 @@ void main() {
         );
       }
     });
+  });
+
+  testWidgets('普通创建留空自动避开同名文件夹', (tester) async {
+    await tester.runAsync(() async {
+      await ComicFolderService.createFolder('', '文件夹', ComicFolderType.favorite);
+      await ComicFolderService.createFolder('', '文件夹 (2)', ComicFolderType.favorite);
+    });
+    await pumpShelf(tester);
+    await waitForItemText(tester, '文件夹');
+    await tester.tap(find.text(t.common.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.newFolder).hitTestable());
+    await tester.pumpAndSettle();
+    expect(itemText('文件夹 (3)'), findsOneWidget);
+    expect(find.byTooltip(t.bookshelf.addItems), findsNothing);
+    await tester.tap(find.text(t.common.ok).hitTestable());
+    await tester.pumpAndSettle();
+    await waitForItemText(tester, '文件夹 (3)');
   });
 
   testWidgets('空文件夹可关闭多选并返回上一级', (tester) async {
