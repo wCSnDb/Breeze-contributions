@@ -6,6 +6,7 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/model/comic_info_meta.dart';
 import 'package:zephyr/object_box/model.dart';
+import 'package:zephyr/page/bookshelf/bloc/folder_shelf_bloc.dart';
 import 'package:zephyr/page/bookshelf/cubit/bookshelf_search_cubit.dart';
 import 'package:zephyr/page/bookshelf/models/shelf_page_mode.dart';
 import 'package:zephyr/page/bookshelf/service/comic_folder_service.dart';
@@ -104,6 +105,36 @@ void main() {
       description: '文件夹自动封面',
     );
     expect(find.text('CoverFolder'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('插入文件夹后，补位的漫画沿用原有封面状态', (tester) async {
+    await tester.runAsync(() async {
+      final comic = createTestFavorite('test:reflow')
+        ..cover = const ComicImage(
+          id: 'reflow-id',
+          url: '',
+          name: '',
+          path: 'reflow.jpg',
+          extern: {'path': 'reflow.jpg'},
+        );
+      await database.favorites.put(comic);
+      await ComicLinkService.addComic(comic.uniqueKey, null, ComicFolderType.favorite);
+    });
+    await pumpShelf(tester);
+    final cover = find.byType(CoverWidget);
+    await waitFor(tester, () => cover.evaluate().isNotEmpty, description: '根目录封面');
+    final original = tester.state(cover.first);
+    final origin = tester.getTopLeft(cover.first);
+    final bloc = tester.element(cover.first).read<FolderShelfBloc>();
+    await tester.runAsync(() async {
+      await ComicFolderService.createFolder('', 'Before', ComicFolderType.favorite);
+    });
+    bloc.add(const FolderShelfLoadRequested());
+    await waitFor(tester, () => find.text('Before').evaluate().isNotEmpty, description: '新文件夹');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(cover.first), isNot(origin));
+    expect(tester.state(cover.first), same(original));
     await tester.pump(const Duration(seconds: 5));
   });
 

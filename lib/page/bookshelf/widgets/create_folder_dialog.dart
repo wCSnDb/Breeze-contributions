@@ -125,8 +125,12 @@ class _FolderEditorState extends State<_FolderEditor> {
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
+    final size = MediaQuery.sizeOf(context);
+    final availableHeight = size.height - MediaQuery.viewInsetsOf(context).bottom;
+    final previewWidth = (availableHeight * .23).clamp(128.0, 176.0).toDouble();
     final pending = _items.where(_selected.contains).toList();
     final items = _adding ? _items : pending;
+    final positions = {for (var i = 0; i < items.length; i++) ValueKey(items[i]): i};
     final preview = pending
         .where((item) => item.folder == null)
         .map((item) => item.cover)
@@ -153,7 +157,7 @@ class _FolderEditorState extends State<_FolderEditor> {
             valueListenable: _name,
             builder: (context, _, _) => Center(
               child: SizedBox(
-                width: 112,
+                width: previewWidth,
                 child: FolderShelfItem(
                   folder: ComicFolder(
                     syncId: '',
@@ -182,30 +186,27 @@ class _FolderEditorState extends State<_FolderEditor> {
           ),
           if (widget.selection != null) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_adding ? t.bookshelf.addItems : t.bookshelf.pendingItems} · ${pending.length}',
-                  ),
-                ),
-                CalmIconButton(
-                  icon: _adding ? Icons.check_rounded : Icons.add_rounded,
-                  tooltip: _adding ? t.common.ok : t.bookshelf.addItems,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Tooltip(
+                message: _adding ? t.common.ok : t.bookshelf.addItems,
+                child: CalmButton(
+                  variant: CalmButtonVariant.ghost,
                   onPressed: () {
                     FocusScope.of(context).unfocus();
                     setState(() => _adding = !_adding);
                   },
+                  label: '${_adding ? t.bookshelf.addItems : t.bookshelf.pendingItems} · ${pending.length}',
                 ),
-              ],
+              ),
             ),
             if (items.isNotEmpty)
               SizedBox(
-                height: (MediaQuery.sizeOf(context).height * .36)
+                height: (availableHeight * .36)
                     .clamp(120.0, 320.0)
                     .toDouble(),
                 child: GridView.builder(
-                  key: ValueKey(_adding),
+                  findChildIndexCallback: (key) => positions[key],
                   primary: false,
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 138,
@@ -218,6 +219,7 @@ class _FolderEditorState extends State<_FolderEditor> {
                     final item = items[index];
                     final selected = _selected.contains(item);
                     return Tooltip(
+                      key: ValueKey(item),
                       message: item.title,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,

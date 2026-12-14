@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/object_box/model.dart';
-import 'package:zephyr/type/pipe.dart';
 import 'package:zephyr/ui/ui.dart';
-import 'package:zephyr/util/text/chinese_convert.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart'
     show buildComicCardShadow, kComicCardBorderRadius;
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
@@ -178,7 +176,7 @@ class FolderShelfItem extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        folder.name.let(convertChineseForDisplay),
+                        folder.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textHeightBehavior: kCalmTextHeightBehavior,
@@ -221,7 +219,7 @@ class FolderShelfItem extends StatelessWidget {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: Tooltip(
-        message: folder.name.let(convertChineseForDisplay),
+        message: folder.name,
         waitDuration: const Duration(milliseconds: 500),
         child: Center(
           child: ConstrainedBox(
@@ -287,7 +285,7 @@ class FolderShelfItem extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            folder.name.let(convertChineseForDisplay),
+                            folder.name,
                             textHeightBehavior: kCalmTextHeightBehavior,
                             strutStyle: calmStrut(m.bodyLarge),
                             style: TextStyle(
