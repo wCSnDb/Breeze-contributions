@@ -418,7 +418,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         throw StateError(t.bookshelf.moveFoldersOnlyOneTarget);
       }
       // 普通目录可以直接确定剩余条目。先让布局补位，批量写入耗时不影响动画。
-      final flat = source.hideFolders || (source.search?.keyword.trim().isNotEmpty ?? false);
+      final flat =
+          source.hideFolders ||
+          (source.search?.keyword.trim().isNotEmpty ?? false);
       if (!flat && state.currentPath == source.currentPath) {
         _projectMove(emit, sourceFolderPaths, comics, folder);
       }
@@ -474,7 +476,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       count += counts.remove(path) ?? 0;
       covers.remove(path);
     }
-    final folders = state.folders.where((f) => !paths.contains('${state.currentPath}/${f.name}')).toList();
+    final folders = state.folders
+        .where((f) => !paths.contains('${state.currentPath}/${f.name}'))
+        .toList();
     final comics = <ComicSimplifyEntryInfo>[];
     ComicSimplifyEntryInfo? preview;
     for (final comic in state.comics) {
@@ -491,18 +495,26 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       if (preview != null) covers[path] = preview;
     }
     final removed = state.comics.length - comics.length;
-    emit(state.copyWith(
-      folders: folders,
-      folderComicCounts: counts,
-      folderCovers: covers,
-      comics: comics,
-      comicSearchTexts: {...state.comicSearchTexts}..removeWhere((key, _) => keys.contains(key)),
-      nextOffset: state.nextOffset >= removed ? state.nextOffset - removed : 0,
-    ));
+    emit(
+      state.copyWith(
+        folders: folders,
+        folderComicCounts: counts,
+        folderCovers: covers,
+        comics: comics,
+        comicSearchTexts: {...state.comicSearchTexts}
+          ..removeWhere((key, _) => keys.contains(key)),
+        nextOffset: state.nextOffset >= removed
+            ? state.nextOffset - removed
+            : 0,
+      ),
+    );
   }
 
   // 目标可能已有重复链接或自定义封面，仅重新计算受影响目录的展示信息。
-  Future<void> _updateFolderCards(Set<String> targets, Emitter<FolderShelfState> emit) async {
+  Future<void> _updateFolderCards(
+    Set<String> targets,
+    Emitter<FolderShelfState> emit,
+  ) async {
     final path = state.currentPath;
     if (!targets.any((target) => target.startsWith('$path/'))) return;
     final task = ShelfLoadTask(
@@ -513,12 +525,16 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       sources: state.search?.sources ?? const [],
       foldersOnly: true,
     );
-    final result = await database.runInIsolateWithDb((db) => loadShelfInIsolate(db, task));
+    final result = await database.runInIsolateWithDb(
+      (db) => loadShelfInIsolate(db, task),
+    );
     if (state.currentPath != path || emit.isDone) return;
-    emit(state.copyWith(
-      folderComicCounts: result.folderComicCounts,
-      folderCovers: result.folderCovers,
-    ));
+    emit(
+      state.copyWith(
+        folderComicCounts: result.folderComicCounts,
+        folderCovers: result.folderCovers,
+      ),
+    );
   }
 
   Future<void> _onCopySelected(

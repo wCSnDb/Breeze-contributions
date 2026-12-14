@@ -582,7 +582,8 @@ class _CalmMenuPopupOverlayState<T> extends State<_CalmMenuPopupOverlay<T>>
                               _MenuActionRow(
                                 onDrag: entry.onDrag == null
                                     ? null
-                                    : (position) => _drag(entry.onDrag!, position),
+                                    : (position) =>
+                                          _drag(entry.onDrag!, position),
                                 label: entry.label!,
                                 icon: entry.icon,
                                 shortcut: entry.shortcut,
@@ -652,8 +653,12 @@ class _MenuActionRowState extends State<_MenuActionRow> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        onPanStart: widget.onDrag == null ? null : (d) => widget.onDrag!(d.globalPosition),
-        onPanUpdate: widget.onDrag == null ? null : (d) => widget.onDrag!(d.globalPosition),
+        onPanStart: widget.onDrag == null
+            ? null
+            : (d) => widget.onDrag!(d.globalPosition),
+        onPanUpdate: widget.onDrag == null
+            ? null
+            : (d) => widget.onDrag!(d.globalPosition),
         onPanEnd: widget.onDrag == null ? null : (_) => widget.onDrag!(null),
         onPanCancel: widget.onDrag == null ? null : () => widget.onDrag!(null),
         child: Container(

@@ -24,6 +24,11 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
   int? _pointer;
   Offset _start = Offset.zero;
   Offset _position = Offset.zero;
+  int? _anchor;
+  int? _last;
+  late FolderShelfState _initial;
+  Timer? _timer;
+
   void dragFromMenu(_ShelfId id, Offset? position) {
     if (position == null) {
       _reset();
@@ -38,11 +43,6 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     }
     _extend();
   }
-
-  int? _anchor;
-  int? _last;
-  late FolderShelfState _initial;
-  Timer? _timer;
 
   int? _hit(Offset position) {
     final page = context

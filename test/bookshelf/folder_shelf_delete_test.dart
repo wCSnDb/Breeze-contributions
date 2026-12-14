@@ -216,6 +216,9 @@ void main() {
       'comic selected',
     );
 
+    final changes = <FolderShelfState>[];
+    final subscription = bloc.stream.listen(changes.add);
+    addTearDown(subscription.cancel);
     bloc.add(const FolderShelfMoveSelected(<String>{'/A'}));
     await _waitDb(() async {
       final inside = await database.links.listActiveByFolder(
@@ -233,8 +236,12 @@ void main() {
           !bloc.state.selectionMode &&
           !bloc.state.isLoading &&
           bloc.state.comics.isEmpty,
-      'root reloaded',
+      'root updated',
     );
+
+    expect(changes.any((s) => s.isLoading), isFalse);
+    expect(bloc.state.folderComicCounts['/A'], 1);
+    expect(bloc.state.nextOffset, 0);
 
     bloc.add(const FolderShelfEnterFolder('/A'));
     await _waitFor(() => bloc.state.comics.length == 1, 'comic visible in /A');

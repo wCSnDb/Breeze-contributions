@@ -422,7 +422,10 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'group');
     await tester.pump();
     expect(itemText('group'), findsOneWidget);
-    expect(tester.getBottomLeft(itemText('group')).dy, lessThan(tester.getTopLeft(find.byType(EditableText)).dy));
+    expect(
+      tester.getBottomLeft(itemText('group')).dy,
+      lessThan(tester.getTopLeft(find.byType(EditableText)).dy),
+    );
     await tester.tap(find.byIcon(Icons.add_rounded).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('f01').hitTestable().last);
@@ -430,9 +433,16 @@ void main() {
     await tester.tap(find.text(t.common.ok).hitTestable());
     await tester.pumpAndSettle();
     await waitForItemText(tester, 'group');
-    await waitFor(tester, find.byWidgetPredicate(
-      (w) => w is FolderShelfItem && w.folder.name == 'group' && !w.selectionMode,
-    ), '等待多选创建完成');
+    await waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (w) =>
+            w is FolderShelfItem &&
+            w.folder.name == 'group' &&
+            !w.selectionMode,
+      ),
+      '等待多选创建完成',
+    );
     await tester.pumpAndSettle();
     expect(shelfBlocOf(tester).state.selectionMode, isFalse);
     await tester.runAsync(() async {
@@ -450,8 +460,16 @@ void main() {
 
   testWidgets('普通创建留空自动避开同名文件夹', (tester) async {
     await tester.runAsync(() async {
-      await ComicFolderService.createFolder('', '文件夹', ComicFolderType.favorite);
-      await ComicFolderService.createFolder('', '文件夹 (2)', ComicFolderType.favorite);
+      await ComicFolderService.createFolder(
+        '',
+        '文件夹',
+        ComicFolderType.favorite,
+      );
+      await ComicFolderService.createFolder(
+        '',
+        '文件夹 (2)',
+        ComicFolderType.favorite,
+      );
     });
     await pumpShelf(tester);
     await waitForItemText(tester, '文件夹');
