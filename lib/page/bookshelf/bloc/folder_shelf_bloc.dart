@@ -471,7 +471,10 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     }
   }
 
-  List<ComicFolder> _withFolder(Iterable<ComicFolder> folders, ComicFolder folder) => [
+  List<ComicFolder> _withFolder(
+    Iterable<ComicFolder> folders,
+    ComicFolder folder,
+  ) => [
     if (!state.sortAscending) folder,
     ...folders,
     if (state.sortAscending) folder,
@@ -514,7 +517,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         selectionMode: false,
         selectedFolderPaths: const {},
         selectedComicKeys: const {},
-        folders: created == null ? folders.toList() : _withFolder(folders, created),
+        folders: created == null
+            ? folders.toList()
+            : _withFolder(folders, created),
         folderComicCounts: counts,
         folderCovers: covers,
         comics: comics,

@@ -227,7 +227,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
 
   @override
   Widget build(BuildContext context) {
-    final forest = widget.shelf == null ? buildFolderForest(_folders) : const <FolderNode>[];
+    final forest = widget.shelf == null
+        ? buildFolderForest(_folders)
+        : const <FolderNode>[];
     return ValueListenableBuilder<Set<String>>(
       valueListenable: widget.selected,
       builder: (context, selectedPaths, _) {
@@ -297,18 +299,25 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
         .toList();
     final parents = {for (final f in _folders) f.parentSyncId};
     if (children.isEmpty && parts.isEmpty) return const SizedBox.shrink();
-    final useCurrent = shelf.currentPath == _path && !shelf.hideFolders && (shelf.search?.keyword.trim().isEmpty ?? true);
-    final future = useCurrent ? null : _previews.putIfAbsent(_path, () {
-      final task = ShelfLoadTask(
-        mode: shelf.mode.name,
-        currentPath: _path,
-        keyword: '',
-        sort: widget.sortAscending ? 'da' : 'dd',
-        sources: shelf.search?.sources ?? const [],
-        foldersOnly: true,
-      );
-      return database.runInIsolateWithDb((db) => loadShelfInIsolate(db, task));
-    });
+    final useCurrent =
+        shelf.currentPath == _path &&
+        !shelf.hideFolders &&
+        (shelf.search?.keyword.trim().isEmpty ?? true);
+    final future = useCurrent
+        ? null
+        : _previews.putIfAbsent(_path, () {
+            final task = ShelfLoadTask(
+              mode: shelf.mode.name,
+              currentPath: _path,
+              keyword: '',
+              sort: widget.sortAscending ? 'da' : 'dd',
+              sources: shelf.search?.sources ?? const [],
+              foldersOnly: true,
+            );
+            return database.runInIsolateWithDb(
+              (db) => loadShelfInIsolate(db, task),
+            );
+          });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -350,8 +359,12 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                         opacity: disabled ? .45 : 1,
                         child: FolderShelfItem(
                           folder: folder,
-                          comicCount: useCurrent ? shelf.folderComicCounts[path] : snapshot.data?.folderComicCounts[path],
-                          coverInfo: useCurrent ? shelf.folderCovers[path] : snapshot.data?.folderCovers[path],
+                          comicCount: useCurrent
+                              ? shelf.folderComicCounts[path]
+                              : snapshot.data?.folderComicCounts[path],
+                          coverInfo: useCurrent
+                              ? shelf.folderCovers[path]
+                              : snapshot.data?.folderCovers[path],
                           selectionMode: !disabled,
                           isSelected: selected.contains(path),
                           onTap: disabled ? null : () => _togglePath(path),
