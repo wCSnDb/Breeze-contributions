@@ -1,7 +1,7 @@
 name: Shelf · iOS arm64
 on:
   push:
-    branches: [test/shelf-ipa-660dc776]
+    branches: [test/shelf-ipa-cross-660dc776]
 
 permissions:
   contents: read
@@ -12,7 +12,7 @@ env:
 jobs:
   build-ios:
     if: ${{ !contains(github.event.head_commit.message, '[check-only]') }}
-    runs-on: macos-15
+    runs-on: macos-26-intel
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo
       RUSTUP_HOME: ${{ github.workspace }}/.rustup
@@ -98,6 +98,20 @@ jobs:
           # 动态修改 pbxcproj，关闭整个项目的强签名要求：
           sed -i '' 's/CODE_SIGNING_REQUIRED = YES;/CODE_SIGNING_REQUIRED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' 's/CODE_SIGNING_ALLOWED = YES;/CODE_SIGNING_ALLOWED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
+          # Do not use the iPhone SDK for x86_64 host build tools.
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="--target=arm64-apple-ios15.0 -isysroot $SDKROOT"
+          export CFLAGS_aarch64_apple_ios="--target=arm64-apple-ios15.0 $CFLAGS_aarch64_apple_ios"
+          export CXXFLAGS_aarch64_apple_ios="$CFLAGS_aarch64_apple_ios"
+          unset SDKROOT RUSTFLAGS
+          # Native-assets hooks run in a restricted environment. Pass the target
+          # explicitly to clang when compiling the iPhone Rust bindings.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("hook/build.dart")
+          marker = "'SDKROOT': sdkRoot,"
+          args = "--target=arm64-apple-ios15.0 -isysroot $sdkRoot"
+          p.write_text(p.read_text().replace(marker, marker + f" 'BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios': '{args}', 'BINDGEN_EXTRA_CLANG_ARGS': '{args}',", 1))
+          PY
           set -o pipefail
           fvm flutter build ios --release --no-codesign --split-debug-info=build/symbols -v > "$RUNNER_TEMP/flutter-ios.log" 2>&1 || {
             grep -Ei 'error:|unsupported architecture|fatal error|failed to run custom build command' "$RUNNER_TEMP/flutter-ios.log" | cut -c1-500 | tail -100
