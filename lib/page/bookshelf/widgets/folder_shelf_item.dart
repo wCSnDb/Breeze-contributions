@@ -157,41 +157,10 @@ class FolderShelfItem extends StatelessWidget {
                           Positioned(
                             top: 6,
                             right: 6,
-                            child: AnimatedScale(
-                              scale: selectionMode ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOutCubic,
-                              child: AnimatedOpacity(
-                                opacity: selectionMode ? 1.0 : 0.0,
-                                duration: const Duration(milliseconds: 180),
-                                curve: Curves.easeOutCubic,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? c.accent : c.surface,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: c.surface,
-                                      width: 2,
-                                    ),
-                                    boxShadow: c.shadowSm,
-                                  ),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 180),
-                                    child: Icon(
-                                      isSelected
-                                          ? Icons.check_rounded
-                                          : Icons
-                                                .radio_button_unchecked_rounded,
-                                      key: ValueKey(isSelected),
-                                      color: isSelected ? c.accentFg : c.text3,
-                                      size: m.isMobile ? 20 : 17,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                            child: CalmSelectionBadge(
+                              visible: selectionMode,
+                              selected: isSelected,
+                              size: 26,
                             ),
                           ),
                         ],
@@ -387,33 +356,11 @@ class FolderShelfItem extends StatelessWidget {
                               );
                             },
                         child: selectionMode
-                            ? AnimatedContainer(
+                            ? CalmSelectionBadge(
                                 key: const ValueKey('badge'),
-                                duration: const Duration(milliseconds: 160),
-                                curve: Curves.easeOutCubic,
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  color: isSelected ? c.accent : c.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? c.accent
-                                        : c.borderStrong,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 160),
-                                  child: Icon(
-                                    isSelected
-                                        ? Icons.check_rounded
-                                        : Icons.radio_button_unchecked_rounded,
-                                    key: ValueKey(isSelected),
-                                    color: isSelected ? c.accentFg : c.text3,
-                                    size: m.isMobile ? 20 : 18,
-                                  ),
-                                ),
+                                visible: true,
+                                selected: isSelected,
+                                size: 28,
                               )
                             : Icon(
                                 key: const ValueKey('arrow'),

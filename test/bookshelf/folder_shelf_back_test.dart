@@ -519,7 +519,8 @@ void main() {
 
     final barRect = tester.getRect(find.byType(CalmBatchActionBar));
     // 操作条必须整体停在底栏胶囊（图标所在区域）之上。
-    final navIconTop = tester.getTopLeft(find.byIcon(Icons.circle)).dy;
+    // 浮动导航用同位置的底层和裁切前景绘制图标。
+    final navIconTop = tester.getTopLeft(find.byIcon(Icons.circle).first).dy;
     expect(barRect.bottom, lessThan(navIconTop));
     await tester.pump(const Duration(seconds: 5));
   });
