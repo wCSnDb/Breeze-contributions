@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/i18n/strings.g.dart';
+import 'package:zephyr/page/bookshelf/bloc/folder_shelf_state.dart';
+import 'package:zephyr/page/bookshelf/method/shelf_load_isolate.dart';
 import 'package:zephyr/page/bookshelf/widgets/create_folder_dialog.dart';
+import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
 import 'package:zephyr/main.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/bookshelf/service/comic_folder_service.dart';
@@ -25,8 +28,10 @@ Future<Set<String>?> showFolderTargetPicker(
   String? title,
   String? currentSyncId,
   bool sortAscending = false,
+  FolderShelfState? shelf,
+  List<ComicFolder>? availableFolders,
 }) async {
-  final folders = await ComicFolderService.listAllFolders(
+  final folders = availableFolders ?? await ComicFolderService.listAllFolders(
     type,
     sortAscending: sortAscending,
   );
@@ -54,6 +59,7 @@ Future<Set<String>?> showFolderTargetPicker(
     maxWidth: 460,
     bodyBuilder: (dialogContext) => _FolderTargetPickerBody(
       type: type,
+      shelf: shelf,
       initialFolders: folders,
       initialSyncIdMap: syncIdMap,
       initialPathMap: pathMap,
@@ -91,6 +97,7 @@ Future<Set<String>?> showFolderTargetPicker(
 class _FolderTargetPickerBody extends StatefulWidget {
   const _FolderTargetPickerBody({
     required this.type,
+    required this.shelf,
     required this.initialFolders,
     required this.initialSyncIdMap,
     required this.initialPathMap,
@@ -104,6 +111,7 @@ class _FolderTargetPickerBody extends StatefulWidget {
   });
 
   final ComicFolderType type;
+  final FolderShelfState? shelf;
   final List<ComicFolder> initialFolders;
   final Map<String, ComicFolder> initialSyncIdMap;
   final Map<String, String> initialPathMap;
@@ -124,6 +132,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
   late List<ComicFolder> _folders = widget.initialFolders;
   late Map<String, ComicFolder> _syncIdMap = widget.initialSyncIdMap;
   late Map<String, String> _pathMap = widget.initialPathMap;
+
+  String _path = kComicFolderRootPath;
+  final _previews = <String, Future<ShelfLoadResult>>{};
 
   /// 展开状态按路径存：新建文件夹后路径集合会重建，用路径做 key 才不会丢。
   late final Set<String> _expandedPaths = _initialExpandedPaths();
@@ -245,7 +256,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: CalmDivider(),
             ),
-            for (final node in forest)
+            if (widget.shelf case final shelf?)
+              _previewGrid(shelf, selectedPaths)
+            else for (final node in forest)
               buildFolderTreeTile(
                 context: context,
                 node: node,
@@ -270,6 +283,83 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
           ],
         );
       },
+    );
+  }
+
+  // 移动和复制按层级展示真实卡片。计数、自动封面和手动封面复用书架的批量查询。
+  Widget _previewGrid(FolderShelfState shelf, Set<String> selected) {
+    final parts = _path.split('/').skip(1).toList();
+    final children = _folders.where((f) => _parentPathOf(_pathMap[f.syncId]!) == _path).toList();
+    final parents = {for (final f in _folders) f.parentSyncId};
+    final future = _previews.putIfAbsent(_path, () {
+      final task = ShelfLoadTask(
+        mode: shelf.mode.name, currentPath: _path, keyword: '',
+        sort: widget.sortAscending ? 'da' : 'dd',
+        sources: shelf.search?.sources ?? const [], foldersOnly: true,
+      );
+      return database.runInIsolateWithDb((db) => loadShelfInIsolate(db, task));
+    });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (parts.isNotEmpty)
+          CalmBreadcrumb(
+            segments: [t.common.root, ...parts],
+            onTapSegment: (index) => setState(() {
+              _path = index == 0 ? '' : '/${parts.take(index).join('/')}';
+            }),
+          ),
+        if (children.isNotEmpty)
+          SizedBox(
+            height: (MediaQuery.sizeOf(context).height * .44).clamp(160.0, 400.0).toDouble(),
+            child: FutureBuilder<ShelfLoadResult>(
+              key: ValueKey(_path),
+              future: future,
+              builder: (context, snapshot) => GridView.builder(
+                primary: false,
+                padding: const EdgeInsets.all(8),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 154, childAspectRatio: .75,
+                  crossAxisSpacing: 12, mainAxisSpacing: 12,
+                ),
+                itemCount: children.length,
+                itemBuilder: (context, index) {
+                  final folder = children[index];
+                  final id = folder.syncId;
+                  final path = _pathMap[id]!;
+                  final forbidden = widget.disabledSyncIds.contains(id);
+                  final disabled = forbidden || id == widget.currentSyncId;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Opacity(
+                        opacity: disabled ? .45 : 1,
+                        child: FolderShelfItem(
+                          folder: folder,
+                          comicCount: snapshot.data?.folderComicCounts[path],
+                          coverInfo: snapshot.data?.folderCovers[path],
+                          selectionMode: !disabled,
+                          isSelected: selected.contains(path),
+                          onTap: disabled ? null : () => _togglePath(path),
+                        ),
+                      ),
+                      if (parents.contains(id) && !forbidden)
+                        Positioned(
+                          top: 4, left: 4,
+                          child: CalmIconButton(
+                            size: 32,
+                            icon: Icons.chevron_right_rounded,
+                            tooltip: path,
+                            onPressed: () => setState(() => _path = path),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
     );
   }
 

@@ -459,6 +459,28 @@ void main() {
     });
   });
 
+  testWidgets('移动目标为书架卡片，能进入子目录，取消不改变选择', (tester) async {
+    await tester.runAsync(() => seedFolders(ComicFolderType.favorite, 2));
+    await pumpShelf(tester);
+    await waitForItemText(tester, 'f00');
+    await tester.longPress(itemText('f00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.multiSelect).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.folder_outlined).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.moveTo).hitTestable());
+    await waitFor(tester, find.byTooltip('/f01'), '等待目标卡片');
+    await tester.pumpAndSettle();
+    expect(itemText('f01').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('/f01'));
+    await tester.pumpAndSettle();
+    expect(itemText('inner').hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.common.cancel).hitTestable());
+    await tester.pumpAndSettle();
+    expect(shelfBlocOf(tester).state.selectedFolderPaths, {'/f00'});
+  });
+
   testWidgets('普通创建留空自动避开同名文件夹', (tester) async {
     await tester.runAsync(() async {
       await ComicFolderService.createFolder(
@@ -478,11 +500,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.bookshelf.newFolder).hitTestable());
     await tester.pumpAndSettle();
+    final changes = <FolderShelfState>[];
+    final subscription = shelfBlocOf(tester).stream.listen(changes.add);
+    addTearDown(subscription.cancel);
     expect(itemText('文件夹 (3)'), findsOneWidget);
     expect(find.byTooltip(t.bookshelf.addItems), findsNothing);
     await tester.tap(find.text(t.common.ok).hitTestable());
     await tester.pumpAndSettle();
     await waitForItemText(tester, '文件夹 (3)');
+    await tester.pumpAndSettle();
+    expect(changes.any((state) => state.isLoading), isFalse);
   });
 
   testWidgets('空文件夹可关闭多选并返回上一级', (tester) async {

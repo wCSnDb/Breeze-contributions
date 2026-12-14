@@ -3,6 +3,7 @@ import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/object_box/model.dart';
 import 'package:zephyr/page/bookshelf/bloc/folder_shelf_state.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
+import 'package:zephyr/page/bookshelf/widgets/shelf_drag_selection.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
@@ -46,6 +47,7 @@ class _FolderEditor extends StatefulWidget {
 }
 
 class _FolderEditorState extends State<_FolderEditor> {
+  final _grid = ScrollController();
   final _name = TextEditingController();
   final _items = <_Item>[];
   final _selected = <_Item>{};
@@ -87,6 +89,7 @@ class _FolderEditorState extends State<_FolderEditor> {
 
   @override
   void dispose() {
+    _grid.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -207,7 +210,16 @@ class _FolderEditorState extends State<_FolderEditor> {
             if (items.isNotEmpty)
               SizedBox(
                 height: (availableHeight * .36).clamp(120.0, 320.0).toDouble(),
-                child: GridView.builder(
+                child: ShelfDragSelection<_Item>(
+                  controller: _grid,
+                  ids: items,
+                  selectionMode: _adding,
+                  selected: () => {..._selected},
+                  onChanged: (items) => setState(() {
+                    _selected..clear()..addAll(items);
+                  }),
+                  child: GridView.builder(
+                  controller: _grid,
                   findChildIndexCallback: (key) => positions[key],
                   primary: false,
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -220,8 +232,10 @@ class _FolderEditorState extends State<_FolderEditor> {
                   itemBuilder: (_, index) {
                     final item = items[index];
                     final selected = _selected.contains(item);
-                    return Tooltip(
+                    return ShelfDragItem(
                       key: ValueKey(item),
+                      index: index,
+                      child: Tooltip(
                       message: item.title,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -273,9 +287,9 @@ class _FolderEditorState extends State<_FolderEditor> {
                           ],
                         ),
                       ),
-                    );
+                    ));
                   },
-                ),
+                )),
               ),
           ],
         ],
