@@ -1,0 +1,71 @@
+name: Breeze shelf - iOS arm64
+on:
+  push:
+    branches: [test/shelf-ios-host-660dc776]
+
+permissions:
+  contents: read
+
+env:
+  BREEZE_PLUGIN_GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  ios-from-host:
+    runs-on: macos-26-intel
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Verify matching official iOS host and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=eeae60258f5a0dc9f36d0e66a271a0b5bd21ced0
+          git diff --exit-code "$base" HEAD -- ios rust hook .fvmrc pubspec.lock pubspec.yaml asset
+          gh api repos/breeze-project-org/Breeze/actions/artifacts/16725177829/zip > host.zip
+          echo '0df71df3c3f3e41e2dcf826a1ce4987f986a22e69bd4426f06af4ecfc734c87c  host.zip' | shasum -a 256 -c -
+          unzip -q host.zip
+          mv Breeze-iOS.ipa host.ipa
+          unzip -q host.ipa
+          lipo Payload/Runner.app/Runner -verify_arch arm64
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - name: Verify Flutter engine UUID and build ARM64 AOT
+        run: |
+          set -euo pipefail
+          flutter precache --ios
+          flutter pub get --enforce-lockfile
+          engine="$FLUTTER_ROOT/bin/cache/artifacts/engine/ios-release/Flutter.xcframework/ios-arm64/Flutter.framework/Flutter"
+          host="$(dwarfdump --uuid Payload/Runner.app/Frameworks/Flutter.framework/Flutter | awk '/\(arm64\)/{print $2}')"
+          sdk="$(dwarfdump --uuid "$engine" | awk '/\(arm64\)/{print $2}')"
+          echo "Device Flutter UUIDs $host $sdk"
+          test -n "$host" && test "$host" = "$sdk" || exit 1
+          flutter assemble --output=build/ios-aot \
+            -dTargetPlatform=ios -dBuildMode=release -dIosArchs=arm64 \
+            -dSdkRoot="$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -dTrackWidgetCreation=false aot_assembly_release
+          images=(.dart_tool/flutter_build/*/App.framework/App)
+          test "${#images[@]}" = 1
+          lipo "${images[0]}" -verify_arch arm64
+          framework=Payload/Runner.app/Frameworks/App.framework
+          cp "${images[0]}" "$framework/App"
+          cmp "${images[0]}" "$framework/App"
+          cp "$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf" "$framework/flutter_assets/fonts/MaterialIcons-Regular.otf"
+          codesign --force --sign - "$framework"
+          codesign --verify "$framework"
+          zip -qry Breeze-iOS.ipa Payload
+          unzip -tq Breeze-iOS.ipa
+          shasum -a 256 Breeze-iOS.ipa | tee SHA256.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ios-ipa
+          path: |
+            Breeze-iOS.ipa
+            SHA256.txt
+          if-no-files-found: error
