@@ -942,7 +942,10 @@ class _FolderShelfPageContentState
             // 滚到底部附近时自动加载下一页；droppable 保证并发触发只跑一次。
             final scrollable = NotificationListener<ScrollNotification>(
               onNotification: (notification) {
-                if (_motion.busy || !state.hasMore || state.isLoading || state.isLoadingMore) {
+                if (_motion.busy ||
+                    !state.hasMore ||
+                    state.isLoading ||
+                    state.isLoadingMore) {
                   return false;
                 }
                 final metrics = notification.metrics;
@@ -1110,12 +1113,18 @@ class _FolderShelfPageContentState
     FolderShelfState? selection,
   }) async {
     final state = context.read<FolderShelfBloc>().state;
-    final folders = state.hideFolders || (state.search?.keyword.isNotEmpty ?? false)
-        ? await ComicFolderService.listChildFolders(state.currentPath, _folderTypeOf(state.mode))
+    final folders =
+        state.hideFolders || (state.search?.keyword.isNotEmpty ?? false)
+        ? await ComicFolderService.listChildFolders(
+            state.currentPath,
+            _folderTypeOf(state.mode),
+          )
         : state.folders;
     if (!context.mounted) return;
     final draft = await showCreateFolderDialog(
-      context, selection: selection, siblingNames: folders.map((f) => f.name),
+      context,
+      selection: selection,
+      siblingNames: folders.map((f) => f.name),
     );
     if (draft == null || !context.mounted) return;
     if (selection == null) {
@@ -1169,10 +1178,10 @@ class _FolderShelfPageContentState
         globalPosition: position,
         entries: [
           CalmPopupMenuEntry.item(
-            onDrag: (position) => _drag.currentState?.dragFromMenu(
-              (folder: true, key: folderPath),
-              position,
-            ),
+            onDrag: (position) => _drag.currentState?.dragFromMenu((
+              folder: true,
+              key: folderPath,
+            ), position),
             value: 'multi_select',
             label: t.bookshelf.multiSelect,
             icon: Icons.checklist_rounded,
@@ -1359,10 +1368,10 @@ class _FolderShelfPageContentState
         globalPosition: position,
         entries: [
           CalmPopupMenuEntry.item(
-            onDrag: (position) => _drag.currentState?.dragFromMenu(
-              (folder: false, key: comicFavoriteKey(info.from, info.id)),
-              position,
-            ),
+            onDrag: (position) => _drag.currentState?.dragFromMenu((
+              folder: false,
+              key: comicFavoriteKey(info.from, info.id),
+            ), position),
             value: 'multi_select',
             label: t.bookshelf.multiSelect,
             icon: Icons.checklist_rounded,
@@ -1930,14 +1939,14 @@ class _ShelfFolderEntry extends StatelessWidget {
               FolderShelfEnterFolder(folderPath),
             ),
       onLongPress: (details) {
-            if (selectionMode) {
-              context.read<FolderShelfBloc>().add(
-                FolderShelfToggleFolderSelection(folderPath),
-              );
-            } else {
-              onFolderAction(details.globalPosition);
-            }
-          },
+        if (selectionMode) {
+          context.read<FolderShelfBloc>().add(
+            FolderShelfToggleFolderSelection(folderPath),
+          );
+        } else {
+          onFolderAction(details.globalPosition);
+        }
+      },
       onSecondaryTapDown: selectionMode
           ? null
           : (details) => onFolderAction(details.globalPosition),
@@ -1994,14 +2003,14 @@ class _ShelfComicEntry extends StatelessWidget {
             )
           : null,
       onLongPressOverride: (info, details) {
-            if (selectionMode) {
-              context.read<FolderShelfBloc>().add(
-                FolderShelfToggleComicSelection(comicKey),
-              );
-            } else {
-              onComicAction(info, details.globalPosition);
-            }
-          },
+        if (selectionMode) {
+          context.read<FolderShelfBloc>().add(
+            FolderShelfToggleComicSelection(comicKey),
+          );
+        } else {
+          onComicAction(info, details.globalPosition);
+        }
+      },
       onSecondaryTapDown: selectionMode
           ? null
           : (info, details) => onComicAction(info, details.globalPosition),

@@ -25,6 +25,11 @@ class _ShelfCellState extends State<_ShelfCell> {
     super.initState();
     page = context.findAncestorStateOfType<_FolderShelfPageContentState>()!;
     page._cells.add(this);
+    if (widget.id == page._motion.created) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) page._motion.measureCreatedFolder(this);
+      });
+    }
   }
 
   @override
@@ -124,8 +129,29 @@ class _ShelfMotion extends ChangeNotifier {
   Offset? expandFrom;
   Rect? target;
   Rect? label;
+  _ShelfId? created;
   bool busy = false;
   int get stagger => min(90, max(0, sources.length - 1) * 10);
+
+  void _setTarget(Rect card, Rect cover) {
+    target = cover;
+    // 名称位于封面下方（网格）或右边（详细行）。
+    label = cover.width < card.width * .6
+        ? Rect.fromLTRB(cover.right, card.top, card.right, card.bottom)
+        : Rect.fromLTRB(card.left, cover.bottom, card.right, card.bottom);
+  }
+
+  // 新卡片完成布局后，按实际标题行高修正落点，补位前仍绘制在首项位置。
+  void measureCreatedFolder(_ShelfCellState cell) {
+    if (cell.widget.id != created || reflow.value > 0) return;
+    final card = ComicCoverFlight.bounds(cell.context);
+    final cover = ComicCoverFlight.bounds(cell.coverKey.currentContext);
+    final origin = origins[created];
+    if (card == null || cover == null || origin == null) return;
+    final delta = origin - card.topLeft;
+    _setTarget(card.shift(delta), cover.shift(delta));
+    notifyListeners();
+  }
 
   Future<void> run(FolderShelfEvent event) async {
     if (busy || !page.mounted) return;
@@ -144,9 +170,18 @@ class _ShelfMotion extends ChangeNotifier {
     final view = ComicCoverFlight.bounds(page._viewport.currentContext);
     final animate =
         view != null && !MediaQuery.disableAnimationsOf(page.context);
-    final shiftsTarget = move != null && (move.createFolderName != null ||
-        state.folders.takeWhile((f) => !move.targetPaths.contains('${state.currentPath}/${f.name}'))
-          .any((f) => folders.contains('${state.currentPath}/${f.name}')));
+    final shiftsTarget =
+        move != null &&
+        (move.createFolderName != null ||
+            state.folders
+                .takeWhile(
+                  (f) => !move.targetPaths.contains(
+                    '${state.currentPath}/${f.name}',
+                  ),
+                )
+                .any(
+                  (f) => folders.contains('${state.currentPath}/${f.name}'),
+                ));
     busy = true;
     try {
       final previous = <_ShelfId, Offset>{};
@@ -168,21 +203,7 @@ class _ShelfMotion extends ChangeNotifier {
               targets?.contains(id.key) == true &&
               folderCover != null &&
               target == null) {
-            target = folderCover;
-            // 目标名称位于封面下方（网格）或右边（详细行）。
-            label = folderCover.width < card.width * .6
-                ? Rect.fromLTRB(
-                    folderCover.right,
-                    card.top,
-                    card.right,
-                    card.bottom,
-                  )
-                : Rect.fromLTRB(
-                    card.left,
-                    folderCover.bottom,
-                    card.right,
-                    card.bottom,
-                  );
+            _setTarget(card, folderCover);
           }
           if (!(id.folder ? folders : comics).contains(id.key)) continue;
           if (dissolve != null) {
@@ -206,7 +227,11 @@ class _ShelfMotion extends ChangeNotifier {
         }
       }
       final hasFlight = sources.isNotEmpty;
-      final startMs = !hasFlight || copy ? 0 : shiftsTarget ? flightMs : 56;
+      final startMs = !hasFlight || copy
+          ? 0
+          : shiftsTarget
+          ? flightMs
+          : 56;
       final totalMs = hasFlight ? max(flightMs, startMs + 175) : 175;
       _interval.curve = Interval(startMs / totalMs, (startMs + 175) / totalMs);
       controller.duration = Duration(milliseconds: totalMs);
@@ -215,8 +240,9 @@ class _ShelfMotion extends ChangeNotifier {
         origins.addAll(previous);
         expandFrom = expand;
         if (name != null && target != null) {
-          final key = '${state.currentPath}/$name';
-          origins[(folder: true, key: key)] = target!.topLeft;
+          final id = (folder: true, key: '${state.currentPath}/$name');
+          created = id;
+          origins[id] = target!.topLeft;
         }
       }
       notifyListeners();
@@ -225,7 +251,9 @@ class _ShelfMotion extends ChangeNotifier {
       var loading = false;
       final completed = bloc.stream.firstWhere((next) {
         loading |= next.isLoading;
-        if (next.error != null || next.currentPath != state.currentPath) return true;
+        if (next.error != null || next.currentPath != state.currentPath) {
+          return true;
+        }
         if (dissolve != null) return loading && !next.isLoading;
         return !next.selectionMode;
       }, orElse: () => state);
@@ -241,6 +269,7 @@ class _ShelfMotion extends ChangeNotifier {
       hidden.clear();
       origins.clear();
       expandFrom = null;
+      created = null;
       viewport = target = label = null;
       if (page.mounted) notifyListeners();
     }
@@ -280,7 +309,10 @@ class _ShelfFlights extends StatelessWidget {
       return AnimatedBuilder(
         animation: motion.controller,
         builder: (_, _) {
-          if (motion.controller.value * motion.controller.duration!.inMilliseconds >= motion.flightMs) {
+          final elapsed =
+              motion.controller.value *
+              motion.controller.duration!.inMilliseconds;
+          if (elapsed >= motion.flightMs) {
             return const SizedBox.shrink();
           }
           final children = <Widget>[];
@@ -288,7 +320,6 @@ class _ShelfFlights extends StatelessWidget {
           for (var i = 0; i < count; i++) {
             final source = motion.sources[i];
             final start = source.rect.shift(-view.topLeft);
-            final elapsed = motion.controller.value * motion.controller.duration!.inMilliseconds;
             final delay = motion.stagger * i / max(1, count - 1);
             final t = ((elapsed - delay) / 245).clamp(0.0, 1.0).toDouble();
             final rect = Rect.lerp(start, destination, _curve.transform(t))!;

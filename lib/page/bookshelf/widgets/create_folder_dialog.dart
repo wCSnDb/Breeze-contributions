@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zephyr/i18n/strings.g.dart';
-import 'package:zephyr/page/bookshelf/bloc/folder_shelf_state.dart';
-import 'package:zephyr/ui/ui.dart';
-import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 import 'package:zephyr/object_box/model.dart';
+import 'package:zephyr/page/bookshelf/bloc/folder_shelf_state.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
 import 'package:zephyr/type/enum.dart';
+import 'package:zephyr/ui/ui.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
 
 typedef FolderDraft = ({String name, Set<String> folders, Set<String> comics});
 typedef _Item = ({
@@ -23,12 +23,18 @@ Future<FolderDraft?> showCreateFolderDialog(
 }) => showCalmPanelDialog<FolderDraft>(
   context: context,
   builder: (_, sheet) => _FolderEditor(
-    selection: selection, sheet: sheet, names: siblingNames.toSet(),
+    selection: selection,
+    sheet: sheet,
+    names: siblingNames.toSet(),
   ),
 );
 
 class _FolderEditor extends StatefulWidget {
-  const _FolderEditor({required this.selection, required this.sheet, required this.names});
+  const _FolderEditor({
+    required this.selection,
+    required this.sheet,
+    required this.names,
+  });
 
   final Set<String> names;
 
@@ -71,7 +77,9 @@ class _FolderEditorState extends State<_FolderEditor> {
     _selected.addAll(
       _items.where(
         (item) =>
-            (item.folder != null ? state.selectedFolderPaths : state.selectedComicKeys)
+            (item.folder != null
+                    ? state.selectedFolderPaths
+                    : state.selectedComicKeys)
                 .contains(item.id),
       ),
     );
@@ -124,8 +132,14 @@ class _FolderEditorState extends State<_FolderEditor> {
         .map((item) => item.cover)
         .whereType<ComicSimplifyEntryInfo>()
         .firstOrNull;
-    final count = pending.fold<int>(0, (total, item) => total +
-        (item.folder == null ? 1 : widget.selection?.folderComicCounts[item.id] ?? 0));
+    final count = pending.fold<int>(
+      0,
+      (total, item) =>
+          total +
+          (item.folder == null
+              ? 1
+              : widget.selection?.folderComicCounts[item.id] ?? 0),
+    );
     void close() => Navigator.of(context).pop();
     return CalmDialogSurface(
       title: t.bookshelf.newFolder,
@@ -142,9 +156,13 @@ class _FolderEditorState extends State<_FolderEditor> {
                 width: 112,
                 child: FolderShelfItem(
                   folder: ComicFolder(
-                    syncId: '', uniqueKey: '', name: _folderName,
+                    syncId: '',
+                    uniqueKey: '',
+                    name: _folderName,
                     typeData: ComicFolderType.favorite.name,
-                    versionVector: const {}, createdAt: 0, updatedAt: 0,
+                    versionVector: const {},
+                    createdAt: 0,
+                    updatedAt: 0,
                   ),
                   coverInfo: preview,
                   comicCount: count > 0 ? count : null,
@@ -218,7 +236,9 @@ class _FolderEditorState extends State<_FolderEditor> {
                                   ? FolderShelfItem(
                                       folder: item.folder!,
                                       coverInfo: item.cover,
-                                      comicCount: widget.selection?.folderComicCounts[item.id],
+                                      comicCount: widget
+                                          .selection
+                                          ?.folderComicCounts[item.id],
                                     )
                                   : ComicSimplifyEntry(
                                       info: item.cover!,

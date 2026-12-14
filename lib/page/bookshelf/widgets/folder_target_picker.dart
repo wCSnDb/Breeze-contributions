@@ -183,7 +183,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
   Future<void> _createFolder(String parentPath) async {
     final name = (await showCreateFolderDialog(
       context,
-      siblingNames: _folders.where((f) => _parentPathOf(_pathMap[f.syncId]!) == parentPath).map((f) => f.name),
+      siblingNames: _folders
+          .where((f) => _parentPathOf(_pathMap[f.syncId]!) == parentPath)
+          .map((f) => f.name),
     ))?.name;
     if (name == null || name.trim().isEmpty) return;
     try {
