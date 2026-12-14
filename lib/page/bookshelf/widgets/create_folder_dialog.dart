@@ -242,13 +242,15 @@ class _FolderEditorState extends State<_FolderEditor> {
                           message: item.title,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() {
-                              if (selected) {
-                                _selected.remove(item);
-                              } else {
-                                _selected.add(item);
-                              }
-                            }),
+                            onTap: _adding
+                                ? () => setState(() {
+                                    if (selected) {
+                                      _selected.remove(item);
+                                    } else {
+                                      _selected.add(item);
+                                    }
+                                  })
+                                : null,
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
@@ -267,25 +269,37 @@ class _FolderEditorState extends State<_FolderEditor> {
                                         ),
                                 ),
                                 Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: CircleAvatar(
-                                    radius: 10,
-                                    backgroundColor: selected && _adding
-                                        ? c.accent
-                                        : c.surface,
-                                    child: Icon(
-                                      !_adding
-                                          ? Icons.close
-                                          : selected
-                                          ? Icons.check
-                                          : Icons.add,
-                                      color: selected && _adding
-                                          ? c.accentFg
-                                          : c.text,
-                                      size: 15,
-                                    ),
-                                  ),
+                                  top: _adding ? 4 : 0,
+                                  right: _adding ? 4 : 0,
+                                  child: _adding
+                                      ? CircleAvatar(
+                                          radius: 10,
+                                          backgroundColor: selected
+                                              ? c.accent
+                                              : c.surface,
+                                          child: Icon(
+                                            selected ? Icons.check : Icons.add,
+                                            color: selected ? c.accentFg : c.text,
+                                            size: 15,
+                                          ),
+                                        )
+                                      : IconButton(
+                                          tooltip: t.common.remove,
+                                          alignment: Alignment.topRight,
+                                          padding: const EdgeInsets.all(4),
+                                          onPressed: () => setState(() {
+                                            _selected.remove(item);
+                                          }),
+                                          icon: CircleAvatar(
+                                            radius: 10,
+                                            backgroundColor: c.surface,
+                                            child: Icon(
+                                              Icons.close,
+                                              color: c.text,
+                                              size: 15,
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               ],
                             ),
