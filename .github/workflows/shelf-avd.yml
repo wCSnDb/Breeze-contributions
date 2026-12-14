@@ -12,7 +12,7 @@ env:
 jobs:
   build-ios:
     if: ${{ !contains(github.event.head_commit.message, '[check-only]') }}
-    runs-on: macos-26-intel
+    runs-on: macos-15
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo
       RUSTUP_HOME: ${{ github.workspace }}/.rustup
@@ -98,7 +98,11 @@ jobs:
           # 动态修改 pbxcproj，关闭整个项目的强签名要求：
           sed -i '' 's/CODE_SIGNING_REQUIRED = YES;/CODE_SIGNING_REQUIRED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' 's/CODE_SIGNING_ALLOWED = YES;/CODE_SIGNING_ALLOWED = NO;/g' ios/Runner.xcodeproj/project.pbxproj
-          fvm flutter build ios --release --no-codesign --split-debug-info=build/symbols
+          set -o pipefail
+          fvm flutter build ios --release --no-codesign --split-debug-info=build/symbols -v > "$RUNNER_TEMP/flutter-ios.log" 2>&1 || {
+            grep -Ei 'error:|unsupported architecture|fatal error|failed to run custom build command' "$RUNNER_TEMP/flutter-ios.log" | cut -c1-500 | tail -100
+            exit 1
+          }
 
       - name: 封装 IPA
         run: |
