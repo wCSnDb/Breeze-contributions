@@ -25,11 +25,6 @@ class _ShelfCellState extends State<_ShelfCell> {
     super.initState();
     page = context.findAncestorStateOfType<_FolderShelfPageContentState>()!;
     page._cells.add(this);
-    if (widget.id == page._motion.created) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) page._motion.measureCreatedFolder(this);
-      });
-    }
   }
 
   @override
@@ -43,15 +38,38 @@ class _ShelfCellState extends State<_ShelfCell> {
     final motion = page._motion;
     return ListenableBuilder(
       listenable: motion,
-      child: widget.builder(coverKey),
-      builder: (_, child) => Opacity(
-        opacity: motion.hidden.contains(widget.id) ? 0 : 1,
-        child: _Reflow(
-          origin: motion.origins[widget.id] ?? motion.expandFrom,
-          animation: motion.reflow,
-          child: child!,
+      child: ShelfDragItem(
+        index: widget.index,
+        child: ValueListenableBuilder<String?>(
+          valueListenable: page._menuComic,
+          child: widget.builder(coverKey),
+          builder: (_, key, child) => Stack(
+            fit: StackFit.passthrough,
+            children: [
+              child!,
+              if (!widget.id.folder && key == widget.id.key)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: .28),
+                        borderRadius: BorderRadius.circular(kComicCardBorderRadius),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
+      builder: (_, child) {
+        final inserting = motion.destination == widget.id && !motion.origins.containsKey(widget.id);
+        return _Reflow(
+          origin: motion.origins[widget.id] ?? motion.expandFrom,
+          animation: motion.reflow,
+          child: FadeTransition(opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation, child: child),
+        );
+      },
     );
   }
 }
@@ -118,19 +136,19 @@ class _ShelfMotion extends ChangeNotifier {
   _ShelfMotion(this.page) : controller = AnimationController(vsync: page);
   final _FolderShelfPageContentState page;
   final AnimationController controller;
-  // 目标自身要挪位时等封面落下再移动；其余情况在封面离开原格后马上补位。
+  // 补位和飞行共享时间轴。目标随补位移动，封面始终落入实际位置。
   final _interval = CurveTween(curve: Curves.linear);
   late final reflow = controller.drive(_interval);
   int get flightMs => 245 + stagger;
   Rect? viewport;
   final images = <PictureInfo, ImageProvider>{};
-  final hidden = <_ShelfId>{};
   final origins = <_ShelfId, Offset>{};
   final sources = <_FlightSource>[];
   Offset? expandFrom;
   Rect? target;
   Rect? label;
-  _ShelfId? created;
+  _ShelfId? destination;
+  Offset travel = Offset.zero;
   bool busy = false;
   int get stagger => min(90, max(0, sources.length - 1) * 10);
 
@@ -142,16 +160,17 @@ class _ShelfMotion extends ChangeNotifier {
         : Rect.fromLTRB(card.left, cover.bottom, card.right, card.bottom);
   }
 
-  // 新卡片完成布局后，按实际标题行高修正落点，补位前仍绘制在首项位置。
-  void measureCreatedFolder(_ShelfCellState cell) {
-    if (cell.widget.id != created || reflow.value > 0) return;
-    final card = ComicCoverFlight.bounds(cell.context);
-    final cover = ComicCoverFlight.bounds(cell.coverKey.currentContext);
-    final origin = origins[created];
-    if (card == null || cover == null || origin == null) return;
-    final delta = origin - card.topLeft;
-    _setTarget(card.shift(delta), cover.shift(delta));
-    notifyListeners();
+  void _measureDestination() {
+    for (final cell in page._cells) {
+      if (cell.widget.id != destination || !cell.mounted) continue;
+      final card = ComicCoverFlight.bounds(cell.context);
+      final cover = ComicCoverFlight.bounds(cell.coverKey.currentContext);
+      if (card == null || cover == null) continue;
+      final origin = origins[destination] ?? card.topLeft;
+      travel = card.topLeft - origin;
+      _setTarget(card.shift(-travel), cover.shift(-travel));
+      break;
+    }
   }
 
   Future<void> run(FolderShelfEvent event) async {
@@ -160,8 +179,8 @@ class _ShelfMotion extends ChangeNotifier {
     final state = bloc.state;
     final move = event is FolderShelfMoveSelected ? event : null;
     final dissolve = event is FolderShelfDissolveFolders ? event : null;
-    final copy = event is FolderShelfCopySelected;
-    final name = move?.createFolderName;
+    final create = event is FolderShelfCreateFolder;
+    final name = event is FolderShelfCreateFolder ? event.name : move?.createFolderName;
     final folders =
         dissolve?.paths ?? move?.sourceFolderPaths ?? state.selectedFolderPaths;
     final comics = move?.sourceComicKeys ?? state.selectedComicKeys;
@@ -171,19 +190,8 @@ class _ShelfMotion extends ChangeNotifier {
     final view = ComicCoverFlight.bounds(page._viewport.currentContext);
     final animate =
         view != null && !MediaQuery.disableAnimationsOf(page.context);
-    final shiftsTarget =
-        move != null &&
-        (move.createFolderName != null ||
-            state.folders
-                .takeWhile(
-                  (f) => !move.targetPaths.contains(
-                    '${state.currentPath}/${f.name}',
-                  ),
-                )
-                .any(
-                  (f) => folders.contains('${state.currentPath}/${f.name}'),
-                ));
     busy = true;
+    notifyListeners();
     try {
       final previous = <_ShelfId, Offset>{};
       Offset? expand;
@@ -204,6 +212,7 @@ class _ShelfMotion extends ChangeNotifier {
               targets?.contains(id.key) == true &&
               folderCover != null &&
               target == null) {
+            destination = id;
             _setTarget(card, folderCover);
           }
           final snapshot = CoverWidget.snapshot(cell.context);
@@ -218,7 +227,6 @@ class _ShelfMotion extends ChangeNotifier {
           final rect = folderCover ?? snapshot?.bounds;
           if (rect == null || !rect.overlaps(view)) continue;
           if (name != null) target ??= rect;
-          if (!copy) hidden.add(id);
           sources.add((
             rect: rect,
             preview: snapshot == null
@@ -231,27 +239,22 @@ class _ShelfMotion extends ChangeNotifier {
         }
       }
       final hasFlight = sources.isNotEmpty;
-      final startMs = !hasFlight || copy
-          ? 0
-          : shiftsTarget
-          ? flightMs
-          : 56;
-      final totalMs = hasFlight ? max(flightMs, startMs + 175) : 175;
+      final startMs = hasFlight ? 52 : 0;
+      final totalMs = hasFlight ? flightMs : 175;
       _interval.curve = Interval(startMs / totalMs, (startMs + 175) / totalMs);
       controller.duration = Duration(milliseconds: totalMs);
       controller.value = 0;
-      if (animate && !copy) {
+      if (animate) {
         origins.addAll(previous);
         expandFrom = expand;
-        if (name != null && target != null) {
+        if (name != null) {
           final id = (folder: true, key: '${state.currentPath}/$name');
-          created = id;
-          origins[id] = target!.topLeft;
+          destination = id;
+          if (target != null) origins[id] = target!.topLeft;
         }
       }
-      notifyListeners();
 
-      // 先订阅再派发。普通移动、复制与创建不要求整页重载。
+      // 先订阅再派发。让数据库提交和目标目录布局完成后再启动飞行。
       var loading = false;
       final completed = bloc.stream.firstWhere((next) {
         loading |= next.isLoading;
@@ -259,22 +262,28 @@ class _ShelfMotion extends ChangeNotifier {
           return true;
         }
         if (dissolve != null) return loading && !next.isLoading;
+        if (create) return next.folders.any((folder) => folder.name == name);
         return !next.selectionMode;
       }, orElse: () => state);
       bloc.add(event);
-      if (dissolve != null) await completed;
-      if (page.mounted && animate) await controller.forward().orCancel;
-      await completed;
+      final next = await completed;
+      if (!page.mounted || !animate || next.error != null || next.currentPath != state.currentPath) return;
+      notifyListeners();
+      await WidgetsBinding.instance.endOfFrame;
+      if (!page.mounted) return;
+      _measureDestination();
+      notifyListeners();
+      await controller.forward().orCancel;
     } on TickerCanceled {
       // 页面离开。
     } finally {
       busy = false;
       sources.clear();
       images.clear();
-      hidden.clear();
       origins.clear();
       expandFrom = null;
-      created = null;
+      destination = null;
+      travel = Offset.zero;
       viewport = target = label = null;
       if (page.mounted) notifyListeners();
     }
@@ -306,11 +315,6 @@ class _ShelfFlights extends StatelessWidget {
         local.width,
         local.height - MobileNavScope.maybeInsetOf(context),
       );
-      final target = motion.target?.shift(-view.topLeft);
-      final destination =
-          target ??
-          Rect.fromCenter(center: local.topCenter, width: 32, height: 42);
-      final label = motion.label?.shift(-view.topLeft);
       return AnimatedBuilder(
         animation: motion.controller,
         builder: (_, _) {
@@ -320,6 +324,10 @@ class _ShelfFlights extends StatelessWidget {
           if (elapsed >= motion.flightMs) {
             return const SizedBox.shrink();
           }
+          final shift = motion.travel * Curves.easeOutCubic.transform(motion.reflow.value) - view.topLeft;
+          final target = motion.target?.shift(shift);
+          final destination = target ?? Rect.fromCenter(center: local.topCenter, width: 32, height: 42);
+          final label = motion.label?.shift(shift);
           final children = <Widget>[];
           final count = motion.sources.length;
           for (var i = 0; i < count; i++) {

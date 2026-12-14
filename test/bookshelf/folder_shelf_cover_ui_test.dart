@@ -15,6 +15,7 @@ import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_page.dart';
 import 'package:zephyr/util/rust/rust_loader.dart';
 import 'package:zephyr/provider/global_setting_provider.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 
 import '../support/global_setting_test_helper.dart';
@@ -43,7 +44,7 @@ void main() {
     throw StateError('等待 $description 超时');
   }
 
-  Future<GlobalSettingStore> pumpShelf(WidgetTester tester) async {
+  Future<GlobalSettingStore> pumpShelf(WidgetTester tester, {ShelfPageMode mode = ShelfPageMode.favorite}) async {
     await LocaleSettings.setLocale(AppLocale.zhCn);
     addTearDown(LocaleSettings.useDeviceLocale);
     final global = resetGlobalSettingForTest();
@@ -55,10 +56,10 @@ void main() {
               create: (_) => BookshelfSearchCubit(),
             ),
           ],
-          child: const MaterialApp(
+          child: MaterialApp(
             home: Scaffold(
               body: FolderShelfPage(
-                mode: ShelfPageMode.favorite,
+                mode: mode,
                 isActive: true,
               ),
             ),
@@ -68,6 +69,35 @@ void main() {
     );
     return global;
   }
+
+  testWidgets('历史支持从菜单拖选、横滑反选和从勾选区纵滑', (tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 12; i++) {
+        await database.histories.put(createTestHistory('test:h$i')..comicId = 'h$i');
+      }
+    });
+    await pumpShelf(tester, mode: ShelfPageMode.history);
+    final cards = find.byType(ComicSimplifyEntry);
+    await waitFor(tester, () => cards.evaluate().length > 2, description: '历史卡片');
+    final bloc = tester.element(cards.first).read<FolderShelfBloc>();
+    final first = tester.getCenter(cards.first);
+    final second = tester.getCenter(cards.at(1));
+    await tester.longPress(cards.first);
+    await tester.pumpAndSettle();
+    final drag = await tester.startGesture(tester.getCenter(find.text(t.bookshelf.multiSelect).hitTestable().last));
+    await drag.moveTo(second);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedCount, 2);
+    await tester.dragFrom(first, second - first);
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedCount, 0);
+    final nextRow = cards.evaluate().map((e) => tester.getCenter(find.byWidget(e.widget))).firstWhere((p) => p.dy > first.dy + 10);
+    await tester.dragFrom(tester.getTopRight(cards.first) + const Offset(-20, 20), Offset(0, nextRow.dy - first.dy));
+    await tester.pumpAndSettle();
+    expect(bloc.state.selectedCount, greaterThan(2));
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   testWidgets('文件夹卡片显示自动封面', (tester) async {
     await tester.runAsync(() async {

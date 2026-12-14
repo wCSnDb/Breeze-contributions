@@ -1,35 +1,82 @@
-part of 'folder_shelf_page.dart';
+import 'dart:async';
+import 'dart:math' show max, min;
 
-typedef _ShelfId = ({bool folder, String key});
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/widgets/comic_cover_transition.dart';
 
-class _ShelfDragSelection extends StatefulWidget {
-  const _ShelfDragSelection({
+/// 直接命中当前网格，菜单遮在上方时也能拖选下面的卡片。
+class _DragIndex {
+  const _DragIndex(this.index);
+  final int index;
+}
+
+class ShelfDragSelection<T> extends StatefulWidget {
+  const ShelfDragSelection({
     super.key,
     required this.ids,
     required this.selectionMode,
     required this.controller,
+    required this.selected,
+    required this.onChanged,
     required this.child,
   });
 
-  final List<_ShelfId> ids;
+  final List<T> ids;
   final bool selectionMode;
   final ScrollController controller;
+  final Set<T> Function() selected;
+  final ValueChanged<Set<T>> onChanged;
   final Widget child;
 
   @override
-  State<_ShelfDragSelection> createState() => _ShelfDragSelectionState();
+  ShelfDragSelectionState<T> createState() => ShelfDragSelectionState<T>();
 }
 
-class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
+/// 从右上角勾选区可以纵向起手，其余区域的纵向手势仍交给滚动列表。
+class ShelfDragItem extends StatelessWidget {
+  const ShelfDragItem({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final drag = context.findAncestorStateOfType<ShelfDragSelectionState>();
+    return MetaData(
+      metaData: _DragIndex(index),
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          if (drag != null && drag.widget.selectionMode)
+            Positioned(
+              top: 0,
+              right: 0,
+              width: 48,
+              height: 48,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                excludeFromSemantics: true,
+                onVerticalDragStart: (_) => drag._begin(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ShelfDragSelectionState<T> extends State<ShelfDragSelection<T>> {
   int? _pointer;
   Offset _start = Offset.zero;
   Offset _position = Offset.zero;
   int? _anchor;
   int? _last;
-  late FolderShelfState _initial;
+  late Set<T> _initial;
   Timer? _timer;
 
-  void dragFromMenu(_ShelfId id, Offset? position) {
+  void dragFromMenu(T id, Offset? position) {
     if (position == null) {
       _reset();
       return;
@@ -39,17 +86,21 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
       final index = widget.ids.indexOf(id);
       if (index < 0) return;
       _anchor = index;
-      _initial = context.read<FolderShelfBloc>().state;
+      _initial = widget.selected();
     }
     _extend();
   }
 
   int? _hit(Offset position) {
-    final page = context
-        .findAncestorStateOfType<_FolderShelfPageContentState>()!;
-    for (final cell in page._cells) {
-      final rect = ComicCoverFlight.bounds(cell.context);
-      if (rect != null && rect.contains(position)) return cell.widget.index;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final result = BoxHitTestResult();
+    box.hitTest(result, position: box.globalToLocal(position));
+    for (final hit in result.path) {
+      final target = hit.target;
+      if (target is RenderMetaData && target.metaData is _DragIndex) {
+        return (target.metaData as _DragIndex).index;
+      }
     }
     return null;
   }
@@ -57,7 +108,7 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
   void _begin() {
     _anchor = _hit(_start);
     if (_anchor == null) return;
-    _initial = context.read<FolderShelfBloc>().state;
+    _initial = widget.selected();
     _extend();
   }
 
@@ -72,7 +123,7 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
         : dy > view.bottom - 88
         ? dy - view.bottom + 88
         : 0.0;
-    if (edge == 0) {
+    if (edge == 0 || view.height < 150) {
       _timer?.cancel();
       _timer = null;
     } else {
@@ -101,28 +152,18 @@ class _ShelfDragSelectionState extends State<_ShelfDragSelection> {
     if (index == _last || index >= widget.ids.length) return;
     _last = index;
     // 每次在手势起点的快照上应用区间，回拖时恢复原选中状态。
-    final folders = {..._initial.selectedFolderPaths};
-    final comics = {..._initial.selectedComicKeys};
-    final first = widget.ids[anchor];
-    final remove = (first.folder ? folders : comics).contains(first.key);
-    for (final item in widget.ids.getRange(
-      min(anchor, index),
-      max(anchor, index) + 1,
-    )) {
-      final keys = item.folder ? folders : comics;
-      if (remove) {
-        keys.remove(item.key);
-      } else {
-        keys.add(item.key);
-      }
+    final selected = {..._initial};
+    final range = widget.ids.getRange(min(anchor, index), max(anchor, index) + 1);
+    if (_initial.contains(widget.ids[anchor])) {
+      selected.removeAll(range);
+    } else {
+      selected.addAll(range);
     }
-    context.read<FolderShelfBloc>().add(
-      FolderShelfSelectRange(folders, comics),
-    );
+    widget.onChanged(selected);
   }
 
   @override
-  void didUpdateWidget(_ShelfDragSelection oldWidget) {
+  void didUpdateWidget(ShelfDragSelection<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller ||
         (oldWidget.selectionMode && !widget.selectionMode)) {

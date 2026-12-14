@@ -243,12 +243,12 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
   ) async {
     if (_isHistoryMode) return;
     try {
-      await ComicFolderService.createFolder(
-        state.currentPath,
-        event.name,
-        _folderType,
-      );
-      add(const FolderShelfLoadRequested());
+      final path = state.currentPath;
+      final folder = await ComicFolderService.createFolder(path, event.name, _folderType);
+      if (state.currentPath != path || emit.isDone) return;
+      if (!state.hideFolders && (state.search?.keyword.trim().isEmpty ?? true)) {
+        _projectMove(emit, const {}, const {}, folder);
+      }
     } catch (e) {
       logger.e(e);
       emit(state.copyWith(error: e.toString()));
@@ -417,13 +417,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       if (sourceFolderPaths.isNotEmpty && targetPaths.length > 1) {
         throw StateError(t.bookshelf.moveFoldersOnlyOneTarget);
       }
-      // 普通目录可以直接确定剩余条目。先让布局补位，批量写入耗时不影响动画。
       final flat =
           source.hideFolders ||
           (source.search?.keyword.trim().isNotEmpty ?? false);
-      if (!flat && state.currentPath == source.currentPath) {
-        _projectMove(emit, sourceFolderPaths, comics, folder);
-      }
       for (final targetPath in targetPaths) {
         if (sourceFolderPaths.isNotEmpty) {
           await ComicFolderService.batchMoveFolders(
@@ -449,11 +445,17 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
           );
         }
       }
-      if (flat || (state.comics.isEmpty && state.hasMore)) {
+      if (state.currentPath != source.currentPath || emit.isDone) return;
+      if (flat) {
         _exitSelectionAndRefresh();
-      } else {
-        if (folder == null) await _updateFolderCards(targetPaths, emit);
-        add(const FolderShelfExitSelectionMode());
+        return;
+      }
+      // 目标封面、计数、源列表和选择态一次提交。写库期间原卡片留在原处。
+      final cards = folder == null ? await _readFolderCards(targetPaths) : null;
+      if (state.currentPath != source.currentPath || emit.isDone) return;
+      _projectMove(emit, sourceFolderPaths, comics, folder, cards: cards);
+      if (state.comics.isEmpty && state.hasMore) {
+        add(const FolderShelfLoadMoreRequested());
       }
     } catch (e) {
       logger.e(e);
@@ -467,10 +469,11 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     Emitter<FolderShelfState> emit,
     Set<String> paths,
     Set<String> keys,
-    ComicFolder? created,
-  ) {
-    final counts = {...state.folderComicCounts};
-    final covers = {...state.folderCovers};
+    ComicFolder? created, {
+    ShelfLoadResult? cards,
+  }) {
+    final counts = {...(cards?.folderComicCounts ?? state.folderComicCounts)};
+    final covers = {...(cards?.folderCovers ?? state.folderCovers)};
     var count = keys.length;
     for (final path in paths) {
       count += counts.remove(path) ?? 0;
@@ -497,6 +500,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     final removed = state.comics.length - comics.length;
     emit(
       state.copyWith(
+        selectionMode: false,
+        selectedFolderPaths: const {},
+        selectedComicKeys: const {},
         folders: folders,
         folderComicCounts: counts,
         folderCovers: covers,
@@ -511,12 +517,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
   }
 
   // 目标可能已有重复链接或自定义封面，仅重新计算受影响目录的展示信息。
-  Future<void> _updateFolderCards(
-    Set<String> targets,
-    Emitter<FolderShelfState> emit,
-  ) async {
+  Future<ShelfLoadResult?> _readFolderCards(Set<String> targets) async {
     final path = state.currentPath;
-    if (!targets.any((target) => target.startsWith('$path/'))) return;
+    if (!targets.any((target) => target.startsWith('$path/'))) return null;
     final task = ShelfLoadTask(
       mode: state.mode.name,
       currentPath: path,
@@ -525,16 +528,7 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       sources: state.search?.sources ?? const [],
       foldersOnly: true,
     );
-    final result = await database.runInIsolateWithDb(
-      (db) => loadShelfInIsolate(db, task),
-    );
-    if (state.currentPath != path || emit.isDone) return;
-    emit(
-      state.copyWith(
-        folderComicCounts: result.folderComicCounts,
-        folderCovers: result.folderCovers,
-      ),
-    );
+    return database.runInIsolateWithDb((db) => loadShelfInIsolate(db, task));
   }
 
   Future<void> _onCopySelected(
@@ -544,14 +538,15 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     if (_isHistoryMode) return;
     if (state.error != null) emit(state.copyWith(error: null));
     try {
+      final source = state;
       for (final targetPath in event.targetPaths) {
         await ComicFolderService.batchCopyFolders(
-          state.selectedFolderPaths,
+          source.selectedFolderPaths,
           targetPath,
           _folderType,
         );
         await ComicLinkService.batchCopyComics(
-          state.selectedComicKeys,
+          source.selectedComicKeys,
           targetPath,
           _folderType,
         );
@@ -559,8 +554,15 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       if (state.hideFolders || (state.search?.keyword.isNotEmpty ?? false)) {
         _exitSelectionAndRefresh();
       } else {
-        await _updateFolderCards(event.targetPaths, emit);
-        add(const FolderShelfExitSelectionMode());
+        final cards = await _readFolderCards(event.targetPaths);
+        if (state.currentPath != source.currentPath || emit.isDone) return;
+        emit(state.copyWith(
+          selectionMode: false,
+          selectedFolderPaths: const {},
+          selectedComicKeys: const {},
+          folderCovers: cards?.folderCovers ?? state.folderCovers,
+          folderComicCounts: cards?.folderComicCounts ?? state.folderComicCounts,
+        ));
       }
     } catch (e) {
       logger.e(e);
