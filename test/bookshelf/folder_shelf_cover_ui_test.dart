@@ -44,7 +44,10 @@ void main() {
     throw StateError('等待 $description 超时');
   }
 
-  Future<GlobalSettingStore> pumpShelf(WidgetTester tester, {ShelfPageMode mode = ShelfPageMode.favorite}) async {
+  Future<GlobalSettingStore> pumpShelf(
+    WidgetTester tester, {
+    ShelfPageMode mode = ShelfPageMode.favorite,
+  }) async {
     await LocaleSettings.setLocale(AppLocale.zhCn);
     addTearDown(LocaleSettings.useDeviceLocale);
     final global = resetGlobalSettingForTest();
@@ -57,12 +60,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            home: Scaffold(
-              body: FolderShelfPage(
-                mode: mode,
-                isActive: true,
-              ),
-            ),
+            home: Scaffold(body: FolderShelfPage(mode: mode, isActive: true)),
           ),
         ),
       ),
@@ -73,18 +71,26 @@ void main() {
   testWidgets('历史支持从菜单拖选、横滑反选和从勾选区纵滑', (tester) async {
     await tester.runAsync(() async {
       for (var i = 0; i < 12; i++) {
-        await database.histories.put(createTestHistory('test:h$i')..comicId = 'h$i');
+        await database.histories.put(
+          createTestHistory('test:h$i')..comicId = 'h$i',
+        );
       }
     });
     await pumpShelf(tester, mode: ShelfPageMode.history);
     final cards = find.byType(ComicSimplifyEntry);
-    await waitFor(tester, () => cards.evaluate().length > 2, description: '历史卡片');
+    await waitFor(
+      tester,
+      () => cards.evaluate().length > 2,
+      description: '历史卡片',
+    );
     final bloc = tester.element(cards.first).read<FolderShelfBloc>();
     final first = tester.getCenter(cards.first);
     final second = tester.getCenter(cards.at(1));
     await tester.longPress(cards.first);
     await tester.pumpAndSettle();
-    final drag = await tester.startGesture(tester.getCenter(find.text(t.bookshelf.multiSelect).hitTestable().last));
+    final drag = await tester.startGesture(
+      tester.getCenter(find.text(t.bookshelf.multiSelect).hitTestable().last),
+    );
     await drag.moveTo(second);
     await drag.up();
     await tester.pumpAndSettle();
@@ -92,8 +98,14 @@ void main() {
     await tester.dragFrom(first, second - first);
     await tester.pumpAndSettle();
     expect(bloc.state.selectedCount, 0);
-    final nextRow = cards.evaluate().map((e) => tester.getCenter(find.byWidget(e.widget))).firstWhere((p) => p.dy > first.dy + 10);
-    await tester.dragFrom(tester.getTopRight(cards.first) + const Offset(-20, 20), Offset(0, nextRow.dy - first.dy));
+    final nextRow = cards
+        .evaluate()
+        .map((e) => tester.getCenter(find.byWidget(e.widget)))
+        .firstWhere((p) => p.dy > first.dy + 10);
+    await tester.dragFrom(
+      tester.getTopRight(cards.first) + const Offset(-20, 20),
+      Offset(0, nextRow.dy - first.dy),
+    );
     await tester.pumpAndSettle();
     expect(bloc.state.selectedCount, greaterThan(2));
     await tester.pump(const Duration(seconds: 5));

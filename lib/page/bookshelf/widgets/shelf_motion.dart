@@ -43,31 +43,29 @@ class _ShelfCellState extends State<_ShelfCell> {
         child: ValueListenableBuilder<String?>(
           valueListenable: page._menuComic,
           child: widget.builder(coverKey),
-          builder: (_, key, child) => Stack(
-            fit: StackFit.passthrough,
-            children: [
-              child!,
-              if (!widget.id.folder && key == widget.id.key)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: .28),
-                        borderRadius: BorderRadius.circular(kComicCardBorderRadius),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          builder: (_, key, child) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              color: !widget.id.folder && key == widget.id.key
+                  ? Colors.black.withValues(alpha: .28)
+                  : null,
+              borderRadius: BorderRadius.circular(kComicCardBorderRadius),
+            ),
+            child: child,
           ),
         ),
       ),
       builder: (_, child) {
-        final inserting = motion.destination == widget.id && !motion.origins.containsKey(widget.id);
+        final inserting =
+            motion.destination == widget.id &&
+            !motion.origins.containsKey(widget.id);
         return _Reflow(
           origin: motion.origins[widget.id] ?? motion.expandFrom,
           animation: motion.reflow,
-          child: FadeTransition(opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation, child: child),
+          child: FadeTransition(
+            opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation,
+            child: child,
+          ),
         );
       },
     );
@@ -150,6 +148,7 @@ class _ShelfMotion extends ChangeNotifier {
   _ShelfId? destination;
   Offset travel = Offset.zero;
   bool busy = false;
+  bool ready = false;
   int get stagger => min(90, max(0, sources.length - 1) * 10);
 
   void _setTarget(Rect card, Rect cover) {
@@ -180,7 +179,9 @@ class _ShelfMotion extends ChangeNotifier {
     final move = event is FolderShelfMoveSelected ? event : null;
     final dissolve = event is FolderShelfDissolveFolders ? event : null;
     final create = event is FolderShelfCreateFolder;
-    final name = event is FolderShelfCreateFolder ? event.name : move?.createFolderName;
+    final name = event is FolderShelfCreateFolder
+        ? event.name
+        : move?.createFolderName;
     final folders =
         dissolve?.paths ?? move?.sourceFolderPaths ?? state.selectedFolderPaths;
     final comics = move?.sourceComicKeys ?? state.selectedComicKeys;
@@ -188,14 +189,13 @@ class _ShelfMotion extends ChangeNotifier {
         ? event.targetPaths
         : move?.targetPaths;
     final view = ComicCoverFlight.bounds(page._viewport.currentContext);
-    final animate =
-        view != null && !MediaQuery.disableAnimationsOf(page.context);
+    final animate = !MediaQuery.disableAnimationsOf(page.context);
     busy = true;
     notifyListeners();
     try {
       final previous = <_ShelfId, Offset>{};
       Offset? expand;
-      if (animate) {
+      if (animate && view != null) {
         viewport = view;
         final cells = page._cells.toList()
           ..sort((a, b) => a.widget.index.compareTo(b.widget.index));
@@ -267,7 +267,13 @@ class _ShelfMotion extends ChangeNotifier {
       }, orElse: () => state);
       bloc.add(event);
       final next = await completed;
-      if (!page.mounted || !animate || next.error != null || next.currentPath != state.currentPath) return;
+      if (!page.mounted ||
+          !animate ||
+          next.error != null ||
+          next.currentPath != state.currentPath) {
+        return;
+      }
+      ready = true;
       notifyListeners();
       await WidgetsBinding.instance.endOfFrame;
       if (!page.mounted) return;
@@ -278,6 +284,7 @@ class _ShelfMotion extends ChangeNotifier {
       // 页面离开。
     } finally {
       busy = false;
+      ready = false;
       sources.clear();
       images.clear();
       origins.clear();
@@ -305,7 +312,9 @@ class _ShelfFlights extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: motion,
     builder: (context, _) {
-      if (motion.sources.isEmpty) return const SizedBox.shrink();
+      if (!motion.ready || motion.sources.isEmpty) {
+        return const SizedBox.shrink();
+      }
       final view = motion.viewport;
       if (view == null) return const SizedBox.shrink();
       final local = Offset.zero & view.size;
@@ -324,9 +333,14 @@ class _ShelfFlights extends StatelessWidget {
           if (elapsed >= motion.flightMs) {
             return const SizedBox.shrink();
           }
-          final shift = motion.travel * Curves.easeOutCubic.transform(motion.reflow.value) - view.topLeft;
+          final shift =
+              motion.travel *
+                  Curves.easeOutCubic.transform(motion.reflow.value) -
+              view.topLeft;
           final target = motion.target?.shift(shift);
-          final destination = target ?? Rect.fromCenter(center: local.topCenter, width: 32, height: 42);
+          final destination =
+              target ??
+              Rect.fromCenter(center: local.topCenter, width: 32, height: 42);
           final label = motion.label?.shift(shift);
           final children = <Widget>[];
           final count = motion.sources.length;

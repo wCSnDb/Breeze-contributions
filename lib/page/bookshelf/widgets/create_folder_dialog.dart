@@ -216,80 +216,85 @@ class _FolderEditorState extends State<_FolderEditor> {
                   selectionMode: _adding,
                   selected: () => {..._selected},
                   onChanged: (items) => setState(() {
-                    _selected..clear()..addAll(items);
+                    _selected
+                      ..clear()
+                      ..addAll(items);
                   }),
                   child: GridView.builder(
-                  controller: _grid,
-                  findChildIndexCallback: (key) => positions[key],
-                  primary: false,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 138,
-                    childAspectRatio: .75,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (_, index) {
-                    final item = items[index];
-                    final selected = _selected.contains(item);
-                    return ShelfDragItem(
-                      key: ValueKey(item),
-                      index: index,
-                      child: Tooltip(
-                      message: item.title,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() {
-                          if (selected) {
-                            _selected.remove(item);
-                          } else {
-                            _selected.add(item);
-                          }
-                        }),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            IgnorePointer(
-                              child: item.folder != null
-                                  ? FolderShelfItem(
-                                      folder: item.folder!,
-                                      coverInfo: item.cover,
-                                      comicCount: widget
-                                          .selection
-                                          ?.folderComicCounts[item.id],
-                                    )
-                                  : ComicSimplifyEntry(
-                                      info: item.cover!,
-                                      type: ComicEntryType.favorite,
-                                    ),
-                            ),
-                            Positioned(
-                              top: 4,
-                              right: 4,
-                              child: CircleAvatar(
-                                radius: 10,
-                                backgroundColor: selected && _adding
-                                    ? c.accent
-                                    : c.surface,
-                                child: Icon(
-                                  !_adding
-                                      ? Icons.close
-                                      : selected
-                                      ? Icons.check
-                                      : Icons.add,
-                                  color: selected && _adding
-                                      ? c.accentFg
-                                      : c.text,
-                                  size: 15,
-                                ),
-                              ),
-                            ),
-                          ],
+                    controller: _grid,
+                    findChildIndexCallback: (key) => positions[key],
+                    primary: false,
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 138,
+                          childAspectRatio: .75,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
                         ),
-                      ),
-                    ));
-                  },
-                )),
+                    itemCount: items.length,
+                    itemBuilder: (_, index) {
+                      final item = items[index];
+                      final selected = _selected.contains(item);
+                      return ShelfDragItem(
+                        key: ValueKey(item),
+                        index: index,
+                        child: Tooltip(
+                          message: item.title,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() {
+                              if (selected) {
+                                _selected.remove(item);
+                              } else {
+                                _selected.add(item);
+                              }
+                            }),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                IgnorePointer(
+                                  child: item.folder != null
+                                      ? FolderShelfItem(
+                                          folder: item.folder!,
+                                          coverInfo: item.cover,
+                                          comicCount: widget
+                                              .selection
+                                              ?.folderComicCounts[item.id],
+                                        )
+                                      : ComicSimplifyEntry(
+                                          info: item.cover!,
+                                          type: ComicEntryType.favorite,
+                                        ),
+                                ),
+                                Positioned(
+                                  top: 4,
+                                  right: 4,
+                                  child: CircleAvatar(
+                                    radius: 10,
+                                    backgroundColor: selected && _adding
+                                        ? c.accent
+                                        : c.surface,
+                                    child: Icon(
+                                      !_adding
+                                          ? Icons.close
+                                          : selected
+                                          ? Icons.check
+                                          : Icons.add,
+                                      color: selected && _adding
+                                          ? c.accentFg
+                                          : c.text,
+                                      size: 15,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
           ],
         ],

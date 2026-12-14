@@ -242,12 +242,18 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     Emitter<FolderShelfState> emit,
   ) async {
     if (_isHistoryMode) return;
+    if (state.error != null) emit(state.copyWith(error: null));
     try {
       final path = state.currentPath;
-      final folder = await ComicFolderService.createFolder(path, event.name, _folderType);
+      final folder = await ComicFolderService.createFolder(
+        path,
+        event.name,
+        _folderType,
+      );
       if (state.currentPath != path || emit.isDone) return;
-      if (!state.hideFolders && (state.search?.keyword.trim().isEmpty ?? true)) {
-        _projectMove(emit, const {}, const {}, folder);
+      if (!state.hideFolders &&
+          (state.search?.keyword.trim().isEmpty ?? true)) {
+        emit(state.copyWith(folders: _withFolder(state.folders, folder)));
       }
     } catch (e) {
       logger.e(e);
@@ -465,6 +471,12 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
     }
   }
 
+  List<ComicFolder> _withFolder(Iterable<ComicFolder> folders, ComicFolder folder) => [
+    if (!state.sortAscending) folder,
+    ...folders,
+    if (state.sortAscending) folder,
+  ];
+
   void _projectMove(
     Emitter<FolderShelfState> emit,
     Set<String> paths,
@@ -479,9 +491,9 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       count += counts.remove(path) ?? 0;
       covers.remove(path);
     }
-    final folders = state.folders
-        .where((f) => !paths.contains('${state.currentPath}/${f.name}'))
-        .toList();
+    final folders = state.folders.where(
+      (f) => !paths.contains('${state.currentPath}/${f.name}'),
+    );
     final comics = <ComicSimplifyEntryInfo>[];
     ComicSimplifyEntryInfo? preview;
     for (final comic in state.comics) {
@@ -492,7 +504,6 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       }
     }
     if (created != null) {
-      folders.insert(state.sortAscending ? folders.length : 0, created);
       final path = '${state.currentPath}/${created.name}';
       if (count > 0) counts[path] = count;
       if (preview != null) covers[path] = preview;
@@ -503,7 +514,7 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
         selectionMode: false,
         selectedFolderPaths: const {},
         selectedComicKeys: const {},
-        folders: folders,
+        folders: created == null ? folders.toList() : _withFolder(folders, created),
         folderComicCounts: counts,
         folderCovers: covers,
         comics: comics,
@@ -556,13 +567,16 @@ class FolderShelfBloc extends Bloc<FolderShelfEvent, FolderShelfState> {
       } else {
         final cards = await _readFolderCards(event.targetPaths);
         if (state.currentPath != source.currentPath || emit.isDone) return;
-        emit(state.copyWith(
-          selectionMode: false,
-          selectedFolderPaths: const {},
-          selectedComicKeys: const {},
-          folderCovers: cards?.folderCovers ?? state.folderCovers,
-          folderComicCounts: cards?.folderComicCounts ?? state.folderComicCounts,
-        ));
+        emit(
+          state.copyWith(
+            selectionMode: false,
+            selectedFolderPaths: const {},
+            selectedComicKeys: const {},
+            folderCovers: cards?.folderCovers ?? state.folderCovers,
+            folderComicCounts:
+                cards?.folderComicCounts ?? state.folderComicCounts,
+          ),
+        );
       }
     } catch (e) {
       logger.e(e);

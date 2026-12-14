@@ -153,7 +153,10 @@ class ShelfDragSelectionState<T> extends State<ShelfDragSelection<T>> {
     _last = index;
     // 每次在手势起点的快照上应用区间，回拖时恢复原选中状态。
     final selected = {..._initial};
-    final range = widget.ids.getRange(min(anchor, index), max(anchor, index) + 1);
+    final range = widget.ids.getRange(
+      min(anchor, index),
+      max(anchor, index) + 1,
+    );
     if (_initial.contains(widget.ids[anchor])) {
       selected.removeAll(range);
     } else {
