@@ -50,6 +50,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.da
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/detail_columns.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.dart';
+import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 import 'package:zephyr/widgets/toast.dart';
 import 'package:zephyr/util/platform/platform_compat.dart';
 
@@ -857,6 +858,9 @@ class _FolderShelfPageContentState
               for (final comic in filteredComics)
                 (folder: false, key: comicFavoriteKey(comic.from, comic.id)),
             ];
+            // 删掉前面的条目时，按稳定标识迁移已有的封面和 PictureBloc。
+            final positions = {for (var i = 0; i < ids.length; i++) ids[i]: i};
+            int? indexOf(Key key) => key is ValueKey<_ShelfId> ? positions[key.value] : null;
             Widget shelfItemBuilder(BuildContext context, int index) =>
                 _ShelfCell(
                   key: ValueKey(ids[index]),
@@ -920,6 +924,7 @@ class _FolderShelfPageContentState
                           columns: columns,
                           itemCount: totalCount,
                           itemBuilder: shelfItemBuilder,
+                          findItemIndexCallback: indexOf,
                         ),
                       ),
                     ],
@@ -938,6 +943,7 @@ class _FolderShelfPageContentState
                     ),
                     itemCount: totalCount,
                     itemBuilder: shelfItemBuilder,
+                    findChildIndexCallback: indexOf,
                   );
             // 滚到底部附近时自动加载下一页；droppable 保证并发触发只跑一次。
             final scrollable = NotificationListener<ScrollNotification>(
@@ -962,7 +968,10 @@ class _FolderShelfPageContentState
                 ids: ids,
                 selectionMode: state.selectionMode,
                 controller: _scrollControllerFor(state.currentPath),
-                child: ComicCoverSurface(key: _viewport, child: shelfList),
+                child: CoverThumbnailScope(
+                  images: _motion.images,
+                  child: ComicCoverSurface(key: _viewport, child: shelfList),
+                ),
               ),
             );
             return RefreshIndicator(
@@ -1144,9 +1153,9 @@ class _FolderShelfPageContentState
   Future<void> _confirmDissolve(BuildContext context, Set<String> paths) async {
     final confirmed = await showCalmDialog<bool>(
       context,
-      title: t.bookshelf.dissolveFolders,
+      title: t.bookshelf.dissolveDescription,
       icon: Icons.folder_off_outlined,
-      bodyBuilder: (_) => Text(t.bookshelf.dissolveDescription),
+      bodyBuilder: (_) => const SizedBox.shrink(),
       actionsBuilder: (ctx) => [
         CalmButton(
           label: t.common.cancel,
@@ -1154,7 +1163,7 @@ class _FolderShelfPageContentState
           onPressed: () => Navigator.of(ctx).pop(false),
         ),
         CalmButton(
-          label: t.bookshelf.dissolveFolders,
+          label: t.common.ok,
           variant: CalmButtonVariant.primary,
           onPressed: () => Navigator.of(ctx).pop(true),
         ),

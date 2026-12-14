@@ -1711,8 +1711,8 @@ class Translations$bookshelf$zh_CN {
 	/// zh-CN: '解散文件夹'
 	String get dissolveFolders => '解散文件夹';
 
-	/// zh-CN: '将所选文件夹中的漫画和子文件夹移到当前目录，保留收藏和下载。未选中的文件夹及单独选中的漫画不受影响。'
-	String get dissolveDescription => '将所选文件夹中的漫画和子文件夹移到当前目录，保留收藏和下载。未选中的文件夹及单独选中的漫画不受影响。';
+	/// zh-CN: '确认解散文件夹？'
+	String get dissolveDescription => '确认解散文件夹？';
 
 	/// zh-CN: '待添加项目'
 	String get pendingItems => '待添加项目';
@@ -5742,7 +5742,7 @@ extension on Translations {
 			'bookshelf.createFolder' => '新建收藏夹',
 			'bookshelf.folderActions' => '文件夹',
 			'bookshelf.dissolveFolders' => '解散文件夹',
-			'bookshelf.dissolveDescription' => '将所选文件夹中的漫画和子文件夹移到当前目录，保留收藏和下载。未选中的文件夹及单独选中的漫画不受影响。',
+			'bookshelf.dissolveDescription' => '确认解散文件夹？',
 			'bookshelf.pendingItems' => '待添加项目',
 			'bookshelf.addItems' => '添加项目',
 			'bookshelf.multiSelect' => '多选',

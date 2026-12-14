@@ -537,7 +537,7 @@
     "createFolder": "Create folder",
     "folderActions": "Folder",
     "dissolveFolders": "Dissolve folders",
-    "dissolveDescription": "Move comics and subfolders up one level, keeping favorites and downloads. Other folders and individually selected comics are unaffected.",
+    "dissolveDescription": "Dissolve the selected folders?",
     "pendingItems": "Pending items",
     "addItems": "Add items",
     "multiSelect": "Multi-select",

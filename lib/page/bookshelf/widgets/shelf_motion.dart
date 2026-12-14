@@ -123,6 +123,7 @@ class _ShelfMotion extends ChangeNotifier {
   late final reflow = controller.drive(_interval);
   int get flightMs => 245 + stagger;
   Rect? viewport;
+  final images = <PictureInfo, ImageProvider>{};
   final hidden = <_ShelfId>{};
   final origins = <_ShelfId, Offset>{};
   final sources = <_FlightSource>[];
@@ -205,12 +206,15 @@ class _ShelfMotion extends ChangeNotifier {
               target == null) {
             _setTarget(card, folderCover);
           }
+          final snapshot = CoverWidget.snapshot(cell.context);
+          if (snapshot != null && snapshot.image != null) {
+            images[snapshot.picture] = snapshot.image!;
+          }
           if (!(id.folder ? folders : comics).contains(id.key)) continue;
           if (dissolve != null) {
             if (id.folder) expand ??= card.topLeft;
             continue;
           }
-          final snapshot = CoverWidget.snapshot(cell.context);
           final rect = folderCover ?? snapshot?.bounds;
           if (rect == null || !rect.overlaps(view)) continue;
           if (name != null) target ??= rect;
@@ -266,6 +270,7 @@ class _ShelfMotion extends ChangeNotifier {
     } finally {
       busy = false;
       sources.clear();
+      images.clear();
       hidden.clear();
       origins.clear();
       expandFrom = null;

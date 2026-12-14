@@ -658,7 +658,7 @@ class _Translations$bookshelf$en_US extends Translations$bookshelf$zh_CN {
 	@override String get createFolder => 'Create folder';
 	@override String get folderActions => 'Folder';
 	@override String get dissolveFolders => 'Dissolve folders';
-	@override String get dissolveDescription => 'Move comics and subfolders up one level, keeping favorites and downloads. Other folders and individually selected comics are unaffected.';
+	@override String get dissolveDescription => 'Dissolve the selected folders?';
 	@override String get pendingItems => 'Pending items';
 	@override String get addItems => 'Add items';
 	@override String get multiSelect => 'Multi-select';
@@ -2557,7 +2557,7 @@ extension on TranslationsEnUs {
 			'bookshelf.createFolder' => 'Create folder',
 			'bookshelf.folderActions' => 'Folder',
 			'bookshelf.dissolveFolders' => 'Dissolve folders',
-			'bookshelf.dissolveDescription' => 'Move comics and subfolders up one level, keeping favorites and downloads. Other folders and individually selected comics are unaffected.',
+			'bookshelf.dissolveDescription' => 'Dissolve the selected folders?',
 			'bookshelf.pendingItems' => 'Pending items',
 			'bookshelf.addItems' => 'Add items',
 			'bookshelf.multiSelect' => 'Multi-select',

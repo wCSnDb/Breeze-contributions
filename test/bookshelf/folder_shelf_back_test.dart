@@ -426,7 +426,8 @@ void main() {
       tester.getBottomLeft(itemText('group')).dy,
       lessThan(tester.getTopLeft(find.byType(EditableText)).dy),
     );
-    await tester.tap(find.byIcon(Icons.add_rounded).hitTestable());
+    expect(find.byIcon(Icons.add_rounded).hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip(t.bookshelf.addItems).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('f01').hitTestable().last);
     await tester.pumpAndSettle();
