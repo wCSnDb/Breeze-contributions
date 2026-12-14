@@ -196,6 +196,28 @@ void main() {
     expect(bloc.state.error, isNull);
   });
 
+  test('复制只更新目标卡片，原漫画和分页位置保持不变', () async {
+    await _seedFavorite('c1');
+    await ComicLinkService.addComic('test:c1', null, ComicFolderType.favorite);
+    await ComicFolderService.createFolder('', 'A', ComicFolderType.favorite);
+    final bloc = FolderShelfBloc(mode: ShelfPageMode.favorite);
+    addTearDown(bloc.close);
+    bloc.add(const FolderShelfLoadRequested());
+    await _waitFor(() => bloc.state.comics.length == 1, 'root comic loaded');
+    final initial = bloc.state;
+    bloc.add(const FolderShelfToggleComicSelection('test:c1'));
+    await _waitFor(() => bloc.state.selectionMode, 'comic selected');
+    final changes = <FolderShelfState>[];
+    final subscription = bloc.stream.listen(changes.add);
+    addTearDown(subscription.cancel);
+    bloc.add(const FolderShelfCopySelected({'/A'}));
+    await _waitFor(() => !bloc.state.selectionMode, 'copy finished');
+    expect(changes.any((s) => s.isLoading), isFalse);
+    expect(bloc.state.folderComicCounts['/A'], 1);
+    expect(bloc.state.comics, initial.comics);
+    expect(bloc.state.nextOffset, initial.nextOffset);
+  });
+
   test('移动选中漫画到文件夹后，根目录消失且子目录可见', () async {
     await _seedFavorite('c1');
     await ComicLinkService.addComic('test:c1', null, ComicFolderType.favorite);
@@ -240,6 +262,7 @@ void main() {
     );
 
     expect(changes.any((s) => s.isLoading), isFalse);
+    expect(changes.firstWhere((s) => s.comics.isEmpty).folderComicCounts['/A'], 1);
     expect(bloc.state.folderComicCounts['/A'], 1);
     expect(bloc.state.nextOffset, 0);
 

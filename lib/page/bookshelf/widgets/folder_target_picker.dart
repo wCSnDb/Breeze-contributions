@@ -31,10 +31,12 @@ Future<Set<String>?> showFolderTargetPicker(
   FolderShelfState? shelf,
   List<ComicFolder>? availableFolders,
 }) async {
-  final folders = availableFolders ?? await ComicFolderService.listAllFolders(
-    type,
-    sortAscending: sortAscending,
-  );
+  final folders =
+      availableFolders ??
+      await ComicFolderService.listAllFolders(
+        type,
+        sortAscending: sortAscending,
+      );
   if (!context.mounted) return null;
   final syncIdMap = <String, ComicFolder>{
     for (final folder in folders) folder.syncId: folder,
@@ -225,7 +227,7 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
 
   @override
   Widget build(BuildContext context) {
-    final forest = buildFolderForest(_folders);
+    final forest = widget.shelf == null ? buildFolderForest(_folders) : const <FolderNode>[];
     return ValueListenableBuilder<Set<String>>(
       valueListenable: widget.selected,
       builder: (context, selectedPaths, _) {
@@ -258,28 +260,29 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
             ),
             if (widget.shelf case final shelf?)
               _previewGrid(shelf, selectedPaths)
-            else for (final node in forest)
-              buildFolderTreeTile(
-                context: context,
-                node: node,
-                pathMap: _pathMap,
-                expandedPaths: _expandedPaths,
-                forbiddenSyncIds: widget.disabledSyncIds,
-                selectedPaths: selectedPaths,
-                singleSelect: !widget.multiSelect,
-                currentSyncId: widget.currentSyncId,
-                onToggleExpand: (path) => setState(() {
-                  if (_expandedPaths.contains(path)) {
-                    _expandedPaths.remove(path);
-                  } else {
-                    _expandedPaths.add(path);
-                  }
-                }),
-                onSelect: _togglePath,
-                onCreateSubfolder: widget.allowCreateFolder
-                    ? _createSubfolder
-                    : null,
-              ),
+            else
+              for (final node in forest)
+                buildFolderTreeTile(
+                  context: context,
+                  node: node,
+                  pathMap: _pathMap,
+                  expandedPaths: _expandedPaths,
+                  forbiddenSyncIds: widget.disabledSyncIds,
+                  selectedPaths: selectedPaths,
+                  singleSelect: !widget.multiSelect,
+                  currentSyncId: widget.currentSyncId,
+                  onToggleExpand: (path) => setState(() {
+                    if (_expandedPaths.contains(path)) {
+                      _expandedPaths.remove(path);
+                    } else {
+                      _expandedPaths.add(path);
+                    }
+                  }),
+                  onSelect: _togglePath,
+                  onCreateSubfolder: widget.allowCreateFolder
+                      ? _createSubfolder
+                      : null,
+                ),
           ],
         );
       },
@@ -289,13 +292,20 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
   // 移动和复制按层级展示真实卡片。计数、自动封面和手动封面复用书架的批量查询。
   Widget _previewGrid(FolderShelfState shelf, Set<String> selected) {
     final parts = _path.split('/').skip(1).toList();
-    final children = _folders.where((f) => _parentPathOf(_pathMap[f.syncId]!) == _path).toList();
+    final children = _folders
+        .where((f) => _parentPathOf(_pathMap[f.syncId]!) == _path)
+        .toList();
     final parents = {for (final f in _folders) f.parentSyncId};
-    final future = _previews.putIfAbsent(_path, () {
+    if (children.isEmpty && parts.isEmpty) return const SizedBox.shrink();
+    final useCurrent = shelf.currentPath == _path && !shelf.hideFolders && (shelf.search?.keyword.trim().isEmpty ?? true);
+    final future = useCurrent ? null : _previews.putIfAbsent(_path, () {
       final task = ShelfLoadTask(
-        mode: shelf.mode.name, currentPath: _path, keyword: '',
+        mode: shelf.mode.name,
+        currentPath: _path,
+        keyword: '',
         sort: widget.sortAscending ? 'da' : 'dd',
-        sources: shelf.search?.sources ?? const [], foldersOnly: true,
+        sources: shelf.search?.sources ?? const [],
+        foldersOnly: true,
       );
       return database.runInIsolateWithDb((db) => loadShelfInIsolate(db, task));
     });
@@ -311,7 +321,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
           ),
         if (children.isNotEmpty)
           SizedBox(
-            height: (MediaQuery.sizeOf(context).height * .44).clamp(160.0, 400.0).toDouble(),
+            height: (MediaQuery.sizeOf(context).height * .44)
+                .clamp(160.0, 400.0)
+                .toDouble(),
             child: FutureBuilder<ShelfLoadResult>(
               key: ValueKey(_path),
               future: future,
@@ -319,8 +331,10 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                 primary: false,
                 padding: const EdgeInsets.all(8),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 154, childAspectRatio: .75,
-                  crossAxisSpacing: 12, mainAxisSpacing: 12,
+                  maxCrossAxisExtent: 154,
+                  childAspectRatio: .75,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
                 ),
                 itemCount: children.length,
                 itemBuilder: (context, index) {
@@ -336,8 +350,8 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                         opacity: disabled ? .45 : 1,
                         child: FolderShelfItem(
                           folder: folder,
-                          comicCount: snapshot.data?.folderComicCounts[path],
-                          coverInfo: snapshot.data?.folderCovers[path],
+                          comicCount: useCurrent ? shelf.folderComicCounts[path] : snapshot.data?.folderComicCounts[path],
+                          coverInfo: useCurrent ? shelf.folderCovers[path] : snapshot.data?.folderCovers[path],
                           selectionMode: !disabled,
                           isSelected: selected.contains(path),
                           onTap: disabled ? null : () => _togglePath(path),
@@ -345,7 +359,8 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                       ),
                       if (parents.contains(id) && !forbidden)
                         Positioned(
-                          top: 4, left: 4,
+                          top: 4,
+                          left: 4,
                           child: CalmIconButton(
                             size: 32,
                             icon: Icons.chevron_right_rounded,

@@ -33,6 +33,7 @@ import 'package:zephyr/page/bookshelf/widgets/bookshelf_empty_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_grid_shimmer.dart';
 import 'package:zephyr/page/bookshelf/widgets/bookshelf_loading_view.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
+import 'package:zephyr/page/bookshelf/widgets/shelf_drag_selection.dart';
 import 'package:zephyr/page/mobile_nav_metrics.dart';
 import 'package:zephyr/page/comic_info/cubit/episode_download_status_cubit.dart';
 import 'package:zephyr/page/comic_info/method/get_plugin_detail.dart';
@@ -53,8 +54,6 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_info.da
 import 'package:zephyr/widgets/picture_bloc/models/picture_info.dart';
 import 'package:zephyr/widgets/toast.dart';
 import 'package:zephyr/util/platform/platform_compat.dart';
-
-import 'package:zephyr/page/bookshelf/widgets/shelf_drag_selection.dart';
 
 part 'shelf_motion.dart';
 
@@ -338,11 +337,15 @@ class _FolderShelfPageContentState
           final animate = !MediaQuery.disableAnimationsOf(context);
           if (state.isLoading) {
             _changingPath = true;
-            _pathDirection = _isAncestorPath(state.currentPath, _lastPath ?? '') ? -1 : 1;
+            _pathDirection = _isAncestorPath(state.currentPath, _lastPath ?? '')
+                ? -1
+                : 1;
             if (animate) _pathMotion.reverse();
           } else {
             _changingPath = false;
-            if (state.currentPath != _lastPath) _handleFolderPathChanged(state.currentPath);
+            if (state.currentPath != _lastPath) {
+              _handleFolderPathChanged(state.currentPath);
+            }
             if (animate) {
               _pathMotion.forward(from: 0);
             } else {
@@ -372,16 +375,26 @@ class _FolderShelfPageContentState
                       );
                       return AnimatedBuilder(
                         animation: _pathMotion,
-                        child: _buildBody(context, customGridColumns: customGridColumns),
+                        child: _buildBody(
+                          context,
+                          customGridColumns: customGridColumns,
+                        ),
                         builder: (context, child) {
-                          final progress = Curves.easeOutCubic.transform(_pathMotion.value);
-                          final direction = _changingPath ? -_pathDirection : _pathDirection;
+                          final progress = Curves.easeOutCubic.transform(
+                            _pathMotion.value,
+                          );
+                          final direction = _changingPath
+                              ? -_pathDirection
+                              : _pathDirection;
                           return IgnorePointer(
                             ignoring: _changingPath,
                             child: Opacity(
                               opacity: progress,
                               child: Transform.translate(
-                                offset: Offset(32 * direction * (1 - progress), 0),
+                                offset: Offset(
+                                  32 * direction * (1 - progress),
+                                  0,
+                                ),
                                 child: child,
                               ),
                             ),
@@ -819,21 +832,21 @@ class _FolderShelfPageContentState
           // _ShelfFolderEntry）。否则每次点选都重建几百行，封面重新 resolve 会闪。
           // 路径先于数据更新。旧列表留在原控制器上退场，不在新路径重建旧条目。
           buildWhen: (prev, curr) =>
-              !(curr.isLoading && curr.currentPath != _lastPath) && (
-              prev.folders != curr.folders ||
-              prev.comics != curr.comics ||
-              prev.comicSearchTexts != curr.comicSearchTexts ||
-              prev.folderComicCounts != curr.folderComicCounts ||
-              prev.folderCovers != curr.folderCovers ||
-              prev.search != curr.search ||
-              prev.isLoading != curr.isLoading ||
-              prev.isLoadingMore != curr.isLoadingMore ||
-              prev.hasMore != curr.hasMore ||
-              prev.error != curr.error ||
-              prev.sortAscending != curr.sortAscending ||
-              prev.selectionMode != curr.selectionMode ||
-              prev.hideFolders != curr.hideFolders ||
-              prev.currentPath != curr.currentPath),
+              !(curr.isLoading && curr.currentPath != _lastPath) &&
+              (prev.folders != curr.folders ||
+                  prev.comics != curr.comics ||
+                  prev.comicSearchTexts != curr.comicSearchTexts ||
+                  prev.folderComicCounts != curr.folderComicCounts ||
+                  prev.folderCovers != curr.folderCovers ||
+                  prev.search != curr.search ||
+                  prev.isLoading != curr.isLoading ||
+                  prev.isLoadingMore != curr.isLoadingMore ||
+                  prev.hasMore != curr.hasMore ||
+                  prev.error != curr.error ||
+                  prev.sortAscending != curr.sortAscending ||
+                  prev.selectionMode != curr.selectionMode ||
+                  prev.hideFolders != curr.hideFolders ||
+                  prev.currentPath != curr.currentPath),
           builder: (context, state) {
             final bookshelfSetting = ref.watch(
               globalSettingNotifierProvider.select(
@@ -1013,14 +1026,22 @@ class _FolderShelfPageContentState
                 selected: () {
                   final selection = context.read<FolderShelfBloc>().state;
                   return {
-                    for (final path in selection.selectedFolderPaths) (folder: true, key: path),
-                    for (final key in selection.selectedComicKeys) (folder: false, key: key),
+                    for (final path in selection.selectedFolderPaths)
+                      (folder: true, key: path),
+                    for (final key in selection.selectedComicKeys)
+                      (folder: false, key: key),
                   };
                 },
                 onChanged: (selected) => context.read<FolderShelfBloc>().add(
                   FolderShelfSelectRange(
-                    {for (final id in selected) if (id.folder) id.key},
-                    {for (final id in selected) if (!id.folder) id.key},
+                    {
+                      for (final id in selected)
+                        if (id.folder) id.key,
+                    },
+                    {
+                      for (final id in selected)
+                        if (!id.folder) id.key,
+                    },
                   ),
                 ),
                 selectionMode: state.selectionMode,
@@ -1122,6 +1143,7 @@ class _FolderShelfPageContentState
                         case 'copy':
                           _showTargetFolderDialog(
                             context,
+                            copy: action == 'copy',
                             onConfirmed: (targets) {
                               if (!mounted) return;
                               _motion.run(
@@ -1195,7 +1217,8 @@ class _FolderShelfPageContentState
     if (draft == null || !context.mounted) return;
     if (selection == null) {
       final create = FolderShelfCreateFolder(draft.name);
-      if (state.hideFolders || (state.search?.keyword.trim().isNotEmpty ?? false)) {
+      if (state.hideFolders ||
+          (state.search?.keyword.trim().isNotEmpty ?? false)) {
         context.read<FolderShelfBloc>().add(create);
       } else {
         await _motion.run(create);
@@ -1220,7 +1243,11 @@ class _FolderShelfPageContentState
       tone: CalmTone.danger,
       bodyBuilder: (ctx) => Text(
         t.bookshelf.dissolveDescription,
-        style: TextStyle(fontSize: ctx.calmMetrics.body, color: ctx.calm.text2, height: 1.5),
+        style: TextStyle(
+          fontSize: ctx.calmMetrics.body,
+          color: ctx.calm.text2,
+          height: 1.5,
+        ),
       ),
       actionsBuilder: (ctx) => [
         CalmButton(
@@ -1479,12 +1506,12 @@ class _FolderShelfPageContentState
             );
           case 'download':
             final key = comicFavoriteKey(info.from, info.id);
-    _menuComic.value = key;
-    unawaited(_downloadComicChapters(context, info));
+            _menuComic.value = key;
+            unawaited(_downloadComicChapters(context, info));
           case 'delete':
             final key = comicFavoriteKey(info.from, info.id);
-    _menuComic.value = key;
-    unawaited(_confirmRemoveComic(context, info));
+            _menuComic.value = key;
+            unawaited(_confirmRemoveComic(context, info));
         }
       }),
     );
@@ -1698,13 +1725,17 @@ class _FolderShelfPageContentState
 Future<void> _showTargetFolderDialog(
   BuildContext context, {
   Set<String>? selectedFolderPaths,
+  bool copy = false,
   required ValueChanged<Set<String>> onConfirmed,
 }) async {
   final state = context.read<FolderShelfBloc>().state;
   final mode = state.mode;
   final sourceFolderPaths = selectedFolderPaths ?? state.selectedFolderPaths;
   final type = _folderTypeOf(mode);
-  final allFolders = await ComicFolderService.listAllFolders(type, sortAscending: state.sortAscending);
+  final allFolders = await ComicFolderService.listAllFolders(
+    type,
+    sortAscending: state.sortAscending,
+  );
   if (!context.mounted) return;
   final syncIdMap = {for (final folder in allFolders) folder.syncId: folder};
   final pathMap = {
@@ -1736,6 +1767,8 @@ Future<void> _showTargetFolderDialog(
     context,
     type: type,
     allowCreateFolder: false,
+    title: copy ? t.bookshelf.copyTo : t.bookshelf.moveTo,
+    multiSelect: copy || sourceFolderPaths.isEmpty,
     shelf: state,
     availableFolders: allFolders,
     disabledSyncIds: forbiddenSyncIds,
