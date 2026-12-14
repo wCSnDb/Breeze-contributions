@@ -427,7 +427,18 @@ void main() {
       lessThan(tester.getTopLeft(find.byType(EditableText)).dy),
     );
     expect(find.byIcon(Icons.add_rounded).hitTestable(), findsNothing);
+    final pending = find.byTooltip('f00').hitTestable();
+    await tester.tap(pending.last);
+    await tester.pumpAndSettle();
+    expect(pending, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: pending, matching: find.byIcon(Icons.close)),
+    );
+    await tester.pumpAndSettle();
+    expect(pending, findsNothing);
     await tester.tap(find.byTooltip(t.bookshelf.addItems).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('f00').hitTestable().last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('f01').hitTestable().last);
     await tester.pumpAndSettle();
