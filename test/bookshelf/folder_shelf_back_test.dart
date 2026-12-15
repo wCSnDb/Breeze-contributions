@@ -14,6 +14,7 @@ import 'package:zephyr/page/bookshelf/widgets/folder_shelf_item.dart';
 import 'package:zephyr/page/bookshelf/widgets/folder_shelf_page.dart';
 import 'package:zephyr/page/mobile_tab_scaffold.dart';
 import 'package:zephyr/ui/ui.dart';
+import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 
 import '../support/global_setting_test_helper.dart';
 import '../test_helper.dart';
@@ -442,6 +443,54 @@ void main() {
     await tester.dragFrom(first, second - first);
     await tester.pumpAndSettle();
     expect(bloc.state.selectedCount, 0);
+  });
+
+  testWidgets('多选创建时从首帧起按写入顺序叠放，飞行不改变封面布局尺寸', (tester) async {
+    const keys = {'test:a', 'test:b', 'test:c'};
+    await tester.runAsync(() async {
+      for (final key in keys) {
+        await database.favorites.put(
+          createTestFavorite(key)..comicId = key.split(':').last,
+        );
+        await ComicLinkService.addComic(key, null, ComicFolderType.favorite);
+      }
+    });
+    await pumpShelf(tester);
+    final covers = find.byType(CoverWidget);
+    await waitFor(tester, covers, '等待漫画加载');
+    final bloc = shelfBlocOf(tester);
+    bloc.add(const FolderShelfSelectRange({}, keys));
+    await tester.pumpAndSettle();
+    final starts = [for (var i = 0; i < 3; i++) tester.getCenter(covers.at(i))];
+    final top = bloc.state.comics.first.id;
+    await tester.tap(find.byIcon(Icons.folder_outlined).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.bookshelf.newFolder).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.common.ok).hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final overlay = find.byType(Flow);
+    await waitFor(tester, overlay, '等待飞行首帧');
+    final layers = tester.widget<Flow>(overlay).children;
+    expect(layers, hasLength(3));
+    for (var i = 0; i < layers.length; i++) {
+      final center = tester.getCenter(find.byWidget(layers[i]));
+      expect((center - starts.reversed.elementAt(i)).distance, lessThan(.01));
+    }
+    final sizes = [
+      for (final layer in layers) tester.getSize(find.byWidget(layer)),
+    ];
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<Flow>(overlay).children, layers);
+    expect(
+      layers.map((layer) => tester.getSize(find.byWidget(layer))),
+      sizes,
+    );
+    await tester.pumpAndSettle();
+    expect(overlay, findsNothing);
+    expect(bloc.state.folderCovers.values.single.id, top);
   });
 
   testWidgets('文件夹长按菜单直接选中，补选后创建并保留子目录', (tester) async {

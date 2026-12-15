@@ -59,7 +59,9 @@ class _ShelfCellState extends State<_ShelfCell> {
         final inserting =
             motion.ready && !motion.origins.containsKey(widget.id);
         return _Reflow(
-          origin: motion.origins[widget.id] ?? motion.expandFrom,
+          origin: motion.ready
+              ? motion.origins[widget.id] ?? motion.expandFrom
+              : null,
           animation: motion.reflow,
           child: FadeTransition(
             opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation,
@@ -98,11 +100,13 @@ class _RenderReflow extends RenderProxyBox {
   _RenderReflow(this.animation);
   final Animation<double> animation;
   Offset? _origin;
+  Offset? _delta;
 
   set origin(Offset? value) {
     if (_origin == value) return;
     if (attached && _origin != null) animation.removeListener(markNeedsPaint);
     _origin = value;
+    _delta = null;
     if (attached && value != null) animation.addListener(markNeedsPaint);
     markNeedsPaint();
   }
@@ -120,10 +124,16 @@ class _RenderReflow extends RenderProxyBox {
   }
 
   @override
+  void performLayout() {
+    super.performLayout();
+    _delta = null;
+  }
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     final start = _origin;
     if (start != null && animation.value < 1) {
-      final delta = start - localToGlobal(Offset.zero);
+      final delta = _delta ??= start - localToGlobal(Offset.zero);
       if (delta.distanceSquared > 1) {
         final t = Curves.easeOutCubic.transform(animation.value);
         offset += delta * (1 - t);
@@ -155,11 +165,13 @@ class _ShelfMotion extends ChangeNotifier {
   final _interval = CurveTween(curve: Curves.linear);
   late final reflow = controller.drive(_interval);
   late final appear = reflow.drive(Tween<double>(begin: .82, end: 1));
-  int get flightMs => 245 + stagger;
+  static const flightDuration = 245;
+  int get flightMs => flightDuration + stagger;
   Rect? viewport;
   final images = <PictureInfo, ImageProvider>{};
   final origins = <_ShelfId, Offset>{};
-  final sources = <_FlightSource>[];
+  List<_FlightSource> sources = const [];
+  bool keepCover = false;
   Offset? expandFrom;
   Rect? target;
   Rect? label;
@@ -168,6 +180,9 @@ class _ShelfMotion extends ChangeNotifier {
   bool busy = false;
   bool ready = false;
   int get stagger => min(90, max(0, sources.length - 1) * 10);
+
+  Offset get shift =>
+      travel * Curves.easeOutCubic.transform(reflow.value) - viewport!.topLeft;
 
   void _setTarget(Rect card, Rect cover) {
     target = cover;
@@ -214,6 +229,7 @@ class _ShelfMotion extends ChangeNotifier {
     notifyListeners();
     try {
       final previous = <_ShelfId, Offset>{};
+      final visible = <_ShelfId, _FlightSource>{};
       Offset? expand;
       if (animate && view != null) {
         viewport = view;
@@ -225,11 +241,10 @@ class _ShelfMotion extends ChangeNotifier {
           if (card == null) continue;
           previous[id] = card.topLeft;
           if (!view.overlaps(card)) continue;
-          final folderCover = ComicCoverFlight.bounds(
-            cell.coverKey.currentContext,
-          );
-          if (id.folder &&
-              targets?.contains(id.key) == true &&
+          final folderCover = id.folder
+              ? ComicCoverFlight.bounds(cell.coverKey.currentContext)
+              : null;
+          if (targets?.contains(id.key) == true &&
               folderCover != null &&
               target == null) {
             destination = id;
@@ -250,17 +265,25 @@ class _ShelfMotion extends ChangeNotifier {
           final rect = folderCover ?? snapshot?.bounds;
           if (rect == null || !rect.overlaps(view)) continue;
           if (name != null) target ??= rect;
-          sources.add((
-            rect: rect,
+          visible[id] = (
+            rect: rect.shift(-view.topLeft),
             preview: snapshot == null
                 ? ColoredBox(
                     color: page.context.calm.surface2,
                     child: const Icon(Icons.folder_rounded),
                   )
                 : ComicCoverPreview(image: snapshot.image),
-          ));
+          );
         }
       }
+      // 按实际写入顺序从底向上排，屏外项目不占动画时长。
+      final layers = <_FlightSource>[
+        for (final path in folders)
+          if (visible[(folder: true, key: path)] case final source?) source,
+        for (final key in comics)
+          if (visible[(folder: false, key: key)] case final source?) source,
+      ];
+      sources = layers;
       final hasFlight = sources.isNotEmpty;
       final startMs = hasFlight ? 52 : 0;
       final totalMs = hasFlight ? flightMs : 175;
@@ -297,20 +320,33 @@ class _ShelfMotion extends ChangeNotifier {
             next.currentPath != state.currentPath) {
           return;
         }
+        // 以提交后的封面为准。固定封面或屏外封面留在原卡片上，
+        // 其余情况在首帧前一次确定所有层级，飞行途中不再重排。
+        final cover = next.folderCovers[destination?.key];
+        if (cover != null && hasFlight) {
+          final key = comicFavoriteKey(cover.from, cover.id);
+          final top = visible[(folder: false, key: key)];
+          keepCover = top == null;
+          if (top != null && layers.last != top) {
+            layers
+              ..remove(top)
+              ..add(top);
+          }
+        }
       }
       ready = true;
       notifyListeners();
       await WidgetsBinding.instance.endOfFrame;
       if (!page.mounted) return;
       _measureDestination();
-      notifyListeners();
       await controller.forward().orCancel;
     } on TickerCanceled {
       // 页面离开。
     } finally {
       busy = false;
       ready = false;
-      sources.clear();
+      sources = const [];
+      keepCover = false;
       images.clear();
       origins.clear();
       expandFrom = null;
@@ -331,7 +367,6 @@ class _ShelfMotion extends ChangeNotifier {
 class _ShelfFlights extends StatelessWidget {
   const _ShelfFlights({required this.motion});
   final _ShelfMotion motion;
-  static const _curve = Cubic(.16, .85, .2, 1);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -340,83 +375,143 @@ class _ShelfFlights extends StatelessWidget {
       if (!motion.ready || motion.sources.isEmpty) {
         return const SizedBox.shrink();
       }
-      final view = motion.viewport;
-      if (view == null) return const SizedBox.shrink();
-      final local = Offset.zero & view.size;
-      final visible = Rect.fromLTRB(
+      final size = motion.viewport!.size;
+      final visible = Rect.fromLTWH(
         0,
         0,
-        local.width,
-        local.height - MobileNavScope.maybeInsetOf(context),
+        size.width,
+        size.height - MobileNavScope.maybeInsetOf(context),
       );
-      return AnimatedBuilder(
-        animation: motion.controller,
-        builder: (_, _) {
-          final elapsed =
-              motion.controller.value *
-              motion.controller.duration!.inMilliseconds;
-          if (elapsed >= motion.flightMs) {
-            return const SizedBox.shrink();
-          }
-          final shift =
-              motion.travel *
-                  Curves.easeOutCubic.transform(motion.reflow.value) -
-              view.topLeft;
-          final target = motion.target?.shift(shift);
-          final destination =
-              target ??
-              Rect.fromCenter(center: local.topCenter, width: 32, height: 42);
-          final label = motion.label?.shift(shift);
-          final children = <Widget>[];
-          final count = motion.sources.length;
-          for (var i = 0; i < count; i++) {
-            final source = motion.sources[i];
-            final start = source.rect.shift(-view.topLeft);
-            final delay = motion.stagger * i / max(1, count - 1);
-            final t = ((elapsed - delay) / 245).clamp(0.0, 1.0).toDouble();
-            final rect = Rect.lerp(start, destination, _curve.transform(t))!;
-            children.add(
-              ClipRect(
-                clipper: CoverFlightClip.at(visible, start, rect, local),
-                child: Stack(
-                  children: [
-                    Positioned.fromRect(
-                      rect: rect,
-                      child: Opacity(
-                        opacity: target == null
-                            ? 1 - t
-                            : 1 - const Interval(.72, 1).transform(t),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(7),
-                          child: source.preview,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      final flights = _FlightLayout(motion);
+      return ClipPath(
+        clipper: _KeepLabel(motion),
+        // 只缓存封面本身，裁切与位移在同一轮绘制中完成。
+        child: Flow.unwrapped(
+          delegate: flights,
+          children: [
+            for (var i = 0; i < flights.sources.length; i++)
+              ClipRRect(
+                clipper: _FlightCrop(flights, i, visible),
+                child: RepaintBoundary(child: flights.sources[i].preview),
               ),
-            );
-          }
-          final stack = Stack(fit: StackFit.expand, children: children);
-          return label == null
-              ? stack
-              : ClipPath(clipper: _KeepLabel(label), child: stack);
-        },
+          ],
+        ),
       );
     },
   );
 }
 
+/// 封面按起点尺寸布局一次，逐帧只做绘制变换。Flow 按固定的子节点顺序绘制。
+class _FlightLayout extends FlowDelegate {
+  _FlightLayout(this.motion)
+    : sources = motion.sources,
+      bounds = Offset.zero & motion.viewport!.size,
+      super(repaint: motion.controller);
+
+  final _ShelfMotion motion;
+  final List<_FlightSource> sources;
+  final Rect bounds;
+  late final frames = [
+    for (final source in sources) (rect: source.rect, scale: 1.0),
+  ];
+  static const _curve = Cubic(.16, .85, .2, 1);
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      BoxConstraints.tight(sources[i].rect.size);
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final elapsed = motion.controller.value * motion.flightMs;
+    final target = motion.target?.shift(motion.shift);
+    final destination = target ??
+        Rect.fromCenter(
+          center: bounds.topCenter,
+          width: 32,
+          height: 42,
+        );
+    final step = motion.stagger / max(1, sources.length - 1);
+    for (var i = 0; i < sources.length; i++) {
+      final t = ((elapsed - step * i) / _ShelfMotion.flightDuration)
+          .clamp(0.0, 1.0)
+          .toDouble();
+      // 底层全部隐去后，顶层才与真实文件夹封面交接。
+      final fade = i == sources.length - 1
+          ? const Interval(.84, 1)
+          : const Interval(.56, .84);
+      final opacity = target == null ? 1 - t : 1 - fade.transform(t);
+      if (opacity == 0) continue;
+      final start = sources[i].rect;
+      final rect = Rect.lerp(start, destination, _curve.transform(t))!;
+      final scale = max(rect.width / start.width, rect.height / start.height);
+      final offset = rect.center - start.size.center(Offset.zero) * scale;
+      frames[i] = (rect: rect, scale: scale);
+      context.paintChild(
+        i,
+        transform: Matrix4.identity()
+          ..translateByDouble(offset.dx, offset.dy, 0, 1)
+          ..scaleByDouble(scale, scale, 1, 1),
+        opacity: opacity,
+      );
+    }
+  }
+
+  @override
+  bool shouldRelayout(_FlightLayout oldDelegate) =>
+      sources != oldDelegate.sources;
+
+  @override
+  bool shouldRepaint(_FlightLayout oldDelegate) => true;
+}
+
+/// 封面和目标比例不同时等比裁切，保留来自详情页的遮挡边界。
+class _FlightCrop extends CustomClipper<RRect> {
+  _FlightCrop(this.layout, this.index, this.visible)
+    : super(reclip: layout.motion.controller);
+
+  final _FlightLayout layout;
+  final int index;
+  final Rect visible;
+
+  @override
+  RRect getClip(Size size) {
+    final start = layout.sources[index].rect;
+    final frame = layout.frames[index];
+    final rect = frame.rect;
+    final clip = CoverFlightClip.at(visible, start, rect, layout.bounds);
+    final area = clip == null ? rect : rect.intersect(clip.bounds);
+    final crop = Rect.fromCenter(
+      center: size.center(Offset.zero) + (area.center - rect.center) / frame.scale,
+      width: max(0, area.width) / frame.scale,
+      height: max(0, area.height) / frame.scale,
+    );
+    return RRect.fromRectAndRadius(crop, Radius.circular(7 / frame.scale));
+  }
+
+  @override
+  bool shouldReclip(_FlightCrop oldClipper) => true;
+}
+
 class _KeepLabel extends CustomClipper<Path> {
-  const _KeepLabel(this.label);
-  final Rect label;
+  _KeepLabel(this.motion) : super(reclip: motion.controller);
+  final _ShelfMotion motion;
 
   @override
-  Path getClip(Size size) => Path()
-    ..fillType = PathFillType.evenOdd
-    ..addRect(Offset.zero & size)
-    ..addRect(label);
+  Path getClip(Size size) {
+    final bounds = Offset.zero & size;
+    final path = Path()..addRect(bounds);
+    final label = motion.label;
+    if (label == null) return path;
+    final protected = motion.keepCover ? label.expandToInclude(motion.target!) : label;
+    final cutout = protected.shift(motion.shift).intersect(bounds);
+    if (!cutout.isEmpty) {
+      path
+        ..fillType = PathFillType.evenOdd
+        ..addRect(cutout);
+    }
+    return path;
+  }
 
   @override
-  bool shouldReclip(_KeepLabel oldClipper) => oldClipper.label != label;
+  bool shouldReclip(_KeepLabel oldClipper) => true;
 }
