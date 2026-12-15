@@ -101,9 +101,13 @@ class _FolderOpening {
     value: 1,
     duration: const Duration(milliseconds: 320),
   );
-  late final _reveal = controller.drive(
-    CurveTween(curve: const Interval(.54, .92, curve: Curves.easeOut)),
+  // 卡片还在靠近时让文字接续显现，两者共用一条透明度曲线。
+  late final _handoff = controller.drive(
+    CurveTween(curve: const Interval(.46, .89, curve: Curves.easeInOut)),
   );
+  late final _labelScale = controller
+      .drive(CurveTween(curve: const Interval(.48, 1, curve: Curves.easeOut)))
+      .drive(Tween<double>(begin: .92, end: 1));
   String? path;
   ui.Image? _image;
   Rect _start = Rect.zero;
@@ -122,7 +126,13 @@ class _FolderOpening {
   void changePath(String next, {required bool animate}) {
     controller.value = 1;
     path = null;
-    if (!animate || !page.widget.isActive || next.isEmpty) return;
+    // 连续进入两层时，透明度为零的中间列表还没有可用的绘制层。
+    if (!animate ||
+        !page.widget.isActive ||
+        next.isEmpty ||
+        page._pathMotion.value == 0) {
+      return;
+    }
     final cell = page._cells.firstWhereOrNull(
       (cell) => cell.widget.id == (folder: true, key: next),
     );
@@ -157,8 +167,11 @@ class _FolderOpening {
     controller.forward(from: 0);
   }
 
-  Widget buildLabel(Widget label) =>
-      FadeTransition(key: _label, opacity: _reveal, child: label);
+  Widget buildLabel(Widget label) => FadeTransition(
+    key: _label,
+    opacity: _handoff,
+    child: ScaleTransition(scale: _labelScale, child: label),
+  );
 
   Widget buildOverlay() => AnimatedBuilder(
     animation: controller,
@@ -202,13 +215,7 @@ class _FolderOpening {
             Positioned.fromRect(
               rect: rect,
               child: Opacity(
-                opacity:
-                    1 -
-                    const Interval(
-                      .55,
-                      .95,
-                      curve: Curves.easeIn,
-                    ).transform(controller.value),
+                opacity: 1 - _handoff.value,
                 child: RawImage(image: image, fit: BoxFit.fill),
               ),
             ),

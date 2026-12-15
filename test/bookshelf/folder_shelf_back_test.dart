@@ -223,6 +223,20 @@ void main() {
     final mid = tester.getRect(flight);
     expect(mid.center.dy, lessThan(card.center.dy));
     expect(mid.width, lessThan(card.width));
+
+    // 落位前卡片和文字交叉淡化，不出现卡片突兀消失或两者同时不可见。
+    await tester.pump(const Duration(milliseconds: 100));
+    final cardOpacity = tester.widget<Opacity>(
+      find.ancestor(of: flight, matching: find.byType(Opacity)).first,
+    );
+    final labelFade = tester.widget<FadeTransition>(
+      find.descendant(
+        of: find.byType(CalmBreadcrumb),
+        matching: find.byType(FadeTransition),
+      ),
+    );
+    expect(cardOpacity.opacity, inExclusiveRange(0.0, 1.0));
+    expect(cardOpacity.opacity + labelFade.opacity.value, closeTo(1, .001));
     await tester.pumpAndSettle();
     expect(flight, findsNothing);
 
