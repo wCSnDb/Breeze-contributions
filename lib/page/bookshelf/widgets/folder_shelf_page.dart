@@ -131,6 +131,7 @@ class _FolderShelfPageContentState
   final _viewport = GlobalKey();
   final _drag = GlobalKey<ShelfDragSelectionState<_ShelfId>>();
   late final _motion = _ShelfMotion(this);
+  final _breadcrumbs = ScrollController(keepScrollOffset: false);
   late final _pathMotion = AnimationController(
     vsync: this,
     value: 1,
@@ -189,6 +190,7 @@ class _FolderShelfPageContentState
     if (_isDesktop) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
+    _breadcrumbs.dispose();
     _pathMotion.dispose();
     _menuComic.dispose();
     _motion.dispose();
@@ -358,6 +360,8 @@ class _FolderShelfPageContentState
         if (state.currentPath != _lastPath || _changingPath) {
           final animate = !MediaQuery.disableAnimationsOf(context);
           if (state.isLoading) {
+            _revealCurrentFolder(state.currentPath, animate: animate);
+            _setNavVisible(true);
             _changingPath = true;
             _pathDirection = _isAncestorPath(state.currentPath, _lastPath ?? '')
                 ? -1
@@ -725,11 +729,12 @@ class _FolderShelfPageContentState
           Expanded(
             // 路径很长时横向滚动，不把浮条撑成多行。
             child: SingleChildScrollView(
+              controller: _breadcrumbs,
               scrollDirection: Axis.horizontal,
               child: Center(
                 widthFactor: 1,
                 child: CalmBreadcrumb(
-                  segments: state.breadcrumbTitle.split(' > '),
+                  segments: state.breadcrumbSegments,
                   onTapSegment: (index) => _jumpToBreadcrumb(state, index),
                 ),
               ),
@@ -746,6 +751,29 @@ class _FolderShelfPageContentState
         ],
       ),
     );
+  }
+
+  // 只在导航后调整横向偏移，普通重建保留用户手动滚动的位置。
+  void _revealCurrentFolder(String path, {required bool animate}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_breadcrumbs.hasClients ||
+          context.read<FolderShelfBloc>().state.currentPath != path) {
+        return;
+      }
+      final end = _breadcrumbs.position.maxScrollExtent;
+      if (animate && end > 0) {
+        unawaited(
+          _breadcrumbs.animateTo(
+            end,
+            duration: const Duration(milliseconds: 130),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      } else {
+        _breadcrumbs.jumpTo(end);
+      }
+    });
   }
 
   /// 点面包屑的祖先层级直接跳到该目录（末尾的当前目录不可点）。

@@ -239,7 +239,8 @@ class _ShelfMotion extends ChangeNotifier {
           if (snapshot != null && snapshot.image != null) {
             images[snapshot.picture] = snapshot.image!;
           }
-          if (event == null || !(id.folder ? folders : comics).contains(id.key)) {
+          if (event == null ||
+              !(id.folder ? folders : comics).contains(id.key)) {
             continue;
           }
           if (dissolve != null) {

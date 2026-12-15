@@ -278,8 +278,8 @@ pub fn count_active_by_folder(
 
 /// 每个文件夹下最新加入的未删除漫画链接，用于文件夹自动封面。
 ///
-/// 返回 `folderSyncId -> comicUniqueKey`，排序与书架默认排序一致
-/// （`createdAt DESC, id DESC`），保证同时间写入时结果稳定。
+/// 返回 `folderSyncId -> comicUniqueKey`。按链接加入时间和 ID 倒序选择封面，
+/// 与书架按漫画收藏或下载时间的排序相互独立。
 pub fn latest_comic_key_by_folder(
     handle: i64,
     type_data: &str,

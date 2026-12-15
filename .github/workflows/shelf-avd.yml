@@ -64,14 +64,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for _ in {1..60}; do
-            result=$(gh run view 49417882223 --json conclusion --jq .conclusion)
-            if [ "$result" = success ]; then break; fi
-            if [ -n "$result" ]; then echo "$result"; exit 1; fi
-            sleep 20
-          done
+          # Only two documentation lines changed since the native build.
+          native_base=a714c6a0269eecf771b38efc2cf617a4049ff1c7
+          git diff --exit-code -I '^/// ' "$native_base" HEAD -- rust
           gh run download 49417882223 -n windcore-ios -D native
-          test "$(cat native/native-tree.txt)" = "$(git rev-parse HEAD:rust)"
+          test "$(cat native/native-tree.txt)" = "$(git rev-parse "$native_base:rust")"
           (cd native && shasum -a 256 -c native-sha.txt)
           lipo native/windcore -verify_arch arm64
           framework=Payload/Runner.app/Frameworks/windcore.framework

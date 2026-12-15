@@ -279,7 +279,9 @@ class _FolderEditorState extends State<_FolderEditor> {
                                               : c.surface,
                                           child: Icon(
                                             selected ? Icons.check : Icons.add,
-                                            color: selected ? c.accentFg : c.text,
+                                            color: selected
+                                                ? c.accentFg
+                                                : c.text,
                                             size: 15,
                                           ),
                                         )
