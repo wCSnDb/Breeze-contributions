@@ -775,7 +775,8 @@ class _FolderShelfPageContentState
         unawaited(
           _breadcrumbs.animateTo(
             end,
-            duration: const Duration(milliseconds: 165),
+            // 在卡片与文字交接时让落点就位。
+            duration: const Duration(milliseconds: 130),
             curve: Curves.easeOutCubic,
           ),
         );

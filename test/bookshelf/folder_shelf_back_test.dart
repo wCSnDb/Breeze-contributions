@@ -216,16 +216,16 @@ void main() {
     await tester.tap(itemText(parent));
     await waitForShelfPath(tester, (path) => path == '/$parent');
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 50));
     final flight = find.byWidgetPredicate(
       (widget) => widget is RawImage && widget.fit == BoxFit.fill,
     );
     final mid = tester.getRect(flight);
     expect(mid.center.dy, lessThan(card.center.dy));
-    expect(mid.width, lessThan(card.width));
+    expect(mid.width, lessThan(card.width / 2));
 
     // 落位前卡片和文字交叉淡化，不出现卡片突兀消失或两者同时不可见。
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 85));
     final cardOpacity = tester.widget<Opacity>(
       find.ancestor(of: flight, matching: find.byType(Opacity)).first,
     );
@@ -237,8 +237,10 @@ void main() {
     );
     expect(cardOpacity.opacity, inExclusiveRange(0.0, 1.0));
     expect(cardOpacity.opacity + labelFade.opacity.value, closeTo(1, .001));
-    await tester.pumpAndSettle();
+    // 越过 200 ms 的结束帧，确认飞行层已回收。
+    await tester.pump(const Duration(milliseconds: 66));
     expect(flight, findsNothing);
+    await tester.pumpAndSettle();
 
     await tester.tap(itemText(child));
     await waitForShelfPath(tester, (path) => path == '/$parent/$child');
