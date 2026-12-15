@@ -604,8 +604,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(itemText('f01').hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('/f01'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    final breadcrumb = find.byType(CalmBreadcrumb);
+    final fade = find.ancestor(
+      of: breadcrumb,
+      matching: find.byType(FadeTransition),
+    );
+    final opacity = tester.widget<FadeTransition>(fade.first).opacity;
+    expect(find.byTooltip('/f01'), findsNothing);
+    expect(opacity.value, 0);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(opacity.value, inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(opacity.value, 1);
     expect(itemText('inner').hitTestable(), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: breadcrumb, matching: find.text(t.common.root)),
+    );
+    await tester.pump();
+    expect(opacity.value, 0);
+    await tester.pumpAndSettle();
+    expect(opacity.value, 1);
+    expect(find.byTooltip('/f01'), findsOneWidget);
     await tester.tap(find.text(t.common.cancel).hitTestable());
     await tester.pumpAndSettle();
     expect(shelfBlocOf(tester).state.selectedFolderPaths, {'/f00'});
