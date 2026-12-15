@@ -36,7 +36,8 @@ class _ShelfCellState extends State<_ShelfCell> {
   @override
   Widget build(BuildContext context) {
     final motion = page._motion;
-    final departing = widget.id.folder &&
+    final departing =
+        widget.id.folder &&
         context.select(
           (FolderShelfBloc bloc) => bloc.state.currentPath == widget.id.key,
         ) &&
@@ -166,15 +167,26 @@ class _FolderOpening {
       if (image == null) return const SizedBox.shrink();
       final host = page.context.findRenderObject();
       if (host is! RenderBox || !host.hasSize) return const SizedBox.shrink();
-      final view = ComicCoverFlight.bounds(trail.currentContext, ancestor: host);
-      final label = ComicCoverFlight.bounds(_label.currentContext, ancestor: host);
+      final view = ComicCoverFlight.bounds(
+        trail.currentContext,
+        ancestor: host,
+      );
+      final label = ComicCoverFlight.bounds(
+        _label.currentContext,
+        ancestor: host,
+      );
       // 首帧路径栏还在布局，先停在原卡位。横向滚动期间跟随可见的名称。
       final t = ComicCoverFlight.movementCurve.transform(controller.value);
       var rect = _start;
       if (view != null && label != null) {
         final visibleLabel = label.intersect(view);
-        final center = visibleLabel.isEmpty ? view.centerRight : visibleLabel.center;
-        final scale = min(label.height / _start.height, min(label.width, view.width) / _start.width);
+        final center = visibleLabel.isEmpty
+            ? view.centerRight
+            : visibleLabel.center;
+        final scale = min(
+          label.height / _start.height,
+          min(label.width, view.width) / _start.width,
+        );
         final end = Rect.fromCenter(
           center: center,
           width: _start.width * scale,
@@ -190,7 +202,13 @@ class _FolderOpening {
             Positioned.fromRect(
               rect: rect,
               child: Opacity(
-                opacity: 1 - const Interval(.55, .95, curve: Curves.easeIn).transform(controller.value),
+                opacity:
+                    1 -
+                    const Interval(
+                      .55,
+                      .95,
+                      curve: Curves.easeIn,
+                    ).transform(controller.value),
                 child: RawImage(image: image, fit: BoxFit.fill),
               ),
             ),

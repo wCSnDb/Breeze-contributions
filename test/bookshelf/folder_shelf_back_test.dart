@@ -233,10 +233,9 @@ void main() {
       of: find.byType(CalmBreadcrumb),
       matching: find.text(child),
     );
-    final viewport = find.ancestor(
-      of: label,
-      matching: find.byType(SingleChildScrollView),
-    ).first;
+    final viewport = find
+        .ancestor(of: label, matching: find.byType(SingleChildScrollView))
+        .first;
     final visible = tester.getRect(viewport);
     final target = tester.getRect(label);
     expect(target.left, greaterThanOrEqualTo(visible.left - 1));
