@@ -201,6 +201,48 @@ void main() {
     }
   }
 
+  testWidgets('打开文件夹时卡片飞向路径栏，长路径跟随当前目录', (tester) async {
+    final parent = List.filled(80, 'W').join();
+    const child = 'current > folder';
+    const type = ComicFolderType.favorite;
+    await tester.runAsync(() async {
+      await ComicFolderService.createFolder('', parent, type);
+      await ComicFolderService.createFolder('/$parent', child, type);
+    });
+    await pumpShelf(tester);
+    await waitForItemText(tester, parent);
+    await tester.pumpAndSettle();
+    final card = tester.getRect(find.byType(FolderShelfItem));
+    await tester.tap(itemText(parent));
+    await waitForShelfPath(tester, (path) => path == '/$parent');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final flight = find.byWidgetPredicate(
+      (widget) => widget is RawImage && widget.fit == BoxFit.fill,
+    );
+    final mid = tester.getRect(flight);
+    expect(mid.center.dy, lessThan(card.center.dy));
+    expect(mid.width, lessThan(card.width));
+    await tester.pumpAndSettle();
+    expect(flight, findsNothing);
+
+    await tester.tap(itemText(child));
+    await waitForShelfPath(tester, (path) => path == '/$parent/$child');
+    await tester.pumpAndSettle();
+    final label = find.descendant(
+      of: find.byType(CalmBreadcrumb),
+      matching: find.text(child),
+    );
+    final viewport = find.ancestor(
+      of: label,
+      matching: find.byType(SingleChildScrollView),
+    ).first;
+    final visible = tester.getRect(viewport);
+    final target = tester.getRect(label);
+    expect(target.left, greaterThanOrEqualTo(visible.left - 1));
+    expect(target.right, closeTo(visible.right, 1));
+  });
+
   testWidgets('进两级文件夹后返回逐级回退，到根放行', (tester) async {
     await tester.runAsync(() async {
       final parent = await ComicFolderService.createFolder(
