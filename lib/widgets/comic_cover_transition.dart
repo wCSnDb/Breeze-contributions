@@ -96,8 +96,8 @@ class ComicCoverFlight {
       ComicCoverPreview(image: image, pendingImage: pendingImage);
 
   CurvedAnimation? _movement;
-  static const _curve = Cubic(0.24, 0.16, 0.28, 1.0);
-  static final _reverseCurve = _curve.flipped;
+  static const movementCurve = Cubic(0.24, 0.16, 0.28, 1.0);
+  static final _reverseCurve = movementCurve.flipped;
 
   // iOS 侧滑直接写控制器的值，拖动和取消时状态都可能是 forward。
   // 整段手势沿同一条返程曲线往返，浮层、原卡片和详情图共用同一判断。
@@ -120,7 +120,7 @@ class ComicCoverFlight {
         : null;
     final movement = CurvedAnimation(
       parent: animation,
-      curve: _curve,
+      curve: movementCurve,
       reverseCurve: _reverseCurve,
     );
     _movement = movement;

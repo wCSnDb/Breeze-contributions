@@ -36,6 +36,11 @@ class _ShelfCellState extends State<_ShelfCell> {
   @override
   Widget build(BuildContext context) {
     final motion = page._motion;
+    final departing = widget.id.folder &&
+        context.select(
+          (FolderShelfBloc bloc) => bloc.state.currentPath == widget.id.key,
+        ) &&
+        page._opening.path == widget.id.key;
     return ListenableBuilder(
       listenable: motion,
       child: ShelfDragItem(
@@ -62,7 +67,11 @@ class _ShelfCellState extends State<_ShelfCell> {
           origin: motion.origins[widget.id] ?? motion.expandFrom,
           animation: motion.reflow,
           child: FadeTransition(
-            opacity: inserting ? motion.reflow : kAlwaysCompleteAnimation,
+            opacity: departing
+                ? kAlwaysDismissedAnimation
+                : inserting
+                ? motion.reflow
+                : kAlwaysCompleteAnimation,
             child: ScaleTransition(
               scale: inserting ? motion.appear : kAlwaysCompleteAnimation,
               child: child,
@@ -72,6 +81,124 @@ class _ShelfCellState extends State<_ShelfCell> {
       },
     );
   }
+}
+
+/// 沿用详情页的飞行曲线和边缘裁切。只保留被点中卡片的一帧，
+/// 原列表可以立即卸载，不需要为转场重新解码封面或等待子目录加载。
+class _FolderOpening {
+  _FolderOpening(this.page) {
+    controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _release();
+    });
+  }
+
+  final _FolderShelfPageContentState page;
+  final trail = GlobalKey();
+  final _label = GlobalKey();
+  late final controller = AnimationController(
+    vsync: page,
+    value: 1,
+    duration: const Duration(milliseconds: 320),
+  );
+  late final _reveal = controller.drive(
+    CurveTween(curve: const Interval(.54, .92, curve: Curves.easeOut)),
+  );
+  String? path;
+  ui.Image? _image;
+  Rect _start = Rect.zero;
+  Rect _visible = Rect.zero;
+
+  void _release() {
+    _image?.dispose();
+    _image = null;
+  }
+
+  void dispose() {
+    controller.dispose();
+    _release();
+  }
+
+  void changePath(String next, {required bool animate}) {
+    controller.value = 1;
+    path = null;
+    if (!animate || !page.widget.isActive || next.isEmpty) return;
+    final cell = page._cells.firstWhereOrNull(
+      (cell) => cell.widget.id == (folder: true, key: next),
+    );
+    if (cell == null) return;
+    final host = page.context.findRenderObject();
+    final start = ComicCoverFlight.bounds(cell.context, ancestor: host);
+    final view = ComicCoverFlight.bounds(
+      page._viewport.currentContext,
+      ancestor: host,
+    );
+    if (start == null || view == null || !start.overlaps(view)) return;
+
+    // GridView 和详情列的 SliverList 都已按条目设置重绘边界。
+    final boundary = cell.context
+        .findAncestorRenderObjectOfType<RenderRepaintBoundary>();
+    if (boundary == null ||
+        !boundary.hasSize ||
+        boundary.size != cell.context.size) {
+      return;
+    }
+    _image = boundary.toImageSync(
+      pixelRatio: min(2.0, MediaQuery.devicePixelRatioOf(page.context)),
+    );
+    _start = start;
+    _visible = Rect.fromLTRB(
+      view.left,
+      view.top,
+      view.right,
+      view.bottom - MobileNavScope.maybeInsetOf(page.context),
+    );
+    path = next;
+    controller.forward(from: 0);
+  }
+
+  Widget buildLabel(Widget label) =>
+      FadeTransition(key: _label, opacity: _reveal, child: label);
+
+  Widget buildOverlay() => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) {
+      final image = _image;
+      if (image == null) return const SizedBox.shrink();
+      final host = page.context.findRenderObject();
+      if (host is! RenderBox || !host.hasSize) return const SizedBox.shrink();
+      final view = ComicCoverFlight.bounds(trail.currentContext, ancestor: host);
+      final label = ComicCoverFlight.bounds(_label.currentContext, ancestor: host);
+      // 首帧路径栏还在布局，先停在原卡位。横向滚动期间跟随可见的名称。
+      final t = ComicCoverFlight.movementCurve.transform(controller.value);
+      var rect = _start;
+      if (view != null && label != null) {
+        final visibleLabel = label.intersect(view);
+        final center = visibleLabel.isEmpty ? view.centerRight : visibleLabel.center;
+        final scale = min(label.height / _start.height, min(label.width, view.width) / _start.width);
+        final end = Rect.fromCenter(
+          center: center,
+          width: _start.width * scale,
+          height: _start.height * scale,
+        );
+        rect = Rect.lerp(_start, end, t)!;
+      }
+      final area = Offset.zero & host.size;
+      return ClipRect(
+        clipper: CoverFlightClip.at(_visible, _start, rect, area),
+        child: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: rect,
+              child: Opacity(
+                opacity: 1 - const Interval(.55, .95, curve: Curves.easeIn).transform(controller.value),
+                child: RawImage(image: image, fit: BoxFit.fill),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// 直接在绘制时计算新旧位置的差，避免刷新后的第一帧先跳到终点。
@@ -239,7 +366,8 @@ class _ShelfMotion extends ChangeNotifier {
           if (snapshot != null && snapshot.image != null) {
             images[snapshot.picture] = snapshot.image!;
           }
-          if (event == null || !(id.folder ? folders : comics).contains(id.key)) {
+          if (event == null ||
+              !(id.folder ? folders : comics).contains(id.key)) {
             continue;
           }
           if (dissolve != null) {
