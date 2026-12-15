@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/config/global/global_setting.dart' show eInkInstantRoutes;
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/page/bookshelf/bloc/folder_shelf_state.dart';
 import 'package:zephyr/page/bookshelf/method/shelf_load_isolate.dart';
@@ -130,13 +131,37 @@ class _FolderTargetPickerBody extends StatefulWidget {
       _FolderTargetPickerBodyState();
 }
 
-class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
+class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody>
+    with SingleTickerProviderStateMixin {
+  late final _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+    value: 1,
+  );
+  late final _opacity = _reveal.drive(CurveTween(curve: Curves.easeOut));
+
   late List<ComicFolder> _folders = widget.initialFolders;
   late Map<String, ComicFolder> _syncIdMap = widget.initialSyncIdMap;
   late Map<String, String> _pathMap = widget.initialPathMap;
 
   String _path = kComicFolderRootPath;
   final _previews = <String, Future<ShelfLoadResult>>{};
+
+  @override
+  void dispose() {
+    if (widget.shelf != null) _reveal.dispose();
+    super.dispose();
+  }
+
+  void _openPath(String path) {
+    if (path == _path) return;
+    setState(() => _path = path);
+    if (eInkInstantRoutes || MediaQuery.disableAnimationsOf(context)) {
+      _reveal.value = 1;
+    } else {
+      _reveal.forward(from: 0);
+    }
+  }
 
   /// 展开状态按路径存：新建文件夹后路径集合会重建，用路径做 key 才不会丢。
   late final Set<String> _expandedPaths = _initialExpandedPaths();
@@ -261,7 +286,10 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
               child: CalmDivider(),
             ),
             if (widget.shelf case final shelf?)
-              _previewGrid(shelf, selectedPaths)
+              FadeTransition(
+                opacity: _opacity,
+                child: _previewGrid(shelf, selectedPaths),
+              )
             else
               for (final node in forest)
                 buildFolderTreeTile(
@@ -324,9 +352,9 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
         if (parts.isNotEmpty)
           CalmBreadcrumb(
             segments: [t.common.root, ...parts],
-            onTapSegment: (index) => setState(() {
-              _path = index == 0 ? '' : '/${parts.take(index).join('/')}';
-            }),
+            onTapSegment: (index) => _openPath(
+              index == 0 ? '' : '/${parts.take(index).join('/')}',
+            ),
           ),
         if (children.isNotEmpty)
           SizedBox(
@@ -378,7 +406,7 @@ class _FolderTargetPickerBodyState extends State<_FolderTargetPickerBody> {
                             size: 32,
                             icon: Icons.chevron_right_rounded,
                             tooltip: path,
-                            onPressed: () => setState(() => _path = path),
+                            onPressed: () => _openPath(path),
                           ),
                         ),
                     ],

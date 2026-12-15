@@ -278,10 +278,8 @@ class _ShelfMotion extends ChangeNotifier {
       }
       // 按实际写入顺序从底向上排，屏外项目不占动画时长。
       final layers = <_FlightSource>[
-        for (final path in folders)
-          if (visible[(folder: true, key: path)] case final source?) source,
-        for (final key in comics)
-          if (visible[(folder: false, key: key)] case final source?) source,
+        for (final path in folders) ?visible[(folder: true, key: path)],
+        for (final key in comics) ?visible[(folder: false, key: key)],
       ];
       sources = layers;
       final hasFlight = sources.isNotEmpty;
@@ -424,12 +422,9 @@ class _FlightLayout extends FlowDelegate {
   void paintChildren(FlowPaintingContext context) {
     final elapsed = motion.controller.value * motion.flightMs;
     final target = motion.target?.shift(motion.shift);
-    final destination = target ??
-        Rect.fromCenter(
-          center: bounds.topCenter,
-          width: 32,
-          height: 42,
-        );
+    final destination =
+        target ??
+        Rect.fromCenter(center: bounds.topCenter, width: 32, height: 42);
     final step = motion.stagger / max(1, sources.length - 1);
     for (var i = 0; i < sources.length; i++) {
       final t = ((elapsed - step * i) / _ShelfMotion.flightDuration)
@@ -481,7 +476,8 @@ class _FlightCrop extends CustomClipper<RRect> {
     final clip = CoverFlightClip.at(visible, start, rect, layout.bounds);
     final area = clip == null ? rect : rect.intersect(clip.bounds);
     final crop = Rect.fromCenter(
-      center: size.center(Offset.zero) + (area.center - rect.center) / frame.scale,
+      center:
+          size.center(Offset.zero) + (area.center - rect.center) / frame.scale,
       width: max(0, area.width) / frame.scale,
       height: max(0, area.height) / frame.scale,
     );
@@ -502,7 +498,9 @@ class _KeepLabel extends CustomClipper<Path> {
     final path = Path()..addRect(bounds);
     final label = motion.label;
     if (label == null) return path;
-    final protected = motion.keepCover ? label.expandToInclude(motion.target!) : label;
+    final protected = motion.keepCover
+        ? label.expandToInclude(motion.target!)
+        : label;
     final cutout = protected.shift(motion.shift).intersect(bounds);
     if (!cutout.isEmpty) {
       path
