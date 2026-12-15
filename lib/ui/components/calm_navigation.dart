@@ -716,41 +716,15 @@ class _UnderlineTabCell extends StatelessWidget {
 
 /// 轻盈面包屑路径（适用于文件夹层级、图源钻取）。
 class CalmBreadcrumb extends StatelessWidget {
-  const CalmBreadcrumb({
-    super.key,
-    required this.segments,
-    this.onTapSegment,
-    this.currentBuilder,
-  });
+  const CalmBreadcrumb({super.key, required this.segments, this.onTapSegment});
 
   final List<String> segments;
   final ValueChanged<int>? onTapSegment;
-  final Widget Function(Widget label)? currentBuilder;
 
   @override
   Widget build(BuildContext context) {
     final c = context.calm;
     final m = context.calmMetrics;
-    Widget segment(int i) {
-      final label = Text(
-        segments[i],
-        textHeightBehavior: kCalmTextHeightBehavior,
-        strutStyle: calmStrut(m.bodyCompact),
-        style: TextStyle(
-          fontSize: m.bodyCompact,
-          fontWeight: i == segments.length - 1
-              ? FontWeight.w600
-              : FontWeight.w400,
-          color: i == segments.length - 1 ? c.text : c.text3,
-          height: 1.2,
-          leadingDistribution: TextLeadingDistribution.even,
-        ),
-      );
-      return i == segments.length - 1
-          ? currentBuilder?.call(label) ?? label
-          : label;
-    }
-
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 4,
@@ -771,7 +745,20 @@ class CalmBreadcrumb extends StatelessWidget {
               onTap: i < segments.length - 1
                   ? () => onTapSegment?.call(i)
                   : null,
-              child: segment(i),
+              child: Text(
+                segments[i],
+                textHeightBehavior: kCalmTextHeightBehavior,
+                strutStyle: calmStrut(m.bodyCompact),
+                style: TextStyle(
+                  fontSize: m.bodyCompact,
+                  fontWeight: i == segments.length - 1
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  color: i == segments.length - 1 ? c.text : c.text3,
+                  height: 1.2,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
             ),
           ),
         ],

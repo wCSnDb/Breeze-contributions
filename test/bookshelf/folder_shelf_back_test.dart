@@ -201,7 +201,7 @@ void main() {
     }
   }
 
-  testWidgets('打开文件夹时卡片飞向路径栏，长路径跟随当前目录', (tester) async {
+  testWidgets('打开文件夹不显示飞行卡片，长路径跟随当前目录', (tester) async {
     final parent = List.filled(80, 'W').join();
     const child = 'current > folder';
     const type = ComicFolderType.favorite;
@@ -212,34 +212,16 @@ void main() {
     await pumpShelf(tester);
     await waitForItemText(tester, parent);
     await tester.pumpAndSettle();
-    final card = tester.getRect(find.byType(FolderShelfItem));
     await tester.tap(itemText(parent));
     await waitForShelfPath(tester, (path) => path == '/$parent');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    final flight = find.byWidgetPredicate(
-      (widget) => widget is RawImage && widget.fit == BoxFit.fill,
-    );
-    final mid = tester.getRect(flight);
-    expect(mid.center.dy, lessThan(card.center.dy));
-    expect(mid.width, lessThan(card.width / 2));
-
-    // 落位前卡片和文字交叉淡化，不出现卡片突兀消失或两者同时不可见。
-    await tester.pump(const Duration(milliseconds: 85));
-    final cardOpacity = tester.widget<Opacity>(
-      find.ancestor(of: flight, matching: find.byType(Opacity)).first,
-    );
-    final labelFade = tester.widget<FadeTransition>(
-      find.descendant(
-        of: find.byType(CalmBreadcrumb),
-        matching: find.byType(FadeTransition),
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is RawImage && widget.fit == BoxFit.fill,
       ),
+      findsNothing,
     );
-    expect(cardOpacity.opacity, inExclusiveRange(0.0, 1.0));
-    expect(cardOpacity.opacity + labelFade.opacity.value, closeTo(1, .001));
-    // 越过 200 ms 的结束帧，确认飞行层已回收。
-    await tester.pump(const Duration(milliseconds: 66));
-    expect(flight, findsNothing);
     await tester.pumpAndSettle();
 
     await tester.tap(itemText(child));
