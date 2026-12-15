@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show FlowPaintingContext;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,27 @@ import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
 
 import '../support/global_setting_test_helper.dart';
 import '../test_helper.dart';
+
+/// 记录 Flow 交给渲染层的实际顺序和透明度，避免只检查组件树顺序。
+class _FlightPaintLog implements FlowPaintingContext {
+  _FlightPaintLog(this.size, this.sizes);
+
+  @override
+  final Size size;
+  final List<Size> sizes;
+  final layers = <int, double>{};
+
+  @override
+  int get childCount => sizes.length;
+
+  @override
+  Size getChildSize(int i) => sizes[i];
+
+  @override
+  void paintChild(int i, {Matrix4? transform, double opacity = 1}) {
+    layers[i] = opacity;
+  }
+}
 
 /// 书架文件夹返回：进子文件夹后按系统返回逐级回退，到根放行。
 ///
@@ -481,13 +503,23 @@ void main() {
     final sizes = [
       for (final layer in layers) tester.getSize(find.byWidget(layer)),
     ];
+    Map<int, double> paint() {
+      final log = _FlightPaintLog(tester.getSize(overlay), sizes);
+      tester.widget<Flow>(overlay).delegate.paintChildren(log);
+      return log.layers;
+    }
+
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    expect(tester.widget<Flow>(overlay).children, layers);
-    expect(
-      layers.map((layer) => tester.getSize(find.byWidget(layer))),
-      sizes,
-    );
+    for (var ms = 0; ms <= 240; ms += 10) {
+      if (ms > 0) await tester.pump(const Duration(milliseconds: 10));
+      final drawn = paint();
+      expect(drawn.keys, orderedEquals(drawn.keys.toList()..sort()));
+      expect(drawn.keys.last, 2);
+      if (drawn.length > 1) expect(drawn[2], 1);
+      if (ms == 0) expect(drawn.keys, orderedEquals([0, 1, 2]));
+      if (ms == 240) expect(drawn.keys, orderedEquals([2]));
+    }
+    expect(layers.map((layer) => tester.getSize(find.byWidget(layer))), sizes);
     await tester.pumpAndSettle();
     expect(overlay, findsNothing);
     expect(bloc.state.folderCovers.values.single.id, top);
