@@ -84,9 +84,11 @@ class _ShelfCellState extends State<_ShelfCell> {
   }
 }
 
-/// 沿用详情页的飞行曲线和边缘裁切。只保留被点中卡片的一帧，
+/// 沿用详情页的边缘裁切。只保留被点中卡片的一帧，
 /// 原列表可以立即卸载，不需要为转场重新解码封面或等待子目录加载。
 class _FolderOpening {
+  static const _curve = Cubic(.18, .95, .2, 1);
+
   _FolderOpening(this.page) {
     controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) _release();
@@ -99,7 +101,7 @@ class _FolderOpening {
   late final controller = AnimationController(
     vsync: page,
     value: 1,
-    duration: const Duration(milliseconds: 320),
+    duration: const Duration(milliseconds: 200),
   );
   // 卡片还在靠近时让文字接续显现，两者共用一条透明度曲线。
   late final _handoff = controller.drive(
@@ -189,7 +191,7 @@ class _FolderOpening {
         ancestor: host,
       );
       // 首帧路径栏还在布局，先停在原卡位。横向滚动期间跟随可见的名称。
-      final t = ComicCoverFlight.movementCurve.transform(controller.value);
+      final t = _curve.transform(controller.value);
       var rect = _start;
       if (view != null && label != null) {
         final visibleLabel = label.intersect(view);
